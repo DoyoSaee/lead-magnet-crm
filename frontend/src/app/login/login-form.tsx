@@ -3,13 +3,6 @@
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -51,47 +44,43 @@ export function LoginForm({ defaults }: { defaults?: { email: string; password: 
   }
 
   return (
-    <Card className="w-full max-w-sm">
-      <CardHeader>
-        <CardTitle>
-          <h1>리드마그넷 CRM</h1>
-        </CardTitle>
-        <CardDescription>운영자 계정으로 로그인해 주세요.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="grid gap-4">
-          <div className="grid gap-2">
-            <Label htmlFor="email">이메일</Label>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="username"
-              defaultValue={defaults?.email}
-              required
-            />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="password">비밀번호</Label>
-            <Input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              defaultValue={defaults?.password}
-              required
-            />
-          </div>
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          )}
-          <Button type="submit" disabled={pending} className="h-11">
-            {pending ? "로그인 중…" : "로그인"}
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+    <div className="w-full max-w-sm">
+      <h1 className="text-4xl font-black tracking-tight text-primary">리드마그넷</h1>
+      <p className="mt-2 mb-8 text-muted-foreground">신청 폼부터 채널별 성과까지 한곳에서</p>
+      <form onSubmit={handleSubmit} className="grid gap-4">
+        <div className="grid gap-2">
+          <Label htmlFor="email">이메일</Label>
+          <Input
+            id="email"
+            className="h-12"
+            name="email"
+            type="email"
+            autoComplete="username"
+            defaultValue={defaults?.email}
+            required
+          />
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="password">비밀번호</Label>
+          <Input
+            id="password"
+            className="h-12"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            defaultValue={defaults?.password}
+            required
+          />
+        </div>
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <Button type="submit" disabled={pending} className="h-12 text-base">
+          {pending ? "로그인 중…" : "로그인"}
+        </Button>
+      </form>
+    </div>
   );
 }

@@ -13,15 +13,18 @@ export function StatsView({ stats: { total, channels } }: { stats: CampaignStats
     <>
       <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {tiles.map(([label, value]) => (
-          <div key={label} className="rounded-xl border p-4">
-            <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="mt-1 text-2xl font-semibold tabular-nums">{value}</dd>
+          <div
+            key={label}
+            className="rounded-xl bg-muted p-4 last:bg-secondary last:text-secondary-foreground"
+          >
+            <dt className="text-sm">{label}</dt>
+            <dd className="mt-1 text-2xl font-extrabold tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
 
       <section className="mt-8">
-        <h2 className="font-semibold">채널별 성과</h2>
+        <h2 className="text-lg font-bold">채널별 성과</h2>
         <div className="mt-3 overflow-x-auto rounded-xl border">
           <table className="w-full text-right text-sm tabular-nums">
             <thead className="bg-muted text-muted-foreground">
@@ -45,7 +48,9 @@ export function StatsView({ stats: { total, channels } }: { stats: CampaignStats
                   <td className="py-3 pr-3">{formatCount(row.visits)}</td>
                   <td className="py-3 pr-3">{formatCount(row.visitors)}</td>
                   <td className="py-3 pr-3">{formatCount(row.submissions)}</td>
-                  <td className="py-3 pr-3 font-semibold">{formatRate(row.conversionRate)}</td>
+                  <td className="py-3 pr-3 font-bold text-primary">
+                    {formatRate(row.conversionRate)}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -60,8 +65,8 @@ export function StatsView({ stats: { total, channels } }: { stats: CampaignStats
           <li>방문자는 브라우저로 구분한 사람 수입니다. 기기가 다르면 따로 셉니다.</li>
           <li>전환율은 신청한 방문자를 전체 방문자로 나눈 값입니다.</li>
           <li>
-            한 사람이 여러 채널로 들어오면 채널마다 세지만 전체에서는 한 명입니다. 그래서
-            채널별 방문자의 합이 전체보다 클 수 있습니다.
+            한 사람이 여러 채널로 들어오면 채널마다 세지만 전체에서는 한 명입니다. 그래서 채널별
+            방문자의 합이 전체보다 클 수 있습니다.
           </li>
         </ul>
       </details>

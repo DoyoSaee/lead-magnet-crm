@@ -13,7 +13,7 @@ export function LogoutButton() {
   }
 
   return (
-    <Button variant="outline" size="sm" onClick={handleClick}>
+    <Button variant="ghost" className="h-11" onClick={handleClick}>
       로그아웃
     </Button>
   );

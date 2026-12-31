@@ -11,6 +11,8 @@ export type HtmlIssue = { code: string; message: string; fix: string };
 
 export type HtmlFileSummary = { id: string; name: string; createdAt: string };
 
+export type HtmlFileListItem = HtmlFileSummary & { warningCount: number };
+
 export type HtmlFile = HtmlFileSummary & {
   fields: HtmlField[];
   warnings: HtmlIssue[];

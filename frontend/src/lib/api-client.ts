@@ -1,7 +1,7 @@
 /** 브라우저에서 API를 호출한다. 실패하면 화면에 보여줄 메시지로 오류를 던진다. */
 export async function callApi<T>(
   path: string,
-  method: "POST" | "PUT",
+  method: "POST" | "PUT" | "DELETE",
   body?: unknown,
 ): Promise<T> {
   let response: Response;

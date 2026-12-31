@@ -9,7 +9,7 @@ export default async function NewCampaignPage() {
   const files = await getFromBackend<HtmlFileSummary[]>("/html-files");
   return (
     <>
-      <h1 className="text-xl font-semibold">캠페인 만들기</h1>
+      <h1 className="text-2xl font-extrabold tracking-tight">캠페인 만들기</h1>
       <div className="mt-6">
         {files.length > 0 ? (
           <BasicsForm files={files} />

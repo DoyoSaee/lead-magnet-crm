@@ -136,10 +136,10 @@ export function DraftEditor({ campaign }: { campaign: Campaign }) {
   return (
     <>
       <section className="grid gap-3">
-        <h2 className="font-semibold">2. 입력칸 연결</h2>
+        <h2 className="text-lg font-bold">2. 입력칸 연결</h2>
         <p className="text-sm text-muted-foreground">
-          입력칸마다 명단의 어떤 항목에 저장할지 골라 주세요. 앱이 미리 고른 것도 맞는지
-          확인해 주세요.
+          입력칸마다 명단의 어떤 항목에 저장할지 골라 주세요. 앱이 미리 고른 것도 맞는지 확인해
+          주세요.
         </p>
         <ul className="divide-y rounded-xl border">
           {htmlFile.fields.map((field) => (
@@ -170,10 +170,14 @@ export function DraftEditor({ campaign }: { campaign: Campaign }) {
         {ignored.length > 0 && (
           <div className="grid gap-2 rounded-xl border border-amber-400 bg-amber-50 p-4 text-sm text-amber-950">
             <p>
-              저장하지 않는 입력칸이 {ignored.length}개 있습니다. 배포한 뒤에는 바꿀 수
-              없습니다.
+              저장하지 않는 입력칸이 {ignored.length}개 있습니다. 배포한 뒤에는 바꿀 수 없습니다.
             </p>
-            <Button type="button" variant="outline" className="h-11 w-full sm:w-fit" onClick={handleKeepAll}>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 w-full sm:w-fit"
+              onClick={handleKeepAll}
+            >
               모두 추가 항목으로 저장
             </Button>
           </div>
@@ -214,7 +218,7 @@ export function DraftEditor({ campaign }: { campaign: Campaign }) {
           type="button"
           variant={dirty ? "default" : "outline"}
           disabled={pending || !dirty}
-          className="h-11 w-full sm:w-fit sm:px-6"
+          className="h-12 w-full text-base sm:w-fit sm:px-6"
           onClick={handleSaveMapping}
         >
           연결 저장
@@ -225,7 +229,7 @@ export function DraftEditor({ campaign }: { campaign: Campaign }) {
       </section>
 
       <section className="grid gap-3">
-        <h2 className="font-semibold">3. 테스트 신청</h2>
+        <h2 className="text-lg font-bold">3. 테스트 신청</h2>
         {canTest ? (
           <>
             <p className="text-sm text-muted-foreground">
@@ -259,21 +263,22 @@ export function DraftEditor({ campaign }: { campaign: Campaign }) {
       </section>
 
       <section className="grid gap-3">
-        <h2 className="font-semibold">4. 배포</h2>
+        <h2 className="text-lg font-bold">4. 배포</h2>
         <p className="text-sm text-muted-foreground">
-          인스타그램, X, 유튜브, 스레드 링크를 만듭니다. 배포하면 이 캠페인의 폼은 바꿀 수
-          없습니다.
+          인스타그램, X, 유튜브, 스레드 링크를 만듭니다. 배포하면 이 캠페인의 폼은 바꿀 수 없습니다.
         </p>
         <Button
           type="button"
           disabled={pending || !canPublish}
-          className="h-11 w-full sm:w-fit sm:px-6"
+          className="h-12 w-full text-base sm:w-fit sm:px-6"
           onClick={handlePublish}
         >
           배포하고 링크 만들기
         </Button>
         {!canPublish && (
-          <p className="text-sm text-muted-foreground">테스트 신청에 성공하면 배포할 수 있습니다.</p>
+          <p className="text-sm text-muted-foreground">
+            테스트 신청에 성공하면 배포할 수 있습니다.
+          </p>
         )}
         {publishError && (
           <p role="alert" className="text-sm text-destructive">
@@ -291,7 +296,10 @@ function TestResultView({ result, fields }: { result: TestResult; fields: HtmlFi
     ["이름", result.name],
     ["연락처", result.phone],
     ["이메일", result.email],
-    ...Object.entries(result.extra).map(([key, value]) => [labelOf(key), [value].flat().join(", ")]),
+    ...Object.entries(result.extra).map(([key, value]) => [
+      labelOf(key),
+      [value].flat().join(", "),
+    ]),
   ].filter(([, value]) => value);
 
   return (

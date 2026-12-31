@@ -56,7 +56,7 @@ export function UploadForm() {
         required
         className="h-11 py-2"
       />
-      <Button type="submit" disabled={pending} className="h-11 w-full sm:w-fit sm:px-6">
+      <Button type="submit" disabled={pending} className="h-12 w-full text-base sm:w-fit sm:px-6">
         {pending ? "확인 중…" : "등록"}
       </Button>
       {message && (

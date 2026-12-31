@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageThumbnail } from "@/components/page-thumbnail";
 import { buttonVariants } from "@/components/ui/button";
 import { getFromBackend } from "@/lib/backend";
 import type { CampaignSummary, Metrics } from "@/lib/campaign";
@@ -14,7 +15,7 @@ export default async function CampaignListPage() {
   return (
     <>
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">캠페인</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight">캠페인</h1>
         <Link href="/admin/campaigns/new" className={cn(buttonVariants(), "h-11 px-4")}>
           캠페인 만들기
         </Link>
@@ -24,29 +25,32 @@ export default async function CampaignListPage() {
           아직 만든 캠페인이 없습니다. 등록한 HTML로 첫 캠페인을 만들어 주세요.
         </p>
       ) : (
-        <ul className="mt-4 divide-y rounded-xl border">
+        <ul className="mt-5 grid gap-6">
           {campaigns.map((campaign) => (
             <li key={campaign.id}>
-              <Link href={`/admin/campaigns/${campaign.id}`} className="block p-4 hover:bg-muted">
-                <span className="flex items-start justify-between gap-3">
-                  <span className="min-w-0">
-                    <span className="block font-medium break-words">{campaign.name}</span>
-                    <span className="text-sm text-muted-foreground">
-                      {formatDate(campaign.createdAt)}
-                    </span>
-                  </span>
+              <Link href={`/admin/campaigns/${campaign.id}`} className="group flex gap-4">
+                <PageThumbnail
+                  src={`/api/campaigns/${campaign.id}/preview`}
+                  scale={0.25}
+                  className="h-32 w-24 shrink-0 group-hover:border-primary"
+                />
+                <span className="min-w-0 flex-1">
                   <span
                     className={cn(
-                      "shrink-0 rounded-full px-2.5 py-1 text-xs font-medium",
+                      "inline-block rounded-md px-2 py-0.5 text-xs font-bold",
                       campaign.publishedAt
-                        ? "bg-emerald-100 text-emerald-900"
-                        : "bg-secondary text-secondary-foreground",
+                        ? "bg-secondary text-secondary-foreground"
+                        : "bg-muted text-muted-foreground",
                     )}
                   >
                     {campaign.publishedAt ? "배포됨" : "작성 중"}
                   </span>
+                  <span className="mt-1 line-clamp-2 font-bold break-words">{campaign.name}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {formatDate(campaign.createdAt)}
+                  </span>
+                  <CampaignMetrics metrics={metricsOf(campaign.id)} />
                 </span>
-                <CampaignMetrics metrics={metricsOf(campaign.id)} />
               </Link>
             </li>
           ))}
@@ -58,20 +62,15 @@ export default async function CampaignListPage() {
 
 function CampaignMetrics({ metrics }: { metrics?: Metrics }) {
   if (!metrics) return null;
-  const items = [
-    ["방문", formatCount(metrics.visits)],
-    ["방문자", formatCount(metrics.visitors)],
-    ["신청", formatCount(metrics.submissions)],
-    ["전환율", formatRate(metrics.conversionRate)],
-  ];
   return (
-    <span className="mt-3 grid grid-cols-4 gap-2 text-sm">
-      {items.map(([label, value]) => (
-        <span key={label}>
-          <span className="block text-muted-foreground">{label}</span>
-          <span className="font-semibold tabular-nums">{value}</span>
-        </span>
-      ))}
+    <span className="mt-2 block text-sm">
+      <span className="text-lg font-extrabold text-primary tabular-nums">
+        전환율 {formatRate(metrics.conversionRate)}
+      </span>
+      <span className="block text-muted-foreground tabular-nums">
+        방문 {formatCount(metrics.visits)} · 방문자 {formatCount(metrics.visitors)} · 신청{" "}
+        {formatCount(metrics.submissions)}
+      </span>
     </span>
   );
 }

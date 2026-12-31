@@ -20,7 +20,7 @@ export function ChannelLinks({ links }: { links: Campaign["links"] }) {
 
   return (
     <section className="mt-6">
-      <h2 className="font-semibold">배포 링크</h2>
+      <h2 className="text-lg font-bold">배포 링크</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         채널마다 다른 링크입니다. 이름이 같은 채널에 올려야 성과가 정확하게 나뉩니다.
       </p>

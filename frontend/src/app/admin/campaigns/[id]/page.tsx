@@ -27,7 +27,7 @@ async function Draft({ campaign }: { campaign: Campaign }) {
       <CampaignHeader campaign={campaign} />
       <div className="mt-6 grid gap-10">
         <section className="grid gap-3">
-          <h2 className="font-semibold">1. 이름과 HTML</h2>
+          <h2 className="text-lg font-bold">1. 이름과 HTML</h2>
           <BasicsForm files={files} campaign={campaign} />
         </section>
         {/* HTML이 바뀌면 입력칸이 달라지므로 처음부터 다시 그린다. */}

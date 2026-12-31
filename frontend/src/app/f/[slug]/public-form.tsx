@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FormFrame } from "@/components/form-frame";
 import { Button } from "@/components/ui/button";
@@ -66,7 +67,10 @@ export function PublicForm({ slug }: { slug: string }) {
   if (status === "done") {
     return (
       <main className="grid min-h-dvh place-content-center gap-2 p-6 text-center" role="status">
-        <h1 className="text-2xl font-semibold">신청이 완료되었습니다</h1>
+        <span className="mx-auto mb-2 grid size-16 place-content-center rounded-full bg-primary text-primary-foreground">
+          <Check className="size-8" strokeWidth={3} aria-hidden />
+        </span>
+        <h1 className="text-2xl font-extrabold tracking-tight">신청이 완료되었습니다</h1>
         <p className="text-muted-foreground">신청해 주셔서 감사합니다.</p>
       </main>
     );

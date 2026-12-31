@@ -11,7 +11,7 @@ const DEV_ACCOUNT =
 export default async function LoginPage() {
   if (await getOperator()) redirect("/admin");
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-muted p-4">
+    <main className="flex min-h-dvh items-center justify-center p-6">
       <LoginForm defaults={DEV_ACCOUNT} />
     </main>
   );

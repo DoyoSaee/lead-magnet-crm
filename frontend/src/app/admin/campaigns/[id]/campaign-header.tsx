@@ -21,17 +21,17 @@ export function CampaignHeader({
       <Link href="/admin" className="text-sm text-muted-foreground underline">
         캠페인
       </Link>
-      <h1 className="mt-2 text-xl font-semibold break-words">{campaign.name}</h1>
+      <h1 className="mt-2 text-2xl font-extrabold tracking-tight break-words">{campaign.name}</h1>
       {tab && (
-        <nav aria-label="캠페인 메뉴" className="mt-4 grid grid-cols-3 rounded-lg bg-muted p-1">
+        <nav aria-label="캠페인 메뉴" className="-mx-4 mt-4 grid grid-cols-3 border-b sm:mx-0">
           {TABS.map(({ key, label, path }) => (
             <Link
               key={key}
               href={`/admin/campaigns/${campaign.id}${path}`}
               aria-current={key === tab ? "page" : undefined}
               className={cn(
-                "grid h-10 place-content-center rounded-md text-sm text-muted-foreground",
-                key === tab && "bg-background font-semibold text-foreground shadow-sm",
+                "grid h-12 place-content-center border-b-2 border-transparent text-muted-foreground",
+                key === tab && "border-foreground font-bold text-foreground",
               )}
             >
               {label}

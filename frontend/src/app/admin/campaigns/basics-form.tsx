@@ -11,13 +11,7 @@ import type { Campaign } from "@/lib/campaign";
 import type { HtmlFileSummary } from "@/lib/html-file";
 
 /** 캠페인 이름과 HTML. campaign이 있으면 수정하고 없으면 새로 만든다. */
-export function BasicsForm({
-  files,
-  campaign,
-}: {
-  files: HtmlFileSummary[];
-  campaign?: Campaign;
-}) {
+export function BasicsForm({ files, campaign }: { files: HtmlFileSummary[]; campaign?: Campaign }) {
   const router = useRouter();
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
@@ -82,7 +76,7 @@ export function BasicsForm({
         type="submit"
         variant={campaign ? "outline" : "default"}
         disabled={pending}
-        className="h-11 w-full sm:w-fit sm:px-6"
+        className="h-12 w-full text-base sm:w-fit sm:px-6"
       >
         {pending ? "저장 중…" : campaign ? "이름과 HTML 저장" : "다음"}
       </Button>

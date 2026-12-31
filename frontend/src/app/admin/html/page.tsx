@@ -1,31 +1,44 @@
 import Link from "next/link";
+import { PageThumbnail } from "@/components/page-thumbnail";
 import { buttonVariants } from "@/components/ui/button";
 import { getFromBackend } from "@/lib/backend";
 import { formatDate } from "@/lib/format";
-import type { HtmlFileSummary } from "@/lib/html-file";
+import type { HtmlFileListItem } from "@/lib/html-file";
 import { cn } from "@/lib/utils";
 
 export default async function HtmlListPage() {
-  const files = await getFromBackend<HtmlFileSummary[]>("/html-files");
+  const files = await getFromBackend<HtmlFileListItem[]>("/html-files");
   return (
     <>
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">등록한 HTML</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight">등록한 HTML</h1>
         <Link href="/admin/html/new" className={cn(buttonVariants(), "h-11 px-4")}>
           HTML 등록
         </Link>
       </div>
       {files.length === 0 ? (
-        <p className="mt-6 text-sm text-muted-foreground">
+        <p className="mt-6 text-muted-foreground">
           아직 등록한 HTML이 없습니다. AI로 만든 신청 페이지를 등록해 주세요.
         </p>
       ) : (
-        <ul className="mt-4 divide-y rounded-xl border">
+        <ul className="mt-5 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3">
           {files.map((file) => (
             <li key={file.id}>
-              <Link href={`/admin/html/${file.id}`} className="block p-4 hover:bg-muted">
-                <span className="block font-medium break-words">{file.name}</span>
-                <span className="text-sm text-muted-foreground">{formatDate(file.createdAt)}</span>
+              <Link href={`/admin/html/${file.id}`} className="group block">
+                <PageThumbnail
+                  src={`/api/html-files/${file.id}/preview`}
+                  scale={0.45}
+                  className="aspect-3/4 group-hover:border-primary"
+                />
+                <span className="mt-2 line-clamp-2 font-bold break-words">{file.name}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {formatDate(file.createdAt)}
+                </span>
+                {file.warningCount > 0 && (
+                  <span className="mt-1.5 inline-block rounded-md bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">
+                    확인 필요 {file.warningCount}
+                  </span>
+                )}
               </Link>
             </li>
           ))}

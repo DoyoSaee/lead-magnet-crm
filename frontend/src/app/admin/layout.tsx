@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getOperator } from "@/lib/session";
 import { AdminNav } from "./admin-nav";
@@ -8,17 +9,19 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   if (!operator) redirect("/login");
   return (
     <>
-      <header className="border-b">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-3">
-          <span className="font-semibold">리드마그넷 CRM</span>
-          <div className="flex items-center gap-3 text-sm text-muted-foreground">
-            <span className="hidden sm:inline">{operator.email}</span>
+      <header className="sticky top-0 z-10 border-b bg-background">
+        <div className="mx-auto flex h-14 max-w-3xl items-center gap-8 px-4">
+          <Link href="/admin" className="text-xl font-black tracking-tight text-primary">
+            리드마그넷
+          </Link>
+          <AdminNav />
+          <div className="ml-auto flex items-center gap-3 text-sm text-muted-foreground">
+            <span className="hidden md:inline">{operator.email}</span>
             <LogoutButton />
           </div>
         </div>
-        <AdminNav />
       </header>
-      <main className="mx-auto max-w-3xl px-4 py-6">{children}</main>
+      <main className="mx-auto max-w-3xl px-4 pt-6 pb-28 sm:pb-12">{children}</main>
     </>
   );
 }
