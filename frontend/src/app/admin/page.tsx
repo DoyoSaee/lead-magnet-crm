@@ -4,15 +4,20 @@ import { PageThumbnail } from "@/components/page-thumbnail";
 import { StatusBadge } from "@/components/status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { getFromBackend } from "@/lib/backend";
-import type { CampaignSummary, Metrics } from "@/lib/campaign";
+import { type CampaignSummary, type Metrics, statusOf } from "@/lib/campaign";
 import { formatCount, formatDay, formatRate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { DeleteCampaign } from "./delete-campaign";
 
 const FILTERS = [
   { key: undefined, label: "전체", matches: () => true },
-  { key: "published", label: "공개 중", matches: (c: CampaignSummary) => c.publishedAt !== null },
-  { key: "draft", label: "작성 중", matches: (c: CampaignSummary) => c.publishedAt === null },
+  {
+    key: "published",
+    label: "공개 중",
+    matches: (c: CampaignSummary) => statusOf(c) === "published",
+  },
+  { key: "draft", label: "작성 중", matches: (c: CampaignSummary) => statusOf(c) === "draft" },
+  { key: "closed", label: "모집 끝남", matches: (c: CampaignSummary) => statusOf(c) === "closed" },
 ];
 
 export default async function CampaignListPage({ searchParams }: PageProps<"/admin">) {
@@ -41,19 +46,21 @@ export default async function CampaignListPage({ searchParams }: PageProps<"/adm
       ) : (
         <>
           <nav aria-label="캠페인 상태" className="mt-4 flex gap-2">
-            {FILTERS.map(({ key, label, matches }) => (
-              <Link
-                key={label}
-                href={key ? `/admin?status=${key}` : "/admin"}
-                aria-current={key === filter.key ? "page" : undefined}
-                className={cn(
-                  "grid h-11 place-content-center rounded-full bg-muted px-3.5 text-sm font-bold tabular-nums",
-                  key === filter.key && "bg-foreground text-background",
-                )}
-              >
-                {label} {campaigns.filter(matches).length}
-              </Link>
-            ))}
+            {FILTERS.filter(({ key, matches }) => key !== "closed" || campaigns.some(matches)).map(
+              ({ key, label, matches }) => (
+                <Link
+                  key={label}
+                  href={key ? `/admin?status=${key}` : "/admin"}
+                  aria-current={key === filter.key ? "page" : undefined}
+                  className={cn(
+                    "grid h-11 place-content-center rounded-full bg-muted px-3.5 text-sm font-bold tabular-nums",
+                    key === filter.key && "bg-foreground text-background",
+                  )}
+                >
+                  {label} {campaigns.filter(matches).length}
+                </Link>
+              ),
+            )}
           </nav>
           {shown.length === 0 && (
             <p className="mt-6 text-muted-foreground">{filter.label}인 캠페인이 없어요.</p>
@@ -102,7 +109,7 @@ function CampaignRow({ campaign, metrics }: { campaign: CampaignSummary; metrics
         />
         <span className="grid min-w-0 flex-1 gap-1.5">
           <span className="flex items-center justify-between gap-2">
-            <StatusBadge published={publishedAt !== null} />
+            <StatusBadge status={statusOf(campaign)} />
             <span className="text-xs text-muted-foreground tabular-nums">
               {publishedAt ? `${formatDay(publishedAt)} 공개` : `${formatDay(createdAt)} 생성`}
             </span>
@@ -130,7 +137,7 @@ function CampaignRow({ campaign, metrics }: { campaign: CampaignSummary; metrics
       <DeleteCampaign
         id={id}
         name={name}
-        published={publishedAt !== null}
+        status={statusOf(campaign)}
         submissions={metrics?.submissions ?? 0}
       />
     </li>

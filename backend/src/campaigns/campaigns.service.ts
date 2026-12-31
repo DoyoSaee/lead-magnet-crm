@@ -44,7 +44,7 @@ export class CampaignsService {
 
   async findAll(): Promise<CampaignSummaryDto[]> {
     const campaigns = await this.prisma.campaign.findMany({
-      include: { form: { select: { publishedAt: true } } },
+      include: { form: { select: { publishedAt: true, closedAt: true } } },
       orderBy: { createdAt: 'desc' },
     });
     return campaigns.map(({ id, name, createdAt, form }) => ({
@@ -52,6 +52,7 @@ export class CampaignsService {
       name,
       createdAt,
       publishedAt: form!.publishedAt,
+      closedAt: form!.closedAt,
     }));
   }
 
@@ -62,6 +63,7 @@ export class CampaignsService {
       name: campaign.name,
       createdAt: campaign.createdAt,
       publishedAt: form.publishedAt,
+      closedAt: form.closedAt,
       htmlFile: form.htmlFile as unknown as HtmlFileDto,
       mapping: form.fieldMapping as unknown as FieldMapping[],
       dedupField: form.dedupField,
@@ -182,6 +184,17 @@ export class CampaignsService {
         })),
       });
     });
+    return this.findOne(id);
+  }
+
+  /** 새 신청만 막거나 다시 받는다. 링크, 명단, 성과는 그대로 둔다. */
+  async updateClosed(id: string, closed: boolean): Promise<CampaignDto> {
+    await this.load(id);
+    const { count } = await this.prisma.form.updateMany({
+      where: { campaignId: id, publishedAt: { not: null } },
+      data: { closedAt: closed ? new Date() : null },
+    });
+    if (!count) throw new ConflictException('아직 공개하지 않은 캠페인이에요.');
     return this.findOne(id);
   }
 

@@ -8,6 +8,9 @@ export class PublicFormDto {
     example: '4주 다이어트 식단표 무료 배포',
   })
   title: string;
+
+  @ApiProperty({ description: '모집이 끝났는지' })
+  closed: boolean;
 }
 
 export class VisitDto {

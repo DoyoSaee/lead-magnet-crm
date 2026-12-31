@@ -3,6 +3,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsNotEmpty,
   IsString,
@@ -73,6 +74,12 @@ export class ChannelLinkDto {
   url: string;
 }
 
+export class UpdateClosedDto {
+  @ApiProperty({ description: '모집을 끝내면 true, 다시 받으면 false' })
+  @IsBoolean()
+  closed: boolean;
+}
+
 export class CampaignSummaryDto {
   @ApiProperty({ description: '캠페인 ID', format: 'uuid' })
   id: string;
@@ -86,6 +93,13 @@ export class CampaignSummaryDto {
     description: '배포한 시각. null이면 작성 중',
   })
   publishedAt: Date | null;
+
+  @ApiProperty({
+    type: Date,
+    nullable: true,
+    description: '모집을 끝낸 시각. null이면 신청을 받는 중이거나 작성 중',
+  })
+  closedAt: Date | null;
 
   @ApiProperty({ description: '만든 시각' })
   createdAt: Date;

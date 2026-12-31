@@ -200,6 +200,14 @@ describe('캠페인', () => {
     expect(page.text).toContain('lead-form:submit');
   });
 
+  it('공개하지 않은 캠페인은 모집을 끝낼 수 없다', async () => {
+    const { id } = await create();
+    await agent
+      .put(`/api/campaigns/${id}/closed`)
+      .send({ closed: true })
+      .expect(409);
+  });
+
   it('작성 중인 캠페인을 지워도 올린 페이지는 남는다', async () => {
     const { id } = await create();
     await agent.delete(`/api/campaigns/${id}`).expect(204);

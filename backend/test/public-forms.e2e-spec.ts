@@ -77,6 +77,30 @@ describe('공개 신청', () => {
     expect(left.map((s) => s.campaignId)).toEqual([other.id]);
   });
 
+  it('모집을 끝내면 새 방문과 신청만 막고 명단은 남기며, 다시 받을 수 있다', async () => {
+    const early = await visit(slugs.X);
+    await submit(slugs.X, early).expect(204);
+    const open = await visit(slugs.X);
+    const setClosed = (closed: unknown) =>
+      agent.put(`/api/campaigns/${id}/closed`).send({ closed });
+    const other = { ...VALUES, tel: ['010-9999-8888'] };
+
+    const { body } = await setClosed(true).expect(200);
+    expect(body.closedAt).toEqual(expect.any(String));
+    await submit(slugs.X, open, other).expect(410);
+    await post(`${slugs.X}/visits`, { visitId: randomUUID() }).expect(410);
+    const info = await request(app.getHttpServer())
+      .get(`/api/public/forms/${slugs.X}`)
+      .expect(200);
+    expect(info.body.closed).toBe(true);
+    expect(await prisma.submission.count()).toBe(1);
+    expect(await prisma.visit.count()).toBe(2);
+
+    await setClosed(false).expect(200);
+    await submit(slugs.X, open, other).expect(204);
+    await setClosed('yes').expect(400);
+  });
+
   it('다시 방문하면 방문은 늘고 방문자는 그대로다', async () => {
     const { cookie } = await visit(slugs.INSTAGRAM);
     await visit(slugs.INSTAGRAM, cookie);
@@ -205,7 +229,10 @@ describe('공개 신청', () => {
     const info = await request(app.getHttpServer())
       .get(`/api/public/forms/${slugs.X}`)
       .expect(200);
-    expect(info.body).toEqual({ title: '4주 다이어트 식단표 무료 배포' });
+    expect(info.body).toEqual({
+      title: '4주 다이어트 식단표 무료 배포',
+      closed: false,
+    });
     expect(await prisma.visit.count()).toBe(0);
   });
 

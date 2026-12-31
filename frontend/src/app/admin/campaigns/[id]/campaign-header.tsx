@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { BackLink } from "@/components/back-link";
 import { StatusBadge } from "@/components/status-badge";
-import type { Campaign } from "@/lib/campaign";
+import { type Campaign, statusOf } from "@/lib/campaign";
 import { formatDay } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { ClosedButton } from "./closed-button";
 
 const TABS = [
   { key: "stats", label: "성과", path: "" },
@@ -22,19 +23,25 @@ export function CampaignHeader({
   return (
     <>
       <BackLink href="/admin">캠페인 목록</BackLink>
-      <div className="flex items-center gap-4">
+      <div className="md:flex md:items-center md:gap-4">
         <h1 className="min-w-0 text-[1.375rem] leading-tight font-extrabold tracking-tight break-words md:text-[1.75rem]">
           {campaign.name}
         </h1>
-        <span className="hidden flex-1 items-center justify-between gap-4 md:flex">
-          <StatusBadge published />
-          {campaign.publishedAt && (
-            <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
-              {formatDay(campaign.publishedAt)} 공개
-            </span>
-          )}
-        </span>
+        <div className="mt-2 flex flex-1 items-center gap-3 md:mt-0">
+          <StatusBadge status={statusOf(campaign)} />
+          <span className="flex-1 text-sm text-muted-foreground tabular-nums">
+            {campaign.closedAt
+              ? `${formatDay(campaign.closedAt)} 끝남`
+              : campaign.publishedAt && `${formatDay(campaign.publishedAt)} 공개`}
+          </span>
+          <ClosedButton id={campaign.id} closed={campaign.closedAt !== null} />
+        </div>
       </div>
+      {campaign.closedAt && (
+        <p role="status" className="mt-4 rounded-2xl bg-muted p-4 font-bold">
+          새 신청을 받지 않아요. 명단과 성과는 그대로 남아 있어요.
+        </p>
+      )}
       <nav
         aria-label="캠페인 메뉴"
         className="-mx-5 mt-3 grid grid-cols-3 border-b md:mx-0 md:mt-5 md:flex md:gap-6"

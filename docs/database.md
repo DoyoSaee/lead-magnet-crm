@@ -23,7 +23,7 @@ erDiagram
 | `sessions` 로그인 | `token_hash`, `operator_id`, `expires_at` | `token_hash` 유일 |
 | `html_files` 등록한 HTML | `name`, `content`, `fields`(JSONB), `warnings`(JSONB) | |
 | `campaigns` 캠페인 | `name` | |
-| `forms` 신청 폼 | `campaign_id`, `html_file_id`, `field_mapping`(JSONB), `dedup_field`, `tested_at`, `published_at` | `campaign_id` 유일 |
+| `forms` 신청 폼 | `campaign_id`, `html_file_id`, `field_mapping`(JSONB), `dedup_field`, `tested_at`, `published_at`, `closed_at` | `campaign_id` 유일 |
 | `channel_links` 배포 링크 | `campaign_id`, `channel`, `slug` | (`campaign_id`, `channel`) 유일, `slug` 유일 |
 | `visits` 방문 | `id`(방문 ID), `channel_link_id`, `visitor_id` | (`channel_link_id`, `visitor_id`) 색인 |
 | `submissions` 신청 | `campaign_id`, `visit_id`, `dedup_key`, `name`, `phone`, `email`, `extra`(JSONB) | (`campaign_id`, `dedup_key`) 유일 |
@@ -34,6 +34,7 @@ erDiagram
 - `dedup_field`: `PHONE`, `EMAIL`
 - `tested_at`: 테스트 신청에 성공한 시각. HTML이나 필드 연결을 바꾸면 비운다.
 - `published_at`: 배포한 시각. 값이 있으면 폼을 바꿀 수 없다.
+- `closed_at`: 모집을 끝낸 시각. 값이 있으면 새 방문과 신청을 받지 않는다. 다시 모집하면 비운다.
 
 ## 설계 이유
 

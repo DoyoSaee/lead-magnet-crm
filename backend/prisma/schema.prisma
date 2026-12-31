@@ -80,6 +80,8 @@ model Form {
   /// 테스트 신청에 성공한 시각. HTML이나 필드 연결을 바꾸면 비운다.
   testedAt     DateTime?   @map("tested_at") @db.Timestamptz(3)
   publishedAt  DateTime?   @map("published_at") @db.Timestamptz(3)
+  /// 모집을 끝낸 시각. 명단과 성과는 남기고 새 신청만 막는다.
+  closedAt     DateTime?   @map("closed_at") @db.Timestamptz(3)
   createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   campaign     Campaign    @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   htmlFile     HtmlFile    @relation(fields: [htmlFileId], references: [id])

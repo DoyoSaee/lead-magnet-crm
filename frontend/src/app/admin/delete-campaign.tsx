@@ -5,17 +5,18 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { callApi, messageOf } from "@/lib/api-client";
+import type { Status } from "@/lib/campaign";
 import { formatCount } from "@/lib/format";
 
 export function DeleteCampaign({
   id,
   name,
-  published,
+  status,
   submissions,
 }: {
   id: string;
   name: string;
-  published: boolean;
+  status: Status;
   submissions: number;
 }) {
   const router = useRouter();
@@ -56,11 +57,14 @@ export function DeleteCampaign({
         </h2>
         <p className="mt-2 font-bold break-words">{name}</p>
         <ul className="mt-4 grid list-disc gap-1.5 pl-5">
-          {published && <li>공유한 링크가 더는 열리지 않아요.</li>}
+          {status !== "draft" && <li>공유한 링크가 더는 열리지 않아요.</li>}
           {submissions > 0 && (
             <li className="font-bold text-destructive">
               신청자 명단 {formatCount(submissions)}건도 지워져요.
             </li>
+          )}
+          {status === "published" && submissions > 0 && (
+            <li>명단을 남기려면 삭제하지 말고 캠페인에서 모집을 끝내 주세요.</li>
           )}
           <li>되돌릴 수 없어요. 올린 페이지는 보관함에 남아요.</li>
         </ul>

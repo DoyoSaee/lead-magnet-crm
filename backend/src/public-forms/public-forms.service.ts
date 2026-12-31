@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  GoneException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -12,6 +13,7 @@ import {
 } from '../forms/submission-parser';
 import type { HtmlField } from '../html-files/html-analyzer';
 import { PrismaService } from '../prisma/prisma.service';
+import type { PublicFormDto } from './public-forms.dto';
 
 const VISIT_MISMATCH =
   '방문 정보가 맞지 않아요. 새로 고친 뒤 다시 신청해 주세요.';
@@ -36,9 +38,18 @@ export class PublicFormsService {
     return content;
   }
 
-  async getTitle(slug: string): Promise<string> {
+  async getInfo(slug: string): Promise<PublicFormDto> {
     const $ = cheerio.load(await this.getHtml(slug));
-    return $('head > title').first().text().trim() || '신청하기';
+    const link = await this.prisma.channelLink.findUnique({
+      where: { slug },
+      select: {
+        campaign: { select: { form: { select: { closedAt: true } } } },
+      },
+    });
+    return {
+      title: $('head > title').first().text().trim() || '신청하기',
+      closed: Boolean(link?.campaign.form?.closedAt),
+    };
   }
 
   /** 방문을 기록하고 방문자 ID를 돌려준다. 같은 방문 ID는 한 번만 센다. */
@@ -49,9 +60,13 @@ export class PublicFormsService {
   ): Promise<string> {
     const link = await this.prisma.channelLink.findUnique({
       where: { slug },
-      select: { id: true },
+      select: {
+        id: true,
+        campaign: { select: { form: { select: { closedAt: true } } } },
+      },
     });
     if (!link) throw this.notFound();
+    if (link.campaign.form?.closedAt) throw this.closed();
 
     await this.prisma.visit.createMany({
       data: {
@@ -91,6 +106,7 @@ export class PublicFormsService {
               select: {
                 fieldMapping: true,
                 dedupField: true,
+                closedAt: true,
                 htmlFile: { select: { fields: true } },
               },
             },
@@ -100,6 +116,7 @@ export class PublicFormsService {
     });
     const form = link?.campaign.form;
     if (!link || !form?.dedupField) throw this.notFound();
+    if (form.closedAt) throw this.closed();
 
     const visit = await this.prisma.visit.findUnique({
       where: { id: visitId },
@@ -121,6 +138,10 @@ export class PublicFormsService {
       data: { campaignId: link.campaignId, visitId, ...submission },
       skipDuplicates: true,
     });
+  }
+
+  private closed() {
+    return new GoneException('모집이 끝나서 신청할 수 없어요.');
   }
 
   private notFound() {

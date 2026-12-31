@@ -9,8 +9,14 @@ export type CampaignSummary = {
   id: string;
   name: string;
   publishedAt: string | null;
+  closedAt: string | null;
   createdAt: string;
 };
+
+export type Status = "draft" | "published" | "closed";
+
+export const statusOf = ({ publishedAt, closedAt }: CampaignSummary): Status =>
+  !publishedAt ? "draft" : closedAt ? "closed" : "published";
 
 export type Campaign = CampaignSummary & {
   htmlFile: HtmlFile;

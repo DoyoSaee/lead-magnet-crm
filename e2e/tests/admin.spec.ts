@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { LOGIN_STATE } from "../stack";
-import { adminApi, formOf, htmlFile, publish } from "./helpers";
+import { adminApi, apply, formOf, htmlFile, openForm, publish } from "./helpers";
 
 test("비밀번호가 틀리면 이유를 알려주고 관리자 화면을 열지 않는다", async ({ page }) => {
   await page.goto("/login");
@@ -63,6 +63,34 @@ test.describe("로그인한 운영자", () => {
     });
     await page.getByRole("button", { name: "X 링크 복사" }).click();
     await expect(page.getByText(/복사하지 못했어요/)).toBeVisible();
+  });
+
+  test("모집을 끝내면 링크에 안내가 나오고 명단은 남으며, 다시 받을 수 있다", async ({
+    page,
+    browser,
+  }) => {
+    const { id, urls } = await publish(await adminApi());
+    const visitor = await (await browser.newContext()).newPage();
+    await openForm(visitor, urls.X);
+    await apply(visitor, "김지우", "01012345678");
+    await expect(visitor.getByText("신청이 완료되었어요")).toBeVisible();
+    const late = await (await browser.newContext()).newPage();
+    await openForm(late, urls.X);
+
+    await page.goto(`/admin/campaigns/${id}/submissions`);
+    await page.getByRole("button", { name: "모집 끝내기" }).click();
+    await expect(page.getByText("모집 끝남")).toBeVisible();
+    await expect(page.getByText("김지우")).toBeVisible();
+
+    // 이미 열어 둔 사람과 새로 연 사람 모두에게 알려준다.
+    await apply(late, "늦은 사람", "01055556666");
+    await expect(late.getByText("모집이 끝나서 신청할 수 없어요.")).toBeVisible();
+    await late.goto(urls.YOUTUBE);
+    await expect(late.getByRole("heading", { name: "모집이 끝났어요" })).toBeVisible();
+
+    await page.getByRole("button", { name: "다시 모집하기" }).click();
+    await expect(page.getByText("공개 중")).toBeVisible();
+    await openForm(late, urls.YOUTUBE);
   });
 
   test("캠페인을 삭제하면 목록에서 사라지고 공유한 링크가 닫힌다", async ({ page }) => {

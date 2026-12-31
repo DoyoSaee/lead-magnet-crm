@@ -13,6 +13,7 @@ import {
   ApiBadRequestResponse,
   ApiConflictResponse,
   ApiForbiddenResponse,
+  ApiGoneResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -51,8 +52,8 @@ export class PublicFormsController {
   @Get()
   @ApiOperation({ summary: '신청 페이지 정보 조회' })
   @ApiOkResponse({ description: '성공', type: PublicFormDto })
-  async findOne(@Param('slug') slug: string): Promise<PublicFormDto> {
-    return { title: await this.publicForms.getTitle(slug) };
+  findOne(@Param('slug') slug: string): Promise<PublicFormDto> {
+    return this.publicForms.getInfo(slug);
   }
 
   @Get('page')
@@ -80,6 +81,7 @@ export class PublicFormsController {
   @ApiBadRequestResponse({ description: '방문 ID 형식이 틀림' })
   @ApiForbiddenResponse({ description: '허용되지 않은 출처' })
   @ApiConflictResponse({ description: '다른 링크나 방문자의 방문 ID' })
+  @ApiGoneResponse({ description: '모집이 끝남' })
   async recordVisit(
     @Param('slug') slug: string,
     @Body() dto: VisitDto,
@@ -115,6 +117,7 @@ export class PublicFormsController {
   @ApiConflictResponse({ description: '기록한 방문과 맞지 않음' })
   @ApiUnprocessableEntityResponse({ description: '입력값이 올바르지 않음' })
   @ApiTooManyRequestsResponse({ description: '요청 횟수 초과' })
+  @ApiGoneResponse({ description: '모집이 끝남' })
   async submit(
     @Param('slug') slug: string,
     @Body() dto: SubmissionDto,

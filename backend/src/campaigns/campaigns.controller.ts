@@ -36,6 +36,7 @@ import {
   CampaignDto,
   CampaignSummaryDto,
   TestSubmissionResultDto,
+  UpdateClosedDto,
   UpdateMappingDto,
 } from './campaigns.dto';
 import { CampaignsService } from './campaigns.service';
@@ -191,6 +192,26 @@ export class CampaignsController {
   @ApiConflictResponse({ description: '이미 배포했거나 테스트 신청 전' })
   publish(@Param('id', ParseUUIDPipe) id: string): Promise<CampaignDto> {
     return this.campaigns.publish(id);
+  }
+
+  @Put(':id/closed')
+  @ApiTags('배포 링크')
+  @ApiOperation({
+    summary: '모집 종료와 재개',
+    description:
+      '끝내면 배포 링크에 안내 화면을 보여주고 새 방문과 신청을 받지 않는다. 명단과 성과는 남는다.',
+  })
+  @ApiParam({ name: 'id', description: '캠페인 ID' })
+  @ApiBadRequestResponse({ description: '요청 형식이 틀림' })
+  @ApiForbiddenResponse({ description: '허용되지 않은 출처' })
+  @ApiNotFoundResponse({ description: '캠페인이 없음' })
+  @ApiConflictResponse({ description: '아직 배포하지 않음' })
+  @ApiOkResponse({ description: '성공', type: CampaignDto })
+  updateClosed(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateClosedDto,
+  ): Promise<CampaignDto> {
+    return this.campaigns.updateClosed(id, dto.closed);
   }
 
   @Delete(':id')
