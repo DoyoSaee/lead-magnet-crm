@@ -24,7 +24,7 @@ erDiagram
 | `sessions` 로그인 | `token_hash`, `operator_id`, `expires_at` | `token_hash` 유일 |
 | `html_files` 등록한 HTML | `name`, `content`, `fields`(JSONB), `warnings`(JSONB), `deadline`(DATE) | |
 | `campaigns` 캠페인 | `name` | |
-| `forms` 신청 폼 | `campaign_id`, `html_file_id`, `field_mapping`(JSONB), `dedup_field`, `tested_at`, `published_at`, `closed_at`, `page_changed_at` | `campaign_id` 유일 |
+| `forms` 신청 폼 | `campaign_id`, `html_file_id`, `field_mapping`(JSONB), `dedup_field`, `tested_at`, `published_at`, `deadline`(DATE), `closed_at`, `page_changed_at` | `campaign_id` 유일 |
 | `channel_links` 배포 링크 | `campaign_id`, `channel`, `slug` | (`campaign_id`, `channel`) 유일, `slug` 유일 |
 | `visits` 방문 | `id`(방문 ID), `channel_link_id`, `visitor_id`, `html_file_id` | (`channel_link_id`, `visitor_id`) 색인 |
 | `submissions` 신청 | `campaign_id`, `visit_id`, `dedup_key`, `name`, `phone`, `email`, `extra`(JSONB) | (`campaign_id`, `dedup_key`) 유일 |
@@ -36,9 +36,10 @@ erDiagram
 - `tested_at`: 테스트 신청에 성공한 시각. HTML이나 필드 연결을 바꾸면 비웁니다.
 - `published_at`: 배포한 시각. 값이 있으면 이미 받는 질문을 빼거나 바꿀 수 없습니다.
 - `page_changed_at`: 배포한 뒤 페이지를 마지막으로 바꾼 시각.
-- `visits.html_file_id`: 방문자가 본 페이지. 신청한 뒤에는 바뀌지 않아서, 어떤 동의 문구를 봤는지 알 수 있습니다.
-- `closed_at`: 모집이 끝나는 시각. 이 시각이 지나면 새 방문과 신청을 받지 않습니다. 마감일을 정하면 그날 밤 12시(한국 시간)를, 모집 끝내기를 누르면 그 순간을 넣습니다. 다시 모집하면 비웁니다.
-- `deadline`: HTML에 적힌 마감일. 캠페인을 만들 때 마감일을 미리 채우는 데 씁니다.
+- `visits.html_file_id`: 방문자가 본 페이지. 한 번 기록하면 바뀌지 않아서, 어떤 질문으로 확인할지와 어떤 동의 문구를 봤는지 알 수 있습니다.
+- `forms.deadline`: 모집 마감일. 그날 밤 12시(한국 시간)가 지나면 새 방문과 신청을 받지 않습니다.
+- `closed_at`: 모집 끝내기를 누른 시각. 값이 있으면 마감일과 상관없이 새 방문과 신청을 받지 않습니다. 다시 모집하면 비웁니다.
+- `html_files.deadline`: HTML에 적힌 마감일. 캠페인을 만들 때 마감일을 미리 채우는 데 씁니다.
 
 ## 설계 이유
 
