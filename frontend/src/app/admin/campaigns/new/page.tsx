@@ -12,9 +12,9 @@ export default async function NewCampaignPage({ searchParams }: PageProps<"/admi
   const initialFile = response?.ok ? ((await response.json()) as HtmlFile) : null;
 
   return (
-    <>
+    <div className="mx-auto max-w-132">
       <FlowHeader step="page" />
       <PageStep files={files} initialFile={initialFile} />
-    </>
+    </div>
   );
 }

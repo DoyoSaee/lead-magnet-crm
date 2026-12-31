@@ -31,7 +31,7 @@ export default async function CampaignPage({
 async function Draft({ campaign, requested }: { campaign: Campaign; requested: unknown }) {
   const step = stepOf(campaign, requested);
   return (
-    <>
+    <div className={step === "page" ? "mx-auto max-w-132" : undefined}>
       <FlowHeader step={step} campaignId={campaign.id} />
       {step === "page" && (
         <PageStep
@@ -42,7 +42,7 @@ async function Draft({ campaign, requested }: { campaign: Campaign; requested: u
       )}
       {step === "fields" && <FieldsStep key={campaign.htmlFile.id} campaign={campaign} />}
       {step === "test" && <TestStep campaign={campaign} />}
-    </>
+    </div>
   );
 }
 
