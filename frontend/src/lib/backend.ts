@@ -17,6 +17,6 @@ export async function getFromBackend<T>(path: string): Promise<T> {
   const response = await requestBackend(path);
   if (response.status === 401) redirect("/login");
   if (response.status === 404) notFound();
-  if (!response.ok) throw new Error("데이터를 불러오지 못했습니다.");
+  if (!response.ok) throw new Error("데이터를 불러오지 못했어요.");
   return response.json();
 }

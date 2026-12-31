@@ -8,8 +8,8 @@ import { Label } from "@/components/ui/label";
 
 const ERRORS: Record<number, string> = {
   400: "이메일과 비밀번호를 확인해 주세요.",
-  401: "이메일 또는 비밀번호가 올바르지 않습니다.",
-  429: "로그인을 너무 많이 시도했습니다. 1분 뒤에 다시 시도해 주세요.",
+  401: "이메일 또는 비밀번호가 맞지 않아요.",
+  429: "로그인을 너무 많이 시도했어요. 1분 뒤에 다시 시도해 주세요.",
 };
 
 export function LoginForm({ defaults }: { defaults?: { email: string; password: string } }) {
@@ -36,9 +36,9 @@ export function LoginForm({ defaults }: { defaults?: { email: string; password: 
         router.refresh();
         return;
       }
-      setError(ERRORS[response.status] ?? "로그인하지 못했습니다. 다시 시도해 주세요.");
+      setError(ERRORS[response.status] ?? "로그인하지 못했어요. 다시 시도해 주세요.");
     } catch {
-      setError("서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
+      setError("서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
     }
     setPending(false);
   }
@@ -46,7 +46,7 @@ export function LoginForm({ defaults }: { defaults?: { email: string; password: 
   return (
     <div className="w-full max-w-sm">
       <h1 className="text-4xl font-black tracking-tight text-primary">리드마그넷</h1>
-      <p className="mt-2 mb-8 text-muted-foreground">신청 폼부터 채널별 성과까지 한곳에서</p>
+      <p className="mt-2 mb-8 text-muted-foreground">신청 페이지부터 채널별 성과까지 한곳에서</p>
       <form onSubmit={handleSubmit} className="grid gap-4">
         <div className="grid gap-2">
           <Label htmlFor="email">이메일</Label>
@@ -78,7 +78,7 @@ export function LoginForm({ defaults }: { defaults?: { email: string; password: 
           </p>
         )}
         <Button type="submit" disabled={pending} className="h-12 text-base">
-          {pending ? "로그인 중…" : "로그인"}
+          {pending ? "로그인하는 중…" : "로그인"}
         </Button>
       </form>
     </div>

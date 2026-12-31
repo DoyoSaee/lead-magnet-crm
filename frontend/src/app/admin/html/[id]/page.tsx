@@ -12,7 +12,7 @@ export default async function HtmlDetailPage({ params }: PageProps<"/admin/html/
   return (
     <>
       <Link href="/admin/html" className="text-sm text-muted-foreground underline">
-        등록한 HTML
+        내 신청 페이지
       </Link>
       <h1 className="mt-2 text-2xl font-extrabold tracking-tight break-words">{file.name}</h1>
       <PageThumbnail
@@ -23,7 +23,7 @@ export default async function HtmlDetailPage({ params }: PageProps<"/admin/html/
 
       {file.warnings.length > 0 && (
         <section className="mt-6 grid gap-3 rounded-xl border border-amber-400 bg-amber-50 p-4 text-amber-950">
-          <h2 className="text-lg font-bold">등록했지만 확인이 필요합니다</h2>
+          <h2 className="text-lg font-bold">올렸지만 확인이 필요해요</h2>
           <IssueList issues={file.warnings} />
           <details>
             <summary className="cursor-pointer py-2 text-sm font-medium">
@@ -59,7 +59,7 @@ export default async function HtmlDetailPage({ params }: PageProps<"/admin/html/
           ))}
         </ul>
         <p className="mt-2 text-sm text-muted-foreground">
-          이름, 연락처, 이메일 표시는 앱이 미리 고른 것입니다. 캠페인을 만들 때 바꿀 수 있습니다.
+          이름, 연락처, 이메일 표시는 앱이 미리 고른 거예요. 캠페인을 만들 때 바꿀 수 있어요.
         </p>
       </section>
 

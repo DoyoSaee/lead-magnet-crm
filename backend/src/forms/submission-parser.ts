@@ -55,7 +55,7 @@ export function parseSubmission(
     const sent = Object.hasOwn(values, key) ? values[key] : [];
     const list = sent.map((v) => v.trim()).filter(Boolean);
     if (list.length > MAX_VALUES || list.some((v) => v.length > MAX_LENGTH)) {
-      reject(`'${field.label}'에 입력한 내용이 너무 깁니다.`);
+      reject(`'${field.label}'에 입력한 내용이 너무 길어요.`);
     }
     if (!list.length) {
       if (field.required || target === dedupField) {

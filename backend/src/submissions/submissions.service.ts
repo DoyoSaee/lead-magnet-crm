@@ -14,7 +14,7 @@ export class SubmissionsService {
       where: { campaignId },
       select: { htmlFile: { select: { fields: true } } },
     });
-    if (!form) throw new NotFoundException('캠페인을 찾을 수 없습니다.');
+    if (!form) throw new NotFoundException('캠페인을 찾을 수 없어요.');
     const fields = form.htmlFile.fields as unknown as HtmlField[];
 
     const [total, submissions] = await this.prisma.$transaction([

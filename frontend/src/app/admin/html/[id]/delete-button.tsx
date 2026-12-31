@@ -11,7 +11,7 @@ export function DeleteButton({ id, name }: { id: string; name: string }) {
   const [pending, setPending] = useState(false);
 
   async function handleClick() {
-    if (!window.confirm(`'${name}'을(를) 삭제할까요? 되돌릴 수 없습니다.`)) return;
+    if (!window.confirm(`'${name}'을(를) 삭제할까요? 되돌릴 수 없어요.`)) return;
     setPending(true);
     setError("");
     try {
@@ -32,7 +32,7 @@ export function DeleteButton({ id, name }: { id: string; name: string }) {
         className="h-12 w-full text-destructive sm:w-fit sm:px-6"
         onClick={handleClick}
       >
-        {pending ? "삭제 중…" : "이 HTML 삭제"}
+        {pending ? "삭제하는 중…" : "이 신청 페이지 삭제"}
       </Button>
       {error && (
         <p role="alert" className="text-sm text-destructive">

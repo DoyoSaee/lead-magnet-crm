@@ -61,7 +61,7 @@ describe('parseSubmission', () => {
     [{ tel: ['010-1234-5678'] }, '성함'],
     [{ ...valid, tel: ['없음'] }, '연락처'],
     [{ ...valid, mail: ['not-email'] }, '이메일'],
-    [{ ...valid, topic: ['a'.repeat(2001)] }, '너무 깁니다'],
+    [{ ...valid, topic: ['a'.repeat(2001)] }, '너무 길어요'],
   ])('잘못된 입력을 거부한다 %#', (values, message) => {
     expect(() => parseSubmission(fields, mapping, 'PHONE', values)).toThrow(
       message,

@@ -32,7 +32,7 @@ export class AuthGuard implements CanActivate {
     const token: unknown = request.cookies?.[SESSION_COOKIE];
     const operator =
       typeof token === 'string' ? await this.auth.findOperator(token) : null;
-    if (!operator) throw new UnauthorizedException('로그인이 필요합니다.');
+    if (!operator) throw new UnauthorizedException('로그인이 필요해요.');
     request.operator = operator;
     return true;
   }

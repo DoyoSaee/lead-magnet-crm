@@ -235,7 +235,7 @@ function findErrors($: Doc, forms: Selection): HtmlIssue[] {
     return [
       {
         code: 'NO_FORM',
-        message: '신청 폼(<form>)을 찾지 못했습니다.',
+        message: '입력칸과 신청 버튼을 묶은 신청서가 없어요.',
         fix: '입력칸과 신청 버튼을 하나의 <form> 태그 안에 넣어줘.',
       },
     ];
@@ -244,7 +244,7 @@ function findErrors($: Doc, forms: Selection): HtmlIssue[] {
     return [
       {
         code: 'MULTIPLE_FORMS',
-        message: `신청 폼이 ${forms.length}개 있습니다. 하나만 있어야 합니다.`,
+        message: `신청서가 ${forms.length}개 있어요. 하나만 있어야 해요.`,
         fix: '<form>은 신청 폼 하나만 남기고 나머지는 없애줘.',
       },
     ];
@@ -259,7 +259,7 @@ function findErrors($: Doc, forms: Selection): HtmlIssue[] {
   if (types.every((type) => NON_DATA_TYPES.includes(type))) {
     errors.push({
       code: 'NO_FIELDS',
-      message: '폼 안에 입력칸이 없습니다.',
+      message: '신청서 안에 입력칸이 없어요.',
       fix: '<form> 안에 이름, 연락처 같은 입력칸을 HTML 태그로 직접 넣어줘. JavaScript로 만들지 마.',
     });
   }
@@ -271,21 +271,21 @@ function findErrors($: Doc, forms: Selection): HtmlIssue[] {
   if (!hasSubmit) {
     errors.push({
       code: 'NO_SUBMIT',
-      message: '신청(제출) 버튼을 찾지 못했습니다.',
+      message: '신청 버튼이 없어요.',
       fix: '<form> 안에 <button type="submit">으로 신청 버튼을 만들어줘.',
     });
   }
   if (types.includes('file')) {
     errors.push({
       code: 'FILE_INPUT',
-      message: '파일 첨부 칸은 지원하지 않습니다.',
+      message: '파일 첨부 칸은 쓸 수 없어요.',
       fix: '파일 첨부 입력칸을 없애줘.',
     });
   }
   if (types.includes('password')) {
     errors.push({
       code: 'PASSWORD_INPUT',
-      message: '비밀번호 칸은 지원하지 않습니다.',
+      message: '비밀번호 칸은 쓸 수 없어요.',
       fix: '비밀번호 입력칸을 없애줘.',
     });
   }
@@ -301,7 +301,7 @@ function findWarnings($: Doc, fields: HtmlField[]): HtmlIssue[] {
     warnings.push({
       code: 'NO_CONTACT',
       message:
-        '연락처나 이메일로 보이는 입력칸을 찾지 못했습니다. 둘 중 하나는 있어야 배포할 수 있습니다.',
+        '연락처나 이메일로 보이는 입력칸이 없어요. 둘 중 하나는 있어야 배포할 수 있어요.',
       fix: '휴대폰 번호 입력칸을 필수로 추가해줘.',
     });
   }
@@ -316,7 +316,7 @@ function findWarnings($: Doc, fields: HtmlField[]): HtmlIssue[] {
   if (!hasConsent) {
     warnings.push({
       code: 'NO_CONSENT',
-      message: '개인정보 수집 동의 체크박스가 보이지 않습니다.',
+      message: '개인정보 수집에 동의하는 칸이 보이지 않아요.',
       fix: '신청 버튼 위에 개인정보 수집·이용 동의 문구와 필수 체크박스를 넣어줘.',
     });
   }
@@ -332,7 +332,7 @@ function findWarnings($: Doc, fields: HtmlField[]): HtmlIssue[] {
   if (blocked.length) {
     warnings.push({
       code: 'EXTERNAL_SCRIPT',
-      message: `외부 스크립트는 실행되지 않습니다: ${blocked.slice(0, 3).join(', ')}`,
+      message: `일부 기능이 작동하지 않을 수 있어요. 막힌 외부 기능: ${blocked.slice(0, 3).join(', ')}`,
       fix: 'Tailwind CDN이 아닌 외부 스크립트는 쓰지 말고, 필요한 JavaScript는 HTML 안에 직접 적어줘.',
     });
   }
@@ -342,7 +342,7 @@ function findWarnings($: Doc, fields: HtmlField[]): HtmlIssue[] {
     warnings.push({
       code: 'BROWSER_STORAGE',
       message:
-        '브라우저 저장소를 쓰는 코드가 있어 화면이 동작하지 않을 수 있습니다.',
+        '일부 기능이 작동하지 않을 수 있어요. 방문자의 브라우저에 정보를 저장하는 기능은 쓸 수 없어요.',
       fix: 'localStorage, sessionStorage, 쿠키를 쓰지 않게 바꿔줘.',
     });
   }
@@ -359,7 +359,7 @@ function findWarnings($: Doc, fields: HtmlField[]): HtmlIssue[] {
   if (files.length) {
     warnings.push({
       code: 'UNAVAILABLE_FILE',
-      message: `공개 페이지에서 보이지 않는 파일이 있습니다: ${files.slice(0, 3).join(', ')}`,
+      message: `방문자에게 보이지 않는 이미지나 파일이 있어요: ${files.slice(0, 3).join(', ')}`,
       fix: 'CSS와 JavaScript는 HTML 안에 넣고, 이미지는 https:// 주소만 써줘.',
     });
   }

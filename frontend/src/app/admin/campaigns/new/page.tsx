@@ -16,10 +16,10 @@ export default async function NewCampaignPage() {
         ) : (
           <div className="grid gap-4">
             <p className="text-sm text-muted-foreground">
-              캠페인을 만들려면 먼저 신청 페이지 HTML을 등록해야 합니다.
+              캠페인을 만들려면 먼저 신청 페이지를 올려야 해요.
             </p>
             <Link href="/admin/html/new" className={cn(buttonVariants(), "h-11 w-full sm:w-fit")}>
-              HTML 등록하러 가기
+              신청 페이지 올리러 가기
             </Link>
           </div>
         )}

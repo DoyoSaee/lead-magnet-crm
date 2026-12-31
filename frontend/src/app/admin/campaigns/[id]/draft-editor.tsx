@@ -97,7 +97,7 @@ export function DraftEditor({ campaign }: { campaign: Campaign }) {
       setDirty(false);
       setTestResult(null);
       setTestError("");
-      setMappingMessage("저장했습니다. 아래에서 테스트 신청을 해 주세요.");
+      setMappingMessage("저장했어요. 아래에서 테스트 신청을 해 주세요.");
       router.refresh();
     } catch (error) {
       setMappingMessage(messageOf(error));
@@ -136,10 +136,10 @@ export function DraftEditor({ campaign }: { campaign: Campaign }) {
   return (
     <>
       <section className="grid gap-3">
-        <h2 className="text-lg font-bold">2. 입력칸 연결</h2>
+        <h2 className="text-lg font-bold">2. 받은 정보를 어디에 저장할까요?</h2>
         <p className="text-sm text-muted-foreground">
-          입력칸마다 명단의 어떤 항목에 저장할지 골라 주세요. 앱이 미리 고른 것도 맞는지 확인해
-          주세요.
+          신청자가 적은 내용을 명단의 어느 항목에 넣을지 골라 주세요. 앱이 미리 고른 것도 맞는지
+          확인해 주세요.
         </p>
         <ul className="divide-y rounded-xl border">
           {htmlFile.fields.map((field) => (
@@ -169,9 +169,7 @@ export function DraftEditor({ campaign }: { campaign: Campaign }) {
 
         {ignored.length > 0 && (
           <div className="grid gap-2 rounded-xl border border-amber-400 bg-amber-50 p-4 text-sm text-amber-950">
-            <p>
-              저장하지 않는 입력칸이 {ignored.length}개 있습니다. 배포한 뒤에는 바꿀 수 없습니다.
-            </p>
+            <p>저장하지 않는 입력칸이 {ignored.length}개 있어요. 배포한 뒤에는 바꿀 수 없어요.</p>
             <Button
               type="button"
               variant="outline"
@@ -185,13 +183,13 @@ export function DraftEditor({ campaign }: { campaign: Campaign }) {
 
         {contacts.length === 0 ? (
           <p className="text-sm text-destructive">
-            연락처나 이메일을 입력칸에 연결해야 배포할 수 있습니다.
+            연락처나 이메일로 저장할 칸을 하나는 골라야 배포할 수 있어요.
           </p>
         ) : (
           <fieldset className="grid gap-1">
-            <legend className="text-sm font-medium">같은 사람인지 확인할 기준</legend>
+            <legend className="text-sm font-medium">같은 사람인지 무엇으로 확인할까요?</legend>
             <p className="text-sm text-muted-foreground">
-              이 값이 같으면 다시 신청해도 한 번만 저장하고, 신청할 때 꼭 입력받습니다.
+              이 값이 같으면 다시 신청해도 한 번만 저장해요. 신청할 때 꼭 적어야 하는 칸이 돼요.
             </p>
             <div className="flex gap-6">
               {contacts.map((target) => (
@@ -221,7 +219,7 @@ export function DraftEditor({ campaign }: { campaign: Campaign }) {
           className="h-12 w-full text-base sm:w-fit sm:px-6"
           onClick={handleSaveMapping}
         >
-          연결 저장
+          저장
         </Button>
         <p role="status" className="text-sm empty:hidden">
           {mappingMessage}
@@ -233,8 +231,8 @@ export function DraftEditor({ campaign }: { campaign: Campaign }) {
         {canTest ? (
           <>
             <p className="text-sm text-muted-foreground">
-              방문자가 볼 화면입니다. 직접 입력하고 신청 버튼을 눌러 주세요. 명단과 성과에는
-              들어가지 않습니다.
+              방문자가 볼 화면이에요. 직접 적고 신청 버튼을 눌러 보세요. 명단과 성과에는 들어가지
+              않아요.
             </p>
             <FormFrame
               src={`/api/campaigns/${id}/preview`}
@@ -245,8 +243,8 @@ export function DraftEditor({ campaign }: { campaign: Campaign }) {
         ) : (
           <p className="text-sm text-muted-foreground">
             {dirty
-              ? "바꾼 연결을 저장하면 테스트할 수 있습니다."
-              : "연락처나 이메일을 연결하고 저장하면 테스트할 수 있습니다."}
+              ? "위에서 바꾼 내용을 저장하면 테스트할 수 있어요."
+              : "연락처나 이메일로 저장할 칸을 고르면 테스트할 수 있어요."}
           </p>
         )}
         <div ref={testFeedback}>
@@ -258,14 +256,15 @@ export function DraftEditor({ campaign }: { campaign: Campaign }) {
           {testResult && <TestResultView result={testResult} fields={htmlFile.fields} />}
         </div>
         {canPublish && !testResult && (
-          <p className="text-sm text-emerald-800">테스트 신청에 성공했습니다.</p>
+          <p className="text-sm text-emerald-800">테스트 신청에 성공했어요.</p>
         )}
       </section>
 
       <section className="grid gap-3">
         <h2 className="text-lg font-bold">4. 배포</h2>
         <p className="text-sm text-muted-foreground">
-          인스타그램, X, 유튜브, 스레드 링크를 만듭니다. 배포하면 이 캠페인의 폼은 바꿀 수 없습니다.
+          인스타그램, X, 유튜브, 스레드 링크를 만들어요. 배포하면 이 캠페인의 신청 페이지는 바꿀 수
+          없어요.
         </p>
         <Button
           type="button"
@@ -276,9 +275,7 @@ export function DraftEditor({ campaign }: { campaign: Campaign }) {
           배포하고 링크 만들기
         </Button>
         {!canPublish && (
-          <p className="text-sm text-muted-foreground">
-            테스트 신청에 성공하면 배포할 수 있습니다.
-          </p>
+          <p className="text-sm text-muted-foreground">테스트 신청에 성공하면 배포할 수 있어요.</p>
         )}
         {publishError && (
           <p role="alert" className="text-sm text-destructive">
@@ -304,7 +301,7 @@ function TestResultView({ result, fields }: { result: TestResult; fields: HtmlFi
 
   return (
     <div role="status" className="grid gap-2 rounded-xl border border-emerald-600 p-4">
-      <p className="font-medium text-emerald-800">성공! 실제 신청은 이렇게 저장됩니다.</p>
+      <p className="font-medium text-emerald-800">성공! 실제 신청은 이렇게 저장돼요.</p>
       <dl className="grid gap-2 text-sm">
         {rows.map(([label, value]) => (
           <div key={label} className="grid grid-cols-[6rem_1fr] gap-2">

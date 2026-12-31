@@ -39,8 +39,7 @@ export class StatsService {
       Prisma.sql`l.campaign_id = ${campaignId}::uuid`,
     );
     const total = rows.find((row) => row.channel === null);
-    if (!total)
-      throw new NotFoundException('배포한 캠페인을 찾을 수 없습니다.');
+    if (!total) throw new NotFoundException('배포한 캠페인을 찾을 수 없어요.');
     return {
       total: toMetrics(total),
       channels: Object.values(Channel).map((channel) => ({

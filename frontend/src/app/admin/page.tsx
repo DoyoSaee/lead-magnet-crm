@@ -22,7 +22,7 @@ export default async function CampaignListPage() {
       </div>
       {campaigns.length === 0 ? (
         <p className="mt-6 text-sm text-muted-foreground">
-          아직 만든 캠페인이 없습니다. 등록한 HTML로 첫 캠페인을 만들어 주세요.
+          아직 만든 캠페인이 없어요. 올려 둔 신청 페이지로 첫 캠페인을 만들어 보세요.
         </p>
       ) : (
         <ul className="mt-5 grid gap-6">

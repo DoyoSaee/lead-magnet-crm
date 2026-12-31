@@ -8,20 +8,23 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const operator = await getOperator();
   if (!operator) redirect("/login");
   return (
-    <>
-      <header className="sticky top-0 z-10 border-b bg-background">
-        <div className="mx-auto flex h-14 max-w-3xl items-center gap-8 px-4">
-          <Link href="/admin" className="text-xl font-black tracking-tight text-primary">
-            리드마그넷
-          </Link>
-          <AdminNav />
-          <div className="ml-auto flex items-center gap-3 text-sm text-muted-foreground">
-            <span className="hidden md:inline">{operator.email}</span>
-            <LogoutButton />
-          </div>
+    <div className="md:flex">
+      <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b bg-background px-4 md:h-dvh md:w-52 md:shrink-0 md:flex-col md:items-stretch md:justify-start md:border-r md:border-b-0 md:py-6">
+        <Link
+          href="/admin"
+          className="text-xl font-black tracking-tight text-primary md:mb-6 md:px-3 md:text-2xl"
+        >
+          리드마그넷
+        </Link>
+        <AdminNav />
+        <div className="text-sm text-muted-foreground md:mt-auto">
+          <p className="hidden truncate px-3 md:block">{operator.email}</p>
+          <LogoutButton />
         </div>
       </header>
-      <main className="mx-auto max-w-3xl px-4 pt-6 pb-28 sm:pb-12">{children}</main>
-    </>
+      <main className="mx-auto w-full max-w-3xl min-w-0 px-4 pt-6 pb-28 md:px-8 md:pt-8 md:pb-12">
+        {children}
+      </main>
+    </div>
   );
 }

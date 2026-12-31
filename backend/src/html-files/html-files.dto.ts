@@ -37,7 +37,7 @@ export class HtmlIssueDto {
   @ApiProperty({ example: 'NO_CONSENT' })
   code: string;
 
-  @ApiProperty({ example: '개인정보 수집 동의 체크박스가 보이지 않습니다.' })
+  @ApiProperty({ example: '개인정보 수집에 동의하는 칸이 보이지 않아요.' })
   message: string;
 
   @ApiProperty({ description: 'AI에 붙여 넣을 수정 요청' })
@@ -72,7 +72,7 @@ export class HtmlRejectedDto {
   @ApiProperty({ example: 422 })
   statusCode: number;
 
-  @ApiProperty({ example: '등록할 수 없는 HTML입니다.' })
+  @ApiProperty({ example: '이 파일로는 신청을 받을 수 없어요.' })
   message: string;
 
   @ApiProperty({ type: [HtmlIssueDto] })

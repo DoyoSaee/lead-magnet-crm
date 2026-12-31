@@ -14,7 +14,7 @@ import type { HtmlField } from '../html-files/html-analyzer';
 import { PrismaService } from '../prisma/prisma.service';
 
 const VISIT_MISMATCH =
-  '방문 정보가 맞지 않습니다. 새로 고친 뒤 다시 신청해 주세요.';
+  '방문 정보가 맞지 않아요. 새로 고친 뒤 다시 신청해 주세요.';
 
 @Injectable()
 export class PublicFormsService {
@@ -124,6 +124,6 @@ export class PublicFormsService {
   }
 
   private notFound() {
-    return new NotFoundException('신청 페이지를 찾을 수 없습니다.');
+    return new NotFoundException('신청 페이지를 찾을 수 없어요.');
   }
 }

@@ -24,14 +24,16 @@ export class HtmlFilesService {
 
   async create(fileName: string, data: Buffer): Promise<HtmlFileDto> {
     if (!/\.html?$/i.test(fileName)) {
-      throw new BadRequestException('.html 파일만 등록할 수 있습니다.');
+      throw new BadRequestException(
+        '이름이 .html로 끝나는 파일만 올릴 수 있어요.',
+      );
     }
     const content = decodeUtf8(data);
     const { fields, errors, warnings } = analyzeHtml(content);
     if (errors.length) {
       throw new UnprocessableEntityException({
         statusCode: 422,
-        message: '등록할 수 없는 HTML입니다.',
+        message: '이 파일로는 신청을 받을 수 없어요.',
         errors,
       });
     }
@@ -63,7 +65,7 @@ export class HtmlFilesService {
       where: { id },
       select: DETAIL,
     });
-    if (!file) throw new NotFoundException('HTML을 찾을 수 없습니다.');
+    if (!file) throw new NotFoundException('신청 페이지를 찾을 수 없어요.');
     return file as unknown as HtmlFileDto;
   }
 
@@ -72,7 +74,7 @@ export class HtmlFilesService {
       where: { id },
       select: { content: true },
     });
-    if (!file) throw new NotFoundException('HTML을 찾을 수 없습니다.');
+    if (!file) throw new NotFoundException('신청 페이지를 찾을 수 없어요.');
     return file.content;
   }
 
@@ -84,7 +86,7 @@ export class HtmlFilesService {
     if (count) return;
     await this.findOne(id);
     throw new ConflictException(
-      '캠페인에서 쓰고 있는 HTML은 지울 수 없습니다.',
+      '캠페인에서 쓰고 있는 신청 페이지는 지울 수 없어요.',
     );
   }
 }
@@ -97,6 +99,6 @@ function decodeUtf8(data: Buffer): string {
     // 아래에서 같은 오류로 알린다.
   }
   throw new BadRequestException(
-    'UTF-8로 저장한 HTML 파일만 등록할 수 있습니다.',
+    '파일의 글자를 읽을 수 없어요. AI에게 UTF-8 형식으로 다시 저장해 달라고 해 주세요.',
   );
 }

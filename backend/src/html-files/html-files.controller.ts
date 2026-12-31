@@ -74,7 +74,7 @@ export class HtmlFilesController {
     description: '신청 폼으로 쓸 수 없음',
   })
   create(@UploadedFile() file?: Express.Multer.File): Promise<HtmlFileDto> {
-    if (!file) throw new BadRequestException('HTML 파일을 선택해 주세요.');
+    if (!file) throw new BadRequestException('파일을 골라 주세요.');
     return this.htmlFiles.create(file.originalname, file.buffer);
   }
 

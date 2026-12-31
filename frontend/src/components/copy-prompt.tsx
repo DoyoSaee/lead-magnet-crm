@@ -10,9 +10,9 @@ export function CopyPrompt({ text }: { text: string }) {
   async function handleCopy() {
     try {
       await navigator.clipboard.writeText(text);
-      setMessage("복사했습니다. AI에 붙여 넣어 주세요.");
+      setMessage("복사했어요. AI에 붙여 넣어 주세요.");
     } catch {
-      setMessage("복사하지 못했습니다. 글을 길게 눌러 직접 복사해 주세요.");
+      setMessage("복사하지 못했어요. 글을 길게 눌러 직접 복사해 주세요.");
     }
   }
 

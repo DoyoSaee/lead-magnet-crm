@@ -28,7 +28,7 @@ import type {
 } from './campaigns.dto';
 
 const CHANNEL_ORDER = Object.values(Channel);
-const LOCKED = '배포한 캠페인은 바꿀 수 없습니다.';
+const LOCKED = '배포한 캠페인은 바꿀 수 없어요.';
 
 @Injectable()
 export class CampaignsService {
@@ -129,7 +129,7 @@ export class CampaignsService {
     if (form.publishedAt) throw new ConflictException(LOCKED);
     if (!form.dedupField) {
       throw new UnprocessableEntityException(
-        '먼저 연락처나 이메일을 입력칸에 연결해 주세요.',
+        '먼저 연락처나 이메일로 저장할 칸을 골라 주세요.',
       );
     }
     const { name, phone, email, extra } = parseSubmission(
@@ -151,7 +151,7 @@ export class CampaignsService {
     });
     if (!count) {
       throw new ConflictException(
-        '그사이 캠페인이 바뀌었습니다. 새로 고친 뒤 다시 테스트해 주세요.',
+        '그사이 캠페인이 바뀌었어요. 새로 고친 뒤 다시 테스트해 주세요.',
       );
     }
     return { name, phone, email, extra };
@@ -172,9 +172,7 @@ export class CampaignsService {
         data: { publishedAt: new Date() },
       });
       if (!count) {
-        throw new ConflictException(
-          '테스트 신청에 성공해야 배포할 수 있습니다.',
-        );
+        throw new ConflictException('테스트 신청에 성공해야 배포할 수 있어요.');
       }
       await tx.channelLink.createMany({
         data: CHANNEL_ORDER.map((channel) => ({
@@ -192,7 +190,7 @@ export class CampaignsService {
       where: { id: htmlFileId },
       select: { fields: true },
     });
-    if (!htmlFile) throw new NotFoundException('HTML을 찾을 수 없습니다.');
+    if (!htmlFile) throw new NotFoundException('신청 페이지를 찾을 수 없어요.');
     const { mapping, dedupField } = defaultMapping(
       htmlFile.fields as unknown as HtmlField[],
     );
@@ -224,7 +222,7 @@ export class CampaignsService {
       },
     });
     if (!campaign?.form) {
-      throw new NotFoundException('캠페인을 찾을 수 없습니다.');
+      throw new NotFoundException('캠페인을 찾을 수 없어요.');
     }
     return { ...campaign, form: campaign.form };
   }

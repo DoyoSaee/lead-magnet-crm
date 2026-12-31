@@ -13,7 +13,7 @@ export class OriginGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<Request>();
     if (['GET', 'HEAD'].includes(request.method)) return true;
     if (request.headers.origin !== process.env.APP_ORIGIN) {
-      throw new ForbiddenException('허용되지 않은 출처의 요청입니다.');
+      throw new ForbiddenException('이 주소에서는 요청할 수 없어요.');
     }
     return true;
   }

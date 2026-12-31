@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "리드마그넷 CRM",
-  description: "신청 폼 배포와 채널별 성과 관리",
+  description: "신청 페이지 배포와 채널별 성과 관리",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

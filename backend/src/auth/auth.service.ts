@@ -44,9 +44,7 @@ export class AuthService implements OnApplicationBootstrap {
       operator?.passwordHash ?? this.dummyHash,
     );
     if (!operator || !valid) {
-      throw new UnauthorizedException(
-        '이메일 또는 비밀번호가 올바르지 않습니다.',
-      );
+      throw new UnauthorizedException('이메일 또는 비밀번호가 맞지 않아요.');
     }
 
     const token = randomBytes(32).toString('base64url');

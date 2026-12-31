@@ -25,7 +25,7 @@ export function BasicsForm({ files, campaign }: { files: HtmlFileSummary[]; camp
     try {
       if (campaign) {
         await callApi(`/campaigns/${campaign.id}`, "PUT", body);
-        setMessage("저장했습니다.");
+        setMessage("저장했어요.");
         router.refresh();
       } else {
         const { id } = await callApi<Campaign>("/campaigns", "POST", body);
@@ -53,7 +53,7 @@ export function BasicsForm({ files, campaign }: { files: HtmlFileSummary[]; camp
         />
       </div>
       <div className="grid gap-2">
-        <Label htmlFor="htmlFileId">신청 페이지 HTML</Label>
+        <Label htmlFor="htmlFileId">신청 페이지</Label>
         <NativeSelect
           id="htmlFileId"
           name="htmlFileId"
@@ -68,7 +68,7 @@ export function BasicsForm({ files, campaign }: { files: HtmlFileSummary[]; camp
         </NativeSelect>
         {campaign && (
           <p className="text-sm text-muted-foreground">
-            HTML을 바꾸면 입력칸 연결과 테스트 신청을 다시 해야 합니다.
+            신청 페이지를 바꾸면 아래 2번과 3번을 다시 해야 해요.
           </p>
         )}
       </div>
@@ -78,7 +78,7 @@ export function BasicsForm({ files, campaign }: { files: HtmlFileSummary[]; camp
         disabled={pending}
         className="h-12 w-full text-base sm:w-fit sm:px-6"
       >
-        {pending ? "저장 중…" : campaign ? "이름과 HTML 저장" : "다음"}
+        {pending ? "저장하는 중…" : campaign ? "저장" : "다음"}
       </Button>
       <p role="status" className="text-sm empty:hidden">
         {message}

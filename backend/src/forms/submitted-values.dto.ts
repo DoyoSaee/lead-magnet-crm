@@ -20,7 +20,7 @@ function IsSubmittedValues(options?: ValidationOptions) {
       name: 'isSubmittedValues',
       target: target.constructor,
       propertyName,
-      options: { message: '입력값의 형식이 올바르지 않습니다.', ...options },
+      options: { message: '입력한 내용을 읽을 수 없어요.', ...options },
       validator: { validate: isSubmittedValues },
     });
 }

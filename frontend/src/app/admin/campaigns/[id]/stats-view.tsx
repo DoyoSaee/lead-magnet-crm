@@ -61,12 +61,12 @@ export function StatsView({ stats: { total, channels } }: { stats: CampaignStats
       <details className="mt-4 text-sm text-muted-foreground">
         <summary className="cursor-pointer py-2">숫자를 세는 기준</summary>
         <ul className="grid list-disc gap-1 pl-5">
-          <li>방문은 신청 페이지가 열린 횟수입니다. 새로 고침도 셉니다.</li>
-          <li>방문자는 브라우저로 구분한 사람 수입니다. 기기가 다르면 따로 셉니다.</li>
-          <li>전환율은 신청한 방문자를 전체 방문자로 나눈 값입니다.</li>
+          <li>방문은 신청 페이지가 열린 횟수예요. 새로 고침도 세요.</li>
+          <li>방문자는 브라우저로 구분한 사람 수예요. 기기가 다르면 따로 세요.</li>
+          <li>전환율은 신청한 방문자를 전체 방문자로 나눈 값이에요.</li>
           <li>
-            한 사람이 여러 채널로 들어오면 채널마다 세지만 전체에서는 한 명입니다. 그래서 채널별
-            방문자의 합이 전체보다 클 수 있습니다.
+            한 사람이 여러 채널로 들어오면 채널마다 세지만 전체에서는 한 명이에요. 그래서 채널별
+            방문자의 합이 전체보다 클 수 있어요.
           </li>
         </ul>
       </details>

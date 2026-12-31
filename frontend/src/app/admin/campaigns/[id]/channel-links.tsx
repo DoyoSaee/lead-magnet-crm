@@ -22,11 +22,11 @@ export function ChannelLinks({ links }: { links: Campaign["links"] }) {
     <section className="mt-6">
       <h2 className="text-lg font-bold">배포 링크</h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        채널마다 다른 링크입니다. 이름이 같은 채널에 올려야 성과가 정확하게 나뉩니다.
+        채널마다 링크가 달라요. 이름에 맞는 채널에 올려야 성과가 정확하게 나뉘어요.
       </p>
       {failed && (
         <p role="alert" className="mt-2 text-sm text-destructive">
-          복사하지 못했습니다. 주소를 길게 눌러 직접 복사해 주세요.
+          복사하지 못했어요. 주소를 길게 눌러 직접 복사해 주세요.
         </p>
       )}
       <ul className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -42,7 +42,7 @@ export function ChannelLinks({ links }: { links: Campaign["links"] }) {
                 className="mt-1 h-11 w-full"
                 onClick={() => handleCopy(channel, url)}
               >
-                {copied === channel ? "복사했습니다" : `${label} 링크 복사`}
+                {copied === channel ? "복사했어요" : `${label} 링크 복사`}
               </Button>
             </li>
           );

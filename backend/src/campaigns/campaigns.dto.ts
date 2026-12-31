@@ -22,11 +22,11 @@ export class CampaignBasicsDto {
   )
   @IsString()
   @IsNotEmpty({ message: '캠페인 이름을 입력해 주세요.' })
-  @MaxLength(100, { message: '캠페인 이름은 100자까지 쓸 수 있습니다.' })
+  @MaxLength(100, { message: '캠페인 이름은 100자까지 쓸 수 있어요.' })
   name: string;
 
   @ApiProperty({ format: 'uuid', description: '등록한 HTML' })
-  @IsUUID(undefined, { message: 'HTML을 골라 주세요.' })
+  @IsUUID(undefined, { message: '신청 페이지를 골라 주세요.' })
   htmlFileId: string;
 }
 
