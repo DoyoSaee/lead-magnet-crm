@@ -3,7 +3,8 @@
 import { useEffect, useRef } from "react";
 import type { SubmittedValues } from "@/lib/campaign";
 
-const MAX_MESSAGE_LENGTH = 100_000;
+/** 서버가 받는 요청 크기(100KB)보다 조금 작게 잡는다. */
+const MAX_BYTES = 95_000;
 
 function readValues(data: unknown): SubmittedValues | null {
   if (typeof data !== "object" || data === null) return null;
@@ -12,8 +13,7 @@ function readValues(data: unknown): SubmittedValues | null {
   const valid = Object.values(values).every(
     (list) => Array.isArray(list) && list.every((item) => typeof item === "string"),
   );
-  if (!valid || JSON.stringify(values).length > MAX_MESSAGE_LENGTH) return null;
-  return values as SubmittedValues;
+  return valid ? (values as SubmittedValues) : null;
 }
 
 /** 등록한 HTML을 격리해서 띄우고, 제출한 입력값만 받는다. */
@@ -22,12 +22,14 @@ export function FormFrame({
   className,
   hidden = false,
   onSubmit,
+  onTooLong,
 }: {
   src: string;
   className?: string;
   /** 화면에 보이지 않게 띄워서 앱이 자동으로 확인할 때 쓴다. */
   hidden?: boolean;
   onSubmit: (values: SubmittedValues) => void;
+  onTooLong?: () => void;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
 
@@ -36,11 +38,13 @@ export function FormFrame({
       // 격리된 문서의 출처는 "null"이라, 보낸 창이 이 iframe인지도 함께 확인한다.
       if (event.source !== frame.current?.contentWindow || event.origin !== "null") return;
       const values = readValues(event.data);
-      if (values) onSubmit(values);
+      if (!values) return;
+      if (new Blob([JSON.stringify(values)]).size > MAX_BYTES) onTooLong?.();
+      else onSubmit(values);
     }
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [onSubmit]);
+  }, [onSubmit, onTooLong]);
 
   return (
     <iframe

@@ -37,6 +37,19 @@ test.describe("로그인한 운영자", () => {
     await expect(page.getByRole("button", { name: "공개하고 링크 만들기" })).toHaveCount(0);
   });
 
+  test("신청 버튼까지 갈 수 없는 페이지는 자동 확인을 통과하지 못한다", async ({ page }) => {
+    await page.goto("/admin/campaigns/new");
+    await page.locator('input[type="file"]').setInputFiles(
+      htmlFile(`<form><div><input type="tel" name="tel" aria-label="연락처" required>
+        <button type="button" onclick="missing.next()">다음</button></div>
+        <div style="display:none"><button>신청</button></div></form>`),
+    );
+    await page.getByRole("button", { name: "다음" }).click();
+    await expect(page.getByRole("heading", { name: "직접 신청해 보세요" })).toBeVisible({
+      timeout: 15_000,
+    });
+  });
+
   test("링크를 복사하고, 복사하지 못하면 알려준다", async ({ page, context }) => {
     const { id, urls } = await publish(await adminApi());
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);

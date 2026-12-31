@@ -94,6 +94,11 @@ export function PublicForm({ slug }: { slug: string }) {
     [withVisit, slug],
   );
 
+  const handleTooLong = useCallback(
+    () => setError("적은 내용이 너무 길어요. 줄여서 다시 신청해 주세요."),
+    [],
+  );
+
   if (status === "done") {
     return (
       <main className="grid min-h-dvh place-content-center gap-2 p-6 text-center" role="status">
@@ -111,6 +116,7 @@ export function PublicForm({ slug }: { slug: string }) {
       <FormFrame
         src={`/api/public/forms/${slug}/page`}
         onSubmit={handleSubmit}
+        onTooLong={handleTooLong}
         className="block size-full border-0"
       />
       {status === "sending" && (

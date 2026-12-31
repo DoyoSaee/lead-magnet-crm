@@ -75,6 +75,19 @@ describe('parseSubmission', () => {
     ).toBe('01012345678');
   });
 
+  it.each([
+    ['개인정보 수집에 동의합니다', true],
+    ['마케팅 정보 수신 동의 (선택)', false],
+  ])('required가 없는 "%s" 칸은 필수로 다룬다: %s', (label, required) => {
+    const { fields } = analyzeHtml(`<form><input type="tel" name="tel">
+      <label><input type="checkbox" name="check">${label}</label><button>신청</button></form>`);
+    const { mapping } = defaultMapping(fields);
+    const submit = () =>
+      parseSubmission(fields, mapping, 'PHONE', { tel: ['01012345678'] });
+    if (required) expect(submit).toThrow(`'${label}'에 체크해 주세요.`);
+    else expect(submit().phone).toBe('01012345678');
+  });
+
   it('저장하지 않는 동의라도 체크하지 않으면 거부한다', () => {
     const { fields } = analyzeHtml(`<form><input type="tel" name="tel">
       <label><input type="checkbox" name="agree" required>개인정보 동의</label><button>신청</button></form>`);

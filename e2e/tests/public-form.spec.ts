@@ -81,6 +81,24 @@ test("신청을 보내지 못하면 알려주고, 적은 내용을 그대로 다
   expect(await campaign.total()).toMatchObject({ visits: 1, submissions: 1 });
 });
 
+test("적은 내용이 너무 길면 알려주고, 줄이면 신청할 수 있다", async ({ page }) => {
+  const campaign = await publish(await adminApi(), {
+    file: htmlFile(`<form><label>연락처 <input type="tel" name="tel" required></label>
+      <label>하고 싶은 말 <textarea name="memo"></textarea></label><button>신청</button></form>`),
+    values: { tel: ["01012345678"] },
+  });
+  await openForm(page, campaign.urls.X);
+  const form = formOf(page);
+  await form.getByLabel("연락처").fill("01012345678");
+  await form.getByLabel("하고 싶은 말").fill("가".repeat(40_000));
+  await form.getByRole("button", { name: "신청" }).click();
+  await expect(page.getByText(/적은 내용이 너무 길어요/)).toBeVisible();
+
+  await form.getByLabel("하고 싶은 말").fill("안녕하세요");
+  await form.getByRole("button", { name: "신청" }).click();
+  await expect(page.getByText("신청이 완료되었어요")).toBeVisible();
+});
+
 test("페이지에 원래 있던 제출 코드는 실행하지 않는다", async ({ page }) => {
   const campaign = await publish(await adminApi(), {
     file: htmlFile(`<form action="https://example.com/form" onsubmit="location.href='https://example.com/inline'">

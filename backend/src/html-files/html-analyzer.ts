@@ -181,6 +181,25 @@ function fixChoiceValues($: Doc, elements: Element[], labels: string[]) {
   );
 }
 
+const CONSENT = /동의|개인정보|약관|agree|consent|privacy|terms/i;
+const OPTIONAL_CONSENT =
+  /선택|광고|마케팅|홍보|수신|소식|marketing|promo|newsletter|subscribe/i;
+
+/**
+ * 동의 칸에 required가 없으면 넣는다. 동의를 페이지의 JavaScript로만 확인하는 HTML은
+ * 그 코드가 실행되지 않아 동의 없이 신청될 수 있다.
+ */
+function requireConsent($: Doc, el: Element) {
+  if (typeOf($, el) !== 'checkbox') return;
+  const text = [
+    ownLabel($, el) || nearbyText($, $(el)),
+    $(el).attr('name'),
+    $(el).attr('id'),
+  ].join(' ');
+  if (/필수/.test(text) || (CONSENT.test(text) && !OPTIONAL_CONSENT.test(text)))
+    $(el).attr('required', '');
+}
+
 /**
  * 입력칸을 키별로 묶는다. name이 없으면 만들어 문서에도 넣는다.
  * 같은 문서에는 항상 같은 키를 만든다.
@@ -199,6 +218,7 @@ export function collectFields($: Doc, form: Selection): Map<string, Element[]> {
     return `field_${count}`;
   };
 
+  controls.forEach((el) => requireConsent($, el));
   const nameOf = (el: Element) => $(el).attr('name')?.trim();
   // 필수 체크박스가 다른 칸과 name을 함께 쓰면 무엇에 동의했는지 알 수 없어 따로 떼어 낸다.
   const needsOwnKey = new Set(

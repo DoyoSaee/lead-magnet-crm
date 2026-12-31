@@ -102,7 +102,8 @@ addEventListener('DOMContentLoaded', function () {
     var seen = {};
     Array.prototype.forEach.call(form.elements, function (el) { fill(el, seen); });
     var button = Array.prototype.find.call(form.elements, function (el) { return el.type === 'submit' || el.type === 'image'; });
-    if (button) button.click();
+    // 방문자에게 보이지 않는 버튼은 누르지 않는다. 다음 단계로 못 가는 페이지가 통과하지 않게 한다.
+    if (button && button.checkVisibility()) button.click();
   }, 300);
 });
 `;
