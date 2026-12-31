@@ -113,3 +113,9 @@
 | 필수 동의에 빈 값을 보내도 신청된다 | 빈 값은 체크하지 않은 것으로 본다 | `submission-parser.ts` |
 | 환경 변수에서 운영자를 바꿔도 이전 계정과 로그인이 남는다 | 서버를 켤 때 이전 계정과 로그인을 지운다 | `auth.service.ts` |
 | 테스트 DB 주소를 잘못 적으면 실제 데이터가 지워진다 | DB 이름에 `test`가 없으면 실행하지 않는다 | `test/global-setup.ts` |
+
+### 31. Docker에서만 서버가 켜지지 않음
+
+- **증상:** 이미지는 만들어졌는데 켜면 `Cannot find module './internal/class.ts'`로 멈췄다. 내 컴퓨터에서는 문제가 없었다.
+- **원인:** Prisma는 `tsconfig.json`을 보고 만들 코드의 파일 확장자를 정한다. Dockerfile이 `npm ci` 전에 이 파일을 복사하지 않아 `.ts`로 불러오는 코드가 만들어졌다.
+- **해결:** `tsconfig.json`을 `npm ci` 전에 복사한다. 새 폴더에 받아 README대로 켜 보고 찾았다. (`backend/Dockerfile`)
