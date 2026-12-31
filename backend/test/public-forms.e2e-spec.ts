@@ -8,6 +8,7 @@ import {
   createApp,
   loginAgent,
   ORIGIN,
+  pageIdOf,
   publishCampaign,
   resetData,
   visitForm,
@@ -21,6 +22,7 @@ describe('공개 신청', () => {
   let agent: Awaited<ReturnType<typeof loginAgent>>;
   let id: string;
   let slugs: Record<string, string>;
+  let pageId: string;
 
   beforeAll(async () => {
     app = await createApp();
@@ -30,6 +32,7 @@ describe('공개 신청', () => {
   beforeEach(async () => {
     await resetData(app);
     ({ id, slugs } = await publishCampaign(agent));
+    pageId = await pageIdOf(app, slugs.X);
   });
   afterAll(() => app.close());
 
@@ -78,6 +81,10 @@ describe('공개 신청', () => {
     expect(left.map((s) => s.campaignId)).toEqual([other.id]);
   });
 
+  /** 방문 ID를 정해서 X 링크를 연다. */
+  const revisit = (visitId: string, cookie?: string, page = pageId) =>
+    post(`${slugs.X}/visits`, { visitId, pageId: page }, cookie);
+
   it('모집을 끝내면 새 방문과 신청만 막고 명단은 남기며, 다시 받을 수 있다', async () => {
     const early = await visit(slugs.X);
     await submit(slugs.X, early).expect(204);
@@ -89,7 +96,7 @@ describe('공개 신청', () => {
     const { body } = await setClosed(true).expect(200);
     expect(body.closedAt).toEqual(expect.any(String));
     await submit(slugs.X, open, other).expect(410);
-    await post(`${slugs.X}/visits`, { visitId: randomUUID() }).expect(410);
+    await revisit(randomUUID()).expect(410);
     const info = await request(app.getHttpServer())
       .get(`/api/public/forms/${slugs.X}`)
       .expect(200);
@@ -102,27 +109,53 @@ describe('공개 신청', () => {
     await setClosed('yes').expect(400);
   });
 
-  it('마감일 전에는 신청을 받고, 지나면 스스로 멈춘다', async () => {
+  it('마감일까지 신청을 받고, 지나면 스스로 멈추며, 다시 받으면 지난 마감일을 지운다', async () => {
     const open = await visit(slugs.X);
-    const closeIn = (ms: number) =>
+    /** 한국 날짜로 오늘에서 며칠 뒤를 마감일로 정한다. */
+    const setDeadline = (days: number) =>
       prisma.form.updateMany({
         where: { campaignId: id },
-        data: { closedAt: new Date(Date.now() + ms) },
+        data: {
+          deadline: new Date(
+            new Date(Date.now() + 9 * 3_600_000 + days * 86_400_000)
+              .toISOString()
+              .slice(0, 10),
+          ),
+        },
       });
     const isClosed = async () =>
       (await request(app.getHttpServer()).get(`/api/public/forms/${slugs.X}`))
         .body.closed as boolean;
 
-    await closeIn(60_000);
+    await setDeadline(0);
     expect(await isClosed()).toBe(false);
     await submit(slugs.X, open).expect(204);
 
-    await closeIn(-1);
+    await setDeadline(-1);
     expect(await isClosed()).toBe(true);
     await submit(slugs.X, open, { ...VALUES, tel: ['01099998888'] }).expect(
       410,
     );
-    await post(`${slugs.X}/visits`, { visitId: randomUUID() }).expect(410);
+    await revisit(randomUUID()).expect(410);
+
+    const { body } = await agent
+      .put(`/api/campaigns/${id}/closed`)
+      .send({ closed: false })
+      .expect(200);
+    expect(body).toMatchObject({ deadline: null, closed: false });
+  });
+
+  it('직접 끝냈다가 다시 받아도 정해 둔 마감일은 남는다', async () => {
+    const send = (path: string, body: object) =>
+      agent.put(`/api/campaigns/${id}${path}`).send(body).expect(200);
+    const basics = { name: '1월 식단표', htmlFileId: pageId };
+    await send('', { ...basics, deadline: '2099-01-10' });
+    await send('/closed', { closed: true });
+    // 마감일을 고친다고 직접 끝낸 모집이 다시 열리지는 않는다.
+    const edited = await send('', { ...basics, deadline: '2099-01-12' });
+    expect(edited.body.closed).toBe(true);
+    const { body } = await send('/closed', { closed: false });
+    expect(body).toMatchObject({ deadline: '2099-01-12', closed: false });
   });
 
   describe('공개한 페이지 수정', () => {
@@ -137,8 +170,10 @@ describe('공개 신청', () => {
           .attach('file', Buffer.from(html), 'form.html')
           .expect(201)
       ).body.id as string;
-    const change = (htmlFileId: string, values: object) =>
-      agent.put(`/api/campaigns/${id}/page`).send({ htmlFileId, values });
+    const change = (htmlFileId: string, values: object, basics = {}) =>
+      agent
+        .put(`/api/campaigns/${id}/page`)
+        .send({ name: '1월 식단표', htmlFileId, values, ...basics });
     const tested = { ...VALUES, birth: ['1998-03-02'] };
 
     it('질문을 추가해도 링크와 명단은 그대로고, 새 답은 명단에 나온다', async () => {
@@ -162,17 +197,15 @@ describe('공개 신청', () => {
 
     it('수정하기 전에 연 사람은 그때 본 질문으로 신청하고, 본 페이지를 기록한다', async () => {
       const early = await visit(slugs.X);
-      const before = (await prisma.form.findFirstOrThrow()).htmlFileId;
+      const before = pageId;
       const after = await upload(withBirth);
       await change(after, tested).expect(200);
 
       await submit(slugs.X, early).expect(204);
-      // 신청한 뒤에 다시 열어도 그때 본 페이지를 남긴다.
-      await post(
-        `${slugs.X}/visits`,
-        { visitId: early.visitId },
-        early.cookie,
-      ).expect(204);
+      // 바뀐 페이지를 열면 새 방문이어야 한다. 처음 방문은 그때 본 페이지를 남긴다.
+      await revisit(early.visitId, early.cookie, after).expect(409);
+      await revisit(early.visitId, early.cookie, before).expect(204);
+      await revisit(randomUUID(), early.cookie, before).expect(409);
       const saw = async (visitId: string) =>
         (await prisma.visit.findUniqueOrThrow({ where: { id: visitId } }))
           .htmlFileId;
@@ -204,6 +237,21 @@ describe('공개 신청', () => {
         original.replaceAll('type="radio"', 'type="checkbox"'),
         "'운동 경험' 질문의 답하는 방법이 바뀌었어요.",
       ],
+      [
+        '선택지를 바꾼',
+        original.replaceAll('가끔', '매년'),
+        "'운동 경험' 질문의 선택지가 바뀌었어요.",
+      ],
+      [
+        '필수 여부를 바꾼',
+        original.replace('name="user_nm" required', 'name="user_nm"'),
+        "'성함' 질문의 필수 여부가 바뀌었어요.",
+      ],
+      [
+        '연락처의 뜻을 바꾼',
+        original.replace('휴대폰 번호', '쿠폰 번호'),
+        "'휴대폰 번호' 질문이 '쿠폰 번호' 질문으로 바뀌었어요.",
+      ],
     ])(
       '이미 받는 질문을 %s 페이지로는 바꾸지 않는다',
       async (_, html, message) => {
@@ -213,9 +261,30 @@ describe('공개 신청', () => {
       },
     );
 
-    it('새 페이지로 신청이 되는지 확인하지 않았으면 바꾸지 않는다', async () => {
-      await change(await upload(withBirth), VALUES).expect(422);
-      await change(randomUUID(), tested).expect(404);
+    it('필수 체크는 하나라도 없어지면 바꾸지 않는다', async () => {
+      const AGE =
+        '<label><input type="checkbox" name="age" required> 만 14세 이상</label>';
+      const withAge = await upload(
+        original.replace('<button', `${AGE}<button`),
+      );
+      const checked = { ...VALUES, age: ['on'] };
+      await change(withAge, checked).expect(200);
+      const { body } = await change(pageId, VALUES).expect(422);
+      expect(body.message).toBe("'만 14세 이상' 체크가 없어졌어요.");
+    });
+
+    it('새 페이지로 신청이 되지 않으면 이름과 마감일도 그대로 둔다', async () => {
+      const basics = { name: '새 이름', deadline: '2099-01-10' };
+      const next = await upload(withBirth);
+      await change(next, VALUES, basics).expect(422);
+      await change(randomUUID(), tested, basics).expect(404);
+      const campaign = () => agent.get(`/api/campaigns/${id}`).expect(200);
+      expect((await campaign()).body).toMatchObject({
+        name: '1월 식단표',
+        deadline: null,
+      });
+      await change(next, tested, basics).expect(200);
+      expect((await campaign()).body).toMatchObject(basics);
     });
   });
 
@@ -233,8 +302,8 @@ describe('공개 신청', () => {
   it('같은 방문을 동시에 두 번 보내도 한 번만 세고 신청할 수 있다', async () => {
     const visitId = randomUUID();
     const responses = await Promise.all([
-      post(`${slugs.X}/visits`, { visitId }).expect(204),
-      post(`${slugs.X}/visits`, { visitId }).expect(204),
+      revisit(visitId).expect(204),
+      revisit(visitId).expect(204),
     ]);
     const cookies = responses.map((r) => cookieOf(r).split(';')[0]);
     expect(cookies[0]).toBe(cookies[1]);
@@ -294,7 +363,7 @@ describe('공개 신청', () => {
     }).expect(409);
     await post(
       `${slugs.YOUTUBE}/visits`,
-      { visitId: mine.visitId },
+      { visitId: mine.visitId, pageId },
       mine.cookie,
     ).expect(409);
     expect(await prisma.submission.count()).toBe(0);
@@ -348,6 +417,7 @@ describe('공개 신청', () => {
       .get(`/api/public/forms/${slugs.X}`)
       .expect(200);
     expect(info.body).toEqual({
+      pageId,
       title: '4주 다이어트 식단표 무료 배포',
       closed: false,
     });
@@ -359,7 +429,7 @@ describe('공개 신청', () => {
     await request(server).get('/api/public/forms/none').expect(404);
     await request(server).get('/api/public/forms/none/page').expect(404);
     const visitId = randomUUID();
-    await post('none/visits', { visitId }).expect(404);
+    await post('none/visits', { visitId, pageId }).expect(404);
     await post('none/submissions', { visitId, values: {} }).expect(404);
   });
 });

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { adminApi, apply, formOf, htmlFile, openForm, publish, visitRecorded } from "./helpers";
 
 const MINUTE = 60_000;
@@ -8,13 +8,15 @@ test("번호에 하이픈을 넣고, 틀린 번호와 동의하지 않은 신청
   await openForm(page, campaign.urls.X);
   const phone = formOf(page).getByLabel("휴대폰 번호", { exact: true });
 
-  await phone.pressSequentially("010123456789999");
-  await expect(phone).toHaveValue("010-1234-5678");
-  await phone.fill("");
-  await apply(page, "김지우", "0101234");
-  expect(await phone.evaluate((el: HTMLInputElement) => el.validationMessage)).toContain(
-    "휴대폰 번호를 확인해 주세요.",
-  );
+  // 넘친 숫자나 글자를 지우고 다른 번호로 저장하지 않는다.
+  for (const wrong of ["010-1234-", "010-1234-56789", "010-5678-1O34"]) {
+    await phone.fill("");
+    await apply(page, "김지우", wrong);
+    await expect(phone).toHaveValue(wrong);
+    expect(await phone.evaluate((el: HTMLInputElement) => el.validationMessage)).toContain(
+      "휴대폰 번호를 확인해 주세요.",
+    );
+  }
 
   await phone.fill("01012345678");
   await formOf(page)
@@ -55,6 +57,53 @@ test("30분 안에 다시 열면 같은 방문, 시크릿 창은 새 방문자�
 
   await openForm(await (await browser.newContext()).newPage(), campaign.urls.X);
   expect(await campaign.total()).toMatchObject({ visits: 3, visitors: 2 });
+});
+
+test("전화번호는 선택이고 이메일만 필수면 이메일만 적고 신청할 수 있다", async ({ page }) => {
+  const campaign = await publish(await adminApi(), {
+    file: htmlFile(`<form><label>이메일 <input type="email" name="mail" required></label>
+      <label>휴대폰 번호 (선택) <input type="tel" name="tel"></label><button>신청</button></form>`),
+    values: { mail: ["a@example.com"], tel: ["01012345678"] },
+  });
+  await openForm(page, campaign.urls.X);
+  await formOf(page).getByLabel("이메일").fill("b@example.com");
+  await formOf(page).getByRole("button", { name: "신청" }).click();
+  await expect(page.getByText("신청이 완료되었어요")).toBeVisible();
+  expect(await campaign.submissions()).toMatchObject([{ email: "b@example.com", phone: null }]);
+});
+
+test("같은 브라우저에서 바뀐 페이지를 다시 열어도, 화면마다 보이는 질문으로 신청한다", async ({
+  page,
+  context,
+}) => {
+  const campaign = await publish(await adminApi());
+  const done = (tab: Page) => expect(tab.getByText("신청이 완료되었어요")).toBeVisible();
+  await openForm(page, campaign.urls.X);
+  await apply(page, "먼저", "01011112222");
+  await done(page);
+  // 신청한 뒤에 다시 열어 둔 옛 페이지
+  await openForm(page, campaign.urls.X);
+  await campaign.changePage((html) =>
+    html.replace(
+      "<button",
+      '<label>생년월일 <input type="date" name="birth" required></label><button',
+    ),
+  );
+
+  const tab = await context.newPage();
+  await openForm(tab, campaign.urls.X);
+  await formOf(tab).getByLabel("생년월일").fill("1998-03-02");
+  await apply(tab, "새 페이지", "01033334444");
+  await done(tab);
+  await apply(page, "옛 페이지", "01055556666");
+  await done(page);
+
+  const saved = await campaign.submissions();
+  expect(saved.map(({ name, extra }: any) => [name, extra.length])).toEqual([
+    ["옛 페이지", 0],
+    ["새 페이지", 1],
+    ["먼저", 0],
+  ]);
 });
 
 test("신청하는 도중에 방문자 쿠키가 바뀌어도 신청할 수 있다", async ({ page, context }) => {

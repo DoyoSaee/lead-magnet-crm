@@ -8,7 +8,7 @@ import {
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { analyzeHtml } from './html-analyzer';
-import { endOfDay, startOfDay } from '../forms/deadline';
+import { endOfDay, startOfDay, toDay } from '../forms/deadline';
 import {
   HtmlFileDto,
   HtmlFilePageDto,
@@ -139,12 +139,8 @@ export class HtmlFilesService {
   }
 }
 
-/** DB의 날짜를 YYYY-MM-DD로 바꾼다. */
 export const toHtmlFileDto = (file: { deadline: Date | null }) =>
-  ({
-    ...file,
-    deadline: file.deadline?.toISOString().slice(0, 10) ?? null,
-  }) as unknown as HtmlFileDto;
+  ({ ...file, deadline: toDay(file.deadline) }) as unknown as HtmlFileDto;
 
 function decodeUtf8(data: Buffer): string {
   try {

@@ -1,5 +1,5 @@
 import * as cheerio from 'cheerio';
-import { isISO8601 } from 'class-validator';
+import { isDay } from '../forms/deadline';
 
 export type CrmTarget = 'NAME' | 'PHONE' | 'EMAIL';
 
@@ -377,14 +377,31 @@ function findErrors($: Doc, forms: Selection): HtmlIssue[] {
 function findWarnings($: Doc, fields: HtmlField[]): HtmlIssue[] {
   const warnings: HtmlIssue[] = [];
 
-  if (
-    !fields.some((f) => f.suggestion === 'PHONE' || f.suggestion === 'EMAIL')
-  ) {
+  const contacts = fields.filter(
+    (f) => f.suggestion === 'PHONE' || f.suggestion === 'EMAIL',
+  );
+  if (!contacts.length) {
     warnings.push({
       code: 'NO_CONTACT',
       message:
         '연락처나 이메일로 보이는 입력칸이 없어요. 둘 중 하나는 있어야 배포할 수 있어요.',
       fix: '휴대폰 번호 입력칸을 필수로 추가해줘.',
+    });
+  } else if (!contacts.some((f) => f.required)) {
+    warnings.push({
+      code: 'OPTIONAL_CONTACT',
+      message: `'${contacts[0].label}'을(를) 꼭 적으라는 표시가 없어요. 적지 않으면 신청할 수 없어요.`,
+      fix: `"${contacts[0].label}" 입력칸에 required를 넣고, 선택이라고 적은 글이 있으면 지워줘.`,
+    });
+  }
+
+  const date = deadlineOf($);
+  if (date && !isDay(date)) {
+    warnings.push({
+      code: 'BAD_DEADLINE',
+      message:
+        '페이지에 적힌 마감일을 읽지 못했어요. 마감일을 직접 정해 주세요.',
+      fix: '<head>의 <meta name="deadline">에 마감일을 2027-01-10 같은 모양으로 적어줘.',
     });
   }
 
@@ -449,17 +466,16 @@ function findWarnings($: Doc, fields: HtmlField[]): HtmlIssue[] {
 }
 
 /** 본문의 "10일까지" 같은 글은 뜻이 분명하지 않아 추측하지 않는다. */
-function findDeadline($: Doc): string | null {
-  const date = $('meta[name="deadline"]').attr('content')?.trim() ?? '';
-  return isISO8601(date, { strict: true }) && date.length === 10 ? date : null;
-}
+const deadlineOf = ($: Doc) =>
+  $('meta[name="deadline"]').attr('content')?.trim() ?? '';
 
 export function analyzeHtml(html: string): HtmlAnalysis {
   const $ = cheerio.load(html);
   const forms = $('form');
   const errors = findErrors($, forms);
   const title = clean($('head > title').first().text());
-  const deadline = findDeadline($);
+  const date = deadlineOf($);
+  const deadline = isDay(date) ? date : null;
   if (errors.length) {
     return { title, deadline, fields: [], errors, warnings: [] };
   }

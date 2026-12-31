@@ -38,9 +38,10 @@ export const phoneScript = (keys: string[]) => `
     var digits = el.value.replace(/\\D/g, '');
     // 지역 번호 02와 국가 번호 82는 자릿수가 달라서 건드리지 않는다.
     if (/^(02|82)/.test(digits)) return;
+    // 넘친 숫자를 지우면 다른 번호가 되므로 그대로 두고 알려준다.
+    if (digits.length > 11) return;
     // 중간을 고치는 동안에는 커서가 튀지 않게 그대로 둔다.
-    if (el.selectionStart !== el.value.length && digits.length <= 11) return;
-    digits = digits.slice(0, 11);
+    if (el.selectionStart !== el.value.length) return;
     if (!acceptsHyphen(el)) {
       if (el.value !== digits) el.value = digits;
       return;
@@ -54,6 +55,7 @@ export const phoneScript = (keys: string[]) => `
     var el = event.target;
     if (!isPhone(el)) return;
     el.setCustomValidity('');
+    if (/[^\\d\\s()+.\\-‐-―]/.test(el.value)) el.setCustomValidity(message);
     if (!/^[\\d\\s-]+$/.test(el.value)) return;
     format(el, /^delete/.test(event.inputType || ''));
     if (!/^0\\d{8,10}$/.test(el.value.replace(/\\D/g, ''))) el.setCustomValidity(message);

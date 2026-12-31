@@ -3,7 +3,7 @@ import { analyzeHtml } from './html-analyzer';
 
 const sample = (name: string) => readFileSync(`../samples/${name}`, 'utf8');
 const codes = (issues: { code: string }[]) => issues.map((i) => i.code);
-const PHONE = '<label>연락처 <input type="tel" name="tel"></label>';
+const PHONE = '<label>연락처 <input type="tel" name="tel" required></label>';
 const CONSENT = '<label><input type="checkbox" name="ok">개인정보 동의</label>';
 const SUBMIT = '<button>신청</button>';
 const form = (body: string) => `<form>${body}</form>`;
@@ -142,6 +142,10 @@ describe('analyzeHtml', () => {
       'UNAVAILABLE_FILE',
       `<img src="./photo.jpg">${form(PHONE + CONSENT + SUBMIT)}`,
     ],
+    [
+      'OPTIONAL_CONTACT',
+      form(PHONE.replace(' required', '') + CONSENT + SUBMIT),
+    ],
   ])('등록은 받고 %s로 경고한다', (code, html) => {
     const { errors, warnings } = analyzeHtml(html);
     expect(errors).toEqual([]);
@@ -156,12 +160,16 @@ describe('analyzeHtml', () => {
   });
 
   it.each([
-    ['2027-01-10', '2027-01-10'],
-    ['2027-02-30', null],
-    ['1월 10일', null],
-    ['2027-01-10T00:00:00Z', null],
-  ])('마감일 표시가 %s이면 %s로 읽는다', (content, expected) => {
+    ['2027-01-10', '2027-01-10', []],
+    ['2027-02-30', null, ['BAD_DEADLINE']],
+    ['1월 10일', null, ['BAD_DEADLINE']],
+    ['2027-W02-3', null, ['BAD_DEADLINE']],
+    ['2027-01-10T00:00:00Z', null, ['BAD_DEADLINE']],
+    ['', null, []],
+  ])('마감일 표시가 "%s"이면 %s로 읽는다', (content, expected, warned) => {
     const page = `<head><meta name="deadline" content="${content}"></head>${form(PHONE + CONSENT + SUBMIT)}`;
-    expect(analyzeHtml(page).deadline).toBe(expected);
+    const { deadline, warnings } = analyzeHtml(page);
+    expect(deadline).toBe(expected);
+    expect(codes(warnings)).toEqual(warned);
   });
 });

@@ -156,7 +156,7 @@ describe('캠페인', () => {
     const { body } = await agent.get(`/api/campaigns/${id}`).expect(200);
     expect(body).toMatchObject({
       name: '새 이름',
-      closedAt: '2099-01-10T15:00:00.000Z',
+      deadline: '2099-01-10',
     });
     expect(body.links).toHaveLength(4);
   });
@@ -213,25 +213,27 @@ describe('캠페인', () => {
     expect(page.text).toContain('lead-form:submit');
   });
 
-  it('마감일을 정하면 한국 시간으로 그날 밤 12시에 끝난다', async () => {
+  it('마감일을 정하고 없앨 수 있고, 지난 날이나 없는 날은 거부한다', async () => {
     const send = (deadline: unknown) =>
       agent
         .post('/api/campaigns')
         .send({ name: '1월 식단표', htmlFileId, deadline });
     const { body } = await send('2099-01-10').expect(201);
     expect(body).toMatchObject({
-      closedAt: '2099-01-10T15:00:00.000Z',
+      deadline: '2099-01-10',
+      closedAt: null,
       closed: false,
     });
     const cleared = await agent
       .put(`/api/campaigns/${body.id}`)
       .send({ name: '1월 식단표', htmlFileId, deadline: null })
       .expect(200);
-    expect(cleared.body.closedAt).toBeNull();
+    expect(cleared.body.deadline).toBeNull();
 
     await send('2020-01-10').expect(400);
     await send('2099-02-30').expect(400);
     await send('2099-01-10T00:00:00Z').expect(400);
+    await send('2099-W02-3').expect(400);
   });
 
   it('작성하는 사이에 마감일이 지나면 공개하지 않는다', async () => {
@@ -239,7 +241,7 @@ describe('캠페인', () => {
     await test(id).expect(200);
     await app
       .get(PrismaService)
-      .form.updateMany({ data: { closedAt: new Date(Date.now() - 1000) } });
+      .form.updateMany({ data: { deadline: new Date('2020-01-10') } });
     const { body } = await publish(id).expect(409);
     expect(body.message).toContain('마감일');
   });

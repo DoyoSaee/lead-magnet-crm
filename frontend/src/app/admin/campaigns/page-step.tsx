@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { callApi, messageOf } from "@/lib/api-client";
 import type { Campaign } from "@/lib/campaign";
-import { formatDate, formatDay, lastDayOf } from "@/lib/format";
+import { formatDate, formatDay } from "@/lib/format";
 import type { HtmlFile, HtmlFileListItem } from "@/lib/html-file";
 import { type UploadProblem, uploadHtml } from "@/lib/upload-html";
 import { cn } from "@/lib/utils";
@@ -35,7 +35,7 @@ export function PageStep({
   // 직접 적은 이름이 없으면 고른 페이지의 이름을 쓴다.
   const [typedName, setTypedName] = useState(campaign?.name ?? null);
   const name = typedName ?? selected?.name ?? "";
-  const savedDeadline = campaign?.closedAt ? lastDayOf(campaign.closedAt) : "";
+  const savedDeadline = campaign?.deadline ?? "";
   const [typedDeadline, setTypedDeadline] = useState(campaign ? savedDeadline : null);
   const deadline = typedDeadline ?? selected?.deadline ?? "";
   const [showArchive, setShowArchive] = useState(false);

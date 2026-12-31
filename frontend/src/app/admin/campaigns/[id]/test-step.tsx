@@ -7,7 +7,7 @@ import { useCallback, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { callApi, messageOf } from "@/lib/api-client";
 import type { Campaign, SubmittedValues } from "@/lib/campaign";
-import { formatDay, lastDayOf } from "@/lib/format";
+import { formatDay } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { SubmissionCheck } from "./submission-check";
 
@@ -76,10 +76,10 @@ export function TestStep({ campaign }: { campaign: Campaign }) {
             </ul>
           </dd>
         </div>
-        {campaign.closedAt && (
+        {campaign.deadline && (
           <div>
             <dt>모집 마감일</dt>
-            <dd className="mt-2 text-lg font-bold">{formatDay(lastDayOf(campaign.closedAt))}</dd>
+            <dd className="mt-2 text-lg font-bold">{formatDay(campaign.deadline)}</dd>
           </div>
         )}
       </dl>

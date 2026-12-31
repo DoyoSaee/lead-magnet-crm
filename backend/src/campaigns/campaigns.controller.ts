@@ -109,7 +109,7 @@ export class CampaignsController {
   @ApiOperation({
     summary: '배포한 페이지 교체',
     description:
-      '링크, 명단, 성과를 그대로 두고 HTML만 바꾼다. 이미 받는 질문이 모두 남아 있고, 새 HTML로 해 본 테스트 신청이 올바를 때만 바뀐다. 새 질문은 추가 항목으로 저장한다.',
+      '링크, 명단, 성과를 그대로 두고 HTML, 이름, 마감일을 한 번에 바꾼다. 이미 받는 질문과 필수 체크가 그대로고, 새 HTML로 해 본 테스트 신청이 올바를 때만 바뀐다. 새 질문은 추가 항목으로 저장한다.',
   })
   @ApiParam({ name: 'id', description: '캠페인 ID' })
   @ApiBadRequestResponse({ description: '요청 형식이 틀림' })
@@ -223,7 +223,7 @@ export class CampaignsController {
   @ApiOperation({
     summary: '모집 종료와 재개',
     description:
-      '끝내면 배포 링크에 안내 화면을 보여주고 새 방문과 신청을 받지 않는다. 명단과 성과는 남는다.',
+      '끝내면 배포 링크에 안내 화면을 보여주고 새 방문과 신청을 받지 않는다. 명단과 성과는 남는다. 다시 받으면 이미 지난 마감일은 지운다.',
   })
   @ApiParam({ name: 'id', description: '캠페인 ID' })
   @ApiBadRequestResponse({ description: '요청 형식이 틀림' })

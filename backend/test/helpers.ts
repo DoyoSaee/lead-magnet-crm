@@ -91,11 +91,17 @@ export async function visitForm(
   cookie = '',
 ) {
   const visitId = randomUUID();
+  const pageId = await pageIdOf(app, slug);
   const response = await request(app.getHttpServer())
     .post(`/api/public/forms/${slug}/visits`)
     .set('Origin', ORIGIN)
     .set('Cookie', cookie)
-    .send({ visitId })
+    .send({ visitId, pageId })
     .expect(204);
   return { visitId, cookie: cookieOf(response).split(';')[0] };
 }
+
+/** 지금 이 링크를 열면 보이는 페이지 */
+export const pageIdOf = async (app: NestExpressApplication, slug: string) =>
+  (await request(app.getHttpServer()).get(`/api/public/forms/${slug}`)).body
+    .pageId as string;

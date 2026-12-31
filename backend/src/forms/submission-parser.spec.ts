@@ -127,6 +127,8 @@ describe('normalizePhone', () => {
     ['123', null],
     ['123-1231-2312', null],
     ['010-1234-56789', null],
+    ['010-5678-1O34', null],
+    ['010.1234.5678', '01012345678'],
     ['전화번호', null],
   ])('%s → %s', (input, expected) => {
     expect(normalizePhone(input)).toBe(expected);

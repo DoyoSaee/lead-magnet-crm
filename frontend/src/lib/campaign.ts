@@ -1,3 +1,4 @@
+import { formatDay } from "./format";
 import type { HtmlFile } from "./html-file";
 
 export type Target = "NAME" | "PHONE" | "EMAIL" | "EXTRA";
@@ -9,7 +10,9 @@ export type CampaignSummary = {
   id: string;
   name: string;
   publishedAt: string | null;
-  /** 모집이 끝나는 시각. 앞으로 끝날 시각일 수도 있다. */
+  /** 모집 마감일(YYYY-MM-DD) */
+  deadline: string | null;
+  /** 모집을 직접 끝낸 시각 */
   closedAt: string | null;
   closed: boolean;
   createdAt: string;
@@ -19,6 +22,12 @@ export type Status = "draft" | "published" | "closed";
 
 export const statusOf = ({ publishedAt, closed }: CampaignSummary): Status =>
   !publishedAt ? "draft" : closed ? "closed" : "published";
+
+/** 모집이 언제까지인지, 언제 끝났는지. 정하지 않았으면 null */
+export function periodOf({ closedAt, deadline, closed }: CampaignSummary): string | null {
+  if (closedAt) return `${formatDay(closedAt)} 끝남`;
+  return deadline && `${formatDay(deadline)}${closed ? " 끝남" : "까지"}`;
+}
 
 export type Campaign = CampaignSummary & {
   htmlFile: HtmlFile;

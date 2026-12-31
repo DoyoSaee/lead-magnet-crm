@@ -100,6 +100,7 @@ export function LoginForm({ defaults, demo }: { defaults?: Account; demo?: Accou
           </Button>
           <p className="text-center break-keep">
             편하게 검토하실 수 있도록 데모에만 넣은 버튼입니다. 실제 운영에서는 보이지 않습니다.
+            명단이 모두에게 보이니 신청할 때는 가상 정보를 적어 주세요.
           </p>
         </div>
       )}

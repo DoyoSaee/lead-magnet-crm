@@ -51,7 +51,10 @@ export function SubmissionCheck({
     (values: SubmittedValues) => {
       if (received.current) return;
       received.current = true;
-      onSubmit(values).catch(giveUp);
+      onSubmit(values).catch((reason) => {
+        setError(`예시로 신청해 보니 이런 안내가 나왔어요. ${messageOf(reason)}`);
+        giveUp();
+      });
     },
     [onSubmit, giveUp],
   );

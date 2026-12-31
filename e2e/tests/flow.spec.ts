@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { ADMIN } from "../stack";
-import { apply, SAMPLE } from "./helpers";
+import { apply, formOf, SAMPLE } from "./helpers";
 
 test("로그인하고 페이지를 올려 공개하면, 채널 링크로 받은 신청이 명단과 성과에 나온다", async ({
   page,
@@ -37,6 +37,10 @@ test("로그인하고 페이지를 올려 공개하면, 채널 링크로 받은 
   // 방문자는 로그인하지 않은 다른 브라우저에서 연다.
   const visitor = await (await browser.newContext(project.use)).newPage();
   await visitor.goto(youtube!);
+  // 신청 페이지가 옆으로 넘치지 않는다.
+  const form = formOf(visitor).locator("html");
+  await expect(form.getByLabel("성함")).toBeVisible();
+  expect(await form.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await apply(visitor, "김지우", "01098765432");
   await expect(visitor.getByRole("heading", { name: "신청이 완료되었어요" })).toBeVisible();
   await expect(visitor.locator("iframe")).toHaveCount(0);

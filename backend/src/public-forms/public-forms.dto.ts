@@ -4,6 +4,12 @@ import { SubmittedValuesDto } from '../forms/submitted-values.dto';
 
 export class PublicFormDto {
   @ApiProperty({
+    format: 'uuid',
+    description: '지금 보여주는 페이지. 방문을 기록할 때 함께 보낸다.',
+  })
+  pageId: string;
+
+  @ApiProperty({
     description: '신청 페이지 제목',
     example: '4주 다이어트 식단표 무료 배포',
   })
@@ -21,6 +27,13 @@ export class VisitDto {
   })
   @IsUUID()
   visitId: string;
+
+  @ApiProperty({
+    format: 'uuid',
+    description: '방문자가 본 페이지. 신청을 이 페이지의 질문으로 확인한다.',
+  })
+  @IsUUID()
+  pageId: string;
 }
 
 export class SubmissionDto extends SubmittedValuesDto {

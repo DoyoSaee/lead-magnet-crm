@@ -21,8 +21,12 @@ const reject = (message: string): never => {
   throw new UnprocessableEntityException(message);
 };
 
-/** 숫자만 남기고, +82로 시작하면 0으로 시작하는 국내 번호로 바꾼다. 국내 번호는 0으로 시작해야 한다. */
+/**
+ * 숫자만 남기고, +82로 시작하면 0으로 시작하는 국내 번호로 바꾼다. 국내 번호는 0으로 시작해야 한다.
+ * 글자가 섞였으면 지우지 않고 거부한다. 지우면 다른 사람의 번호가 될 수 있다.
+ */
 export function normalizePhone(value: string): string | null {
+  if (/[^\d\s()+.\-‐-―]/.test(value)) return null;
   const digits = value.replace(/[^\d+]/g, '').replace(/^\+820?/, '0');
   return /^(0\d{8,10}|\+\d{8,15})$/.test(digits) ? digits : null;
 }

@@ -83,7 +83,9 @@ model Form {
   /// 테스트 신청에 성공한 시각. HTML이나 필드 연결을 바꾸면 비운다.
   testedAt      DateTime?   @map("tested_at") @db.Timestamptz(3)
   publishedAt   DateTime?   @map("published_at") @db.Timestamptz(3)
-  /// 모집이 끝나는 시각. 지나면 명단과 성과는 남기고 새 신청만 막는다.
+  /// 모집 마감일. 한국 시간으로 그날 밤 12시까지 신청을 받는다.
+  deadline      DateTime?   @db.Date
+  /// 모집을 직접 끝낸 시각. 명단과 성과는 남기고 새 신청만 막는다.
   closedAt      DateTime?   @map("closed_at") @db.Timestamptz(3)
   /// 공개한 뒤 페이지를 마지막으로 바꾼 시각
   pageChangedAt DateTime?   @map("page_changed_at") @db.Timestamptz(3)
@@ -113,7 +115,7 @@ model Visit {
   id            String       @id @db.Uuid
   channelLinkId String       @map("channel_link_id") @db.Uuid
   visitorId     String       @map("visitor_id") @db.Uuid
-  /// 방문자가 본 페이지. 신청한 뒤에는 바뀌지 않는다.
+  /// 방문자가 본 페이지. 페이지가 바뀐 뒤에 다시 열면 새 방문으로 기록한다.
   htmlFileId    String       @map("html_file_id") @db.Uuid
   createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   channelLink   ChannelLink  @relation(fields: [channelLinkId], references: [id], onDelete: Cascade)

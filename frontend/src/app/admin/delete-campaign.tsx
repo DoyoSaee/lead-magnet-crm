@@ -43,7 +43,11 @@ export function DeleteCampaign({
         variant="destructive"
         aria-label={`${name} 삭제`}
         className="h-11 px-4"
-        onClick={() => dialog.current?.showModal()}
+        onClick={() => {
+          dialog.current?.showModal();
+          // 목록을 열어 둔 사이에 신청이 더 들어왔을 수 있다.
+          router.refresh();
+        }}
       >
         <Trash2 aria-hidden /> 삭제
       </Button>
@@ -58,9 +62,9 @@ export function DeleteCampaign({
         <p className="mt-2 font-bold break-words">{name}</p>
         <ul className="mt-4 grid list-disc gap-1.5 pl-5">
           {status !== "draft" && <li>공유한 링크가 더는 열리지 않아요.</li>}
-          {submissions > 0 && (
+          {status !== "draft" && (
             <li className="font-bold text-destructive">
-              신청자 명단 {formatCount(submissions)}건도 지워져요.
+              신청자 명단 {formatCount(submissions)}건과 방문 기록도 지워져요.
             </li>
           )}
           {status === "published" && submissions > 0 && (

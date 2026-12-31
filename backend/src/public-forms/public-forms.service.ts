@@ -14,7 +14,7 @@ import {
 } from '../forms/submission-parser';
 import type { HtmlField } from '../html-files/html-analyzer';
 import { PrismaService } from '../prisma/prisma.service';
-import type { PublicFormDto } from './public-forms.dto';
+import type { PublicFormDto, VisitDto } from './public-forms.dto';
 
 const VISIT_MISMATCH =
   '방문 정보가 맞지 않아요. 새로 고친 뒤 다시 신청해 주세요.';
@@ -24,39 +24,23 @@ export class PublicFormsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getHtml(slug: string): Promise<string> {
-    const link = await this.prisma.channelLink.findUnique({
-      where: { slug },
-      select: {
-        campaign: {
-          select: {
-            form: { select: { htmlFile: { select: { content: true } } } },
-          },
-        },
-      },
-    });
-    const content = link?.campaign.form?.htmlFile.content;
-    if (content === undefined) throw this.notFound();
-    return content;
+    return (await this.findForm(slug)).htmlFile.content;
   }
 
   async getInfo(slug: string): Promise<PublicFormDto> {
-    const $ = cheerio.load(await this.getHtml(slug));
-    const link = await this.prisma.channelLink.findUnique({
-      where: { slug },
-      select: {
-        campaign: { select: { form: { select: { closedAt: true } } } },
-      },
-    });
+    const form = await this.findForm(slug);
+    const $ = cheerio.load(form.htmlFile.content);
     return {
+      pageId: form.htmlFile.id,
       title: $('head > title').first().text().trim() || '신청하기',
-      closed: Boolean(link?.campaign.form && isClosed(link.campaign.form)),
+      closed: isClosed(form),
     };
   }
 
   /** 방문을 기록하고 방문자 ID를 돌려준다. 같은 방문 ID는 한 번만 센다. */
   async recordVisit(
     slug: string,
-    visitId: string,
+    { visitId, pageId }: VisitDto,
     visitorId: string | null,
   ): Promise<string> {
     const link = await this.prisma.channelLink.findUnique({
@@ -64,7 +48,11 @@ export class PublicFormsService {
       select: {
         id: true,
         campaign: {
-          select: { form: { select: { closedAt: true, htmlFileId: true } } },
+          select: {
+            form: {
+              select: { closedAt: true, deadline: true, htmlFileId: true },
+            },
+          },
         },
       },
     });
@@ -72,30 +60,27 @@ export class PublicFormsService {
     if (!link || !form) throw this.notFound();
     if (isClosed(form)) throw this.closed();
 
-    await this.prisma.visit.createMany({
-      data: {
-        id: visitId,
-        channelLinkId: link.id,
-        visitorId: visitorId ?? randomUUID(),
-        htmlFileId: form.htmlFileId,
-      },
-      skipDuplicates: true,
-    });
-    const visit = await this.prisma.visit.findUniqueOrThrow({
+    // 여는 사이에 페이지가 바뀌었으면 무엇을 봤는지 알 수 없어서 새로 기록하지 않는다.
+    if (pageId === form.htmlFileId) {
+      await this.prisma.visit.createMany({
+        data: {
+          id: visitId,
+          channelLinkId: link.id,
+          visitorId: visitorId ?? randomUUID(),
+          htmlFileId: pageId,
+        },
+        skipDuplicates: true,
+      });
+    }
+    const visit = await this.prisma.visit.findUnique({
       where: { id: visitId },
     });
     if (
-      visit.channelLinkId !== link.id ||
+      visit?.channelLinkId !== link.id ||
+      visit.htmlFileId !== pageId ||
       (visitorId && visit.visitorId !== visitorId)
     ) {
       throw new ConflictException(VISIT_MISMATCH);
-    }
-    if (visit.htmlFileId !== form.htmlFileId) {
-      // 바뀐 페이지를 다시 열었다. 이미 신청했으면 그때 본 페이지를 남긴다.
-      await this.prisma.visit.updateMany({
-        where: { id: visitId, submissions: { none: {} } },
-        data: { htmlFileId: form.htmlFileId },
-      });
     }
     return visit.visitorId;
   }
@@ -119,6 +104,7 @@ export class PublicFormsService {
                 fieldMapping: true,
                 dedupField: true,
                 closedAt: true,
+                deadline: true,
               },
             },
           },
@@ -153,6 +139,27 @@ export class PublicFormsService {
       data: { campaignId: link.campaignId, visitId, ...submission },
       skipDuplicates: true,
     });
+  }
+
+  private async findForm(slug: string) {
+    const link = await this.prisma.channelLink.findUnique({
+      where: { slug },
+      select: {
+        campaign: {
+          select: {
+            form: {
+              select: {
+                closedAt: true,
+                deadline: true,
+                htmlFile: { select: { id: true, content: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!link?.campaign.form) throw this.notFound();
+    return link.campaign.form;
   }
 
   private closed() {

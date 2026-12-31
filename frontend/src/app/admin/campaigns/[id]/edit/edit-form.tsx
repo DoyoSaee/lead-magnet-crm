@@ -19,7 +19,7 @@ import {
   type EditRequest,
   questionsOf,
 } from "@/lib/edit-request";
-import { formatDay, lastDayOf } from "@/lib/format";
+import { formatDay, today } from "@/lib/format";
 import type { HtmlFile } from "@/lib/html-file";
 import { type UploadProblem, uploadHtml } from "@/lib/upload-html";
 import { cn } from "@/lib/utils";
@@ -32,7 +32,7 @@ export function EditForm({ campaign, html }: { campaign: Campaign; html: string 
   const router = useRouter();
   const { id, htmlFile: before } = campaign;
   const published = campaign.publishedAt !== null;
-  const savedDeadline = campaign.closedAt ? lastDayOf(campaign.closedAt) : "";
+  const savedDeadline = campaign.deadline ?? "";
   const [name, setName] = useState(campaign.name);
   const [deadline, setDeadline] = useState(savedDeadline);
   const [asked, setAsked] = useState<{ requests: EditRequest[]; prompt: string } | null>(null);
@@ -56,11 +56,14 @@ export function EditForm({ campaign, html }: { campaign: Campaign; html: string 
     router.refresh();
   }, [router, id, published]);
 
-  const applyPage = useCallback(
-    (values: SubmittedValues) =>
-      callApi<void>(`/campaigns/${id}/page`, "PUT", { htmlFileId: page.id, values }).then(finish),
-    [id, page.id, finish],
-  );
+  const basics = {
+    name: name.trim(),
+    htmlFileId: page.id,
+    ...(deadline !== savedDeadline && { deadline: deadline || null }),
+  };
+  /** 공개한 페이지는 신청이 되는지 확인한 뒤에 이름, 마감일과 한꺼번에 바꾼다. */
+  const applyPage = (values: SubmittedValues) =>
+    callApi<void>(`/campaigns/${id}/page`, "PUT", { ...basics, values }).then(finish);
 
   async function handleUpload(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
@@ -80,17 +83,15 @@ export function EditForm({ campaign, html }: { campaign: Campaign; html: string 
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (published && uploaded) {
+      setChecking(true);
+      return;
+    }
     setPending("save");
     setError("");
     try {
-      await callApi(`/campaigns/${id}`, "PUT", {
-        name: name.trim(),
-        // 공개한 페이지는 신청이 되는지 확인한 뒤에 바꾼다.
-        htmlFileId: published ? before.id : page.id,
-        ...(deadline !== savedDeadline && { deadline: deadline || null }),
-      });
-      if (published && uploaded) setChecking(true);
-      else finish();
+      await callApi(`/campaigns/${id}`, "PUT", basics);
+      finish();
     } catch (reason) {
       setError(messageOf(reason));
       setPending(null);
@@ -124,6 +125,7 @@ export function EditForm({ campaign, html }: { campaign: Campaign; html: string 
           <Input
             id="deadline"
             type="date"
+            min={deadline === savedDeadline ? undefined : today()}
             value={deadline}
             onChange={(event) => setDeadline(event.target.value)}
             className="h-12"

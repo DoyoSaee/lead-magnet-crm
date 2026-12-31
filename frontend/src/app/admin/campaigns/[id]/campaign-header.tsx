@@ -2,8 +2,8 @@ import Link from "next/link";
 import { BackLink } from "@/components/back-link";
 import { StatusBadge } from "@/components/status-badge";
 import { buttonVariants } from "@/components/ui/button";
-import { type Campaign, statusOf } from "@/lib/campaign";
-import { formatDay, lastDayOf } from "@/lib/format";
+import { type Campaign, periodOf, statusOf } from "@/lib/campaign";
+import { formatDay } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ClosedButton } from "./closed-button";
 
@@ -31,9 +31,8 @@ export function CampaignHeader({
         <div className="mt-2 flex flex-1 flex-wrap items-center gap-3 md:mt-0">
           <StatusBadge status={statusOf(campaign)} />
           <span className="flex-1 text-sm text-muted-foreground tabular-nums">
-            {campaign.closedAt
-              ? `${formatDay(lastDayOf(campaign.closedAt))}${campaign.closed ? " 끝남" : "까지"}`
-              : campaign.publishedAt && `${formatDay(campaign.publishedAt)} 공개`}
+            {periodOf(campaign) ??
+              (campaign.publishedAt && `${formatDay(campaign.publishedAt)} 공개`)}
           </span>
           <div className="flex flex-wrap gap-2 max-md:w-full max-md:*:flex-1">
             <Link

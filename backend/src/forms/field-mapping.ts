@@ -33,12 +33,24 @@ export function defaultMapping(fields: HtmlField[]): {
       key,
       target: suggestion ?? 'EXTRA',
     }));
-  const has = (target: DedupField) => mapping.some((m) => m.target === target);
+  // 같은 사람인지 가리는 값은 꼭 받아야 하므로, 페이지가 필수로 받는 연락처를 먼저 쓴다.
+  const contacts = (['PHONE', 'EMAIL'] as const).flatMap(
+    (target) => fields.find((field) => field.suggestion === target) ?? [],
+  );
+  const contact = contacts.find((field) => field.required) ?? contacts[0];
   return {
     mapping,
-    dedupField: has('PHONE') ? 'PHONE' : has('EMAIL') ? 'EMAIL' : null,
+    dedupField: (contact?.suggestion as DedupField | undefined) ?? null,
   };
 }
+
+const sameText = (a: string, b: string) =>
+  a.replace(/\s/g, '') === b.replace(/\s/g, '');
+
+/** 명단에는 선택지의 글자를 저장하므로 글자만 비교한다. */
+const sameOptions = ({ options: a = [] }: HtmlField, b: HtmlField) =>
+  a.length === (b.options ?? []).length &&
+  a.every(({ label }, i) => sameText(label, b.options![i].label));
 
 /** 공개한 뒤 바꾼 페이지에 이미 받는 질문이 그대로 있는지 확인한다. 바뀐 질문마다 이유를 돌려준다. */
 export function findChangedQuestions(
@@ -46,22 +58,29 @@ export function findChangedQuestions(
   after: HtmlField[],
   mapping: FieldMapping[],
 ): string[] {
-  return mapping.flatMap(({ key, target }) => {
-    const old = before.find((field) => field.key === key)!;
-    const now = after.find((field) => field.key === key);
-    if (!now) return [`'${old.label}' 질문이 없어졌어요.`];
-    if (target !== 'EXTRA') {
-      return canBeContact(now)
+  const saved = new Set(mapping.map(({ key }) => key));
+  return before.flatMap((old) => {
+    const now = after.find((field) => field.key === old.key);
+    // 동의 문구는 받는 정보가 늘면 함께 바뀌므로 체크가 남아 있는지만 본다.
+    if (isRequiredCheck(old)) {
+      return now && isRequiredCheck(now)
         ? []
-        : [`'${old.label}' 칸의 답하는 방법이 바뀌었어요.`];
+        : [`'${old.label}' 체크가 없어졌어요.`];
     }
-    // 추가 질문은 이름으로 답의 뜻을 알아보므로 글자까지 같아야 한다.
-    if (now.label !== old.label) {
+    if (!saved.has(old.key)) return [];
+    if (!now) return [`'${old.label}' 질문이 없어졌어요.`];
+    if (!sameText(now.label, old.label)) {
       return [`'${old.label}' 질문이 '${now.label}' 질문으로 바뀌었어요.`];
     }
-    return now.type === old.type
+    if (now.type !== old.type) {
+      return [`'${old.label}' 질문의 답하는 방법이 바뀌었어요.`];
+    }
+    if (now.required !== old.required) {
+      return [`'${old.label}' 질문의 필수 여부가 바뀌었어요.`];
+    }
+    return sameOptions(now, old)
       ? []
-      : [`'${old.label}' 질문의 답하는 방법이 바뀌었어요.`];
+      : [`'${old.label}' 질문의 선택지가 바뀌었어요.`];
   });
 }
 

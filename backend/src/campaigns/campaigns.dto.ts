@@ -1,20 +1,23 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  ApiProperty,
+  ApiPropertyOptional,
+  IntersectionType,
+} from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
   IsIn,
-  IsISO8601,
   IsNotEmpty,
   IsOptional,
   IsString,
   IsUUID,
-  Length,
   MaxLength,
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { IsDay } from '../forms/deadline';
 import { MAPPING_TARGETS, type MappingTarget } from '../forms/field-mapping';
 import { SubmittedValuesDto } from '../forms/submitted-values.dto';
 import { Channel, DedupField } from '../generated/prisma/enums';
@@ -43,16 +46,15 @@ export class CampaignBasicsDto {
       '모집 마감일. 한국 시간으로 그날 밤 12시까지 신청을 받는다. 수정할 때 빼면 그대로 두고, null이면 없앤다.',
   })
   @IsOptional()
-  @IsISO8601({ strict: true }, { message: '마감일을 확인해 주세요.' })
-  @Length(10, 10, { message: '마감일을 확인해 주세요.' })
+  @IsDay('마감일을 확인해 주세요.')
   deadline?: string | null;
 }
 
-export class UpdatePageDto extends SubmittedValuesDto {
-  @ApiProperty({ format: 'uuid', description: '새로 등록한 HTML' })
-  @IsUUID(undefined, { message: '신청 페이지를 골라 주세요.' })
-  htmlFileId: string;
-}
+/** 새 HTML과, 그 HTML로 해 본 테스트 신청 */
+export class UpdatePageDto extends IntersectionType(
+  CampaignBasicsDto,
+  SubmittedValuesDto,
+) {}
 
 export class FieldMappingDto {
   @ApiProperty({ description: '입력칸의 키', example: 'user_nm' })
@@ -118,13 +120,23 @@ export class CampaignSummaryDto {
   publishedAt: Date | null;
 
   @ApiProperty({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description: '모집 마감일. 정하지 않았으면 null',
+  })
+  deadline: string | null;
+
+  @ApiProperty({
     type: Date,
     nullable: true,
-    description: '모집이 끝나는 시각. 정하지 않았으면 null',
+    description: '모집을 직접 끝낸 시각. 끝내지 않았으면 null',
   })
   closedAt: Date | null;
 
-  @ApiProperty({ description: '모집이 끝나 새 신청을 받지 않으면 true' })
+  @ApiProperty({
+    description: '직접 끝냈거나 마감일이 지나 새 신청을 받지 않으면 true',
+  })
   closed: boolean;
 
   @ApiProperty({ description: '만든 시각' })

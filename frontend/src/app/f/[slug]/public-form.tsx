@@ -10,7 +10,8 @@ import { forgetVisit, openVisit } from "@/lib/visit";
 
 type Status = "ready" | "sending" | "done";
 
-export function PublicForm({ slug }: { slug: string }) {
+/** pageId는 지금 보여주는 페이지다. 신청을 이 페이지의 질문으로 확인하게 한다. */
+export function PublicForm({ slug, pageId }: { slug: string; pageId: string }) {
   const [status, setStatus] = useState<Status>("ready");
   const [error, setError] = useState("");
   const visitId = useRef<string | null>(null);
@@ -22,16 +23,17 @@ export function PublicForm({ slug }: { slug: string }) {
     visitId.current ??= openVisit(slug);
     visit.current ??= callApi<void>(`/public/forms/${slug}/visits`, "POST", {
       visitId: visitId.current,
+      pageId,
     }).catch((reason) => {
       visit.current = null;
       throw reason;
     });
     return visit.current;
-  }, [slug]);
+  }, [slug, pageId]);
 
   /**
-   * 방문을 기록하고 이어서 할 일을 한다. 쿠키가 바뀌어 방문자가 어긋나면(409)
-   * 새 방문으로 한 번만 다시 한다.
+   * 방문을 기록하고 이어서 할 일을 한다. 쿠키가 바뀌어 방문자가 어긋나거나
+   * 지난 방문 뒤에 페이지가 바뀌었으면(409) 새 방문으로 한 번만 다시 한다.
    */
   const withVisit = useCallback(
     async (action?: () => Promise<void>) => {

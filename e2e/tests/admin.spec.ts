@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { LOGIN_STATE } from "../stack";
 import { adminApi, apply, formOf, htmlFile, openForm, publish, SAMPLE } from "./helpers";
@@ -206,6 +207,31 @@ test.describe("로그인한 운영자", () => {
     ).toBeVisible();
     await expect(save).toBeDisabled();
 
+    // 새 질문의 선택지와 필수 여부, 원래 질문의 선택지, 동의 칸까지 본다.
+    await file.setInputFiles(
+      edited((html) =>
+        html
+          .replace(/<label class="consent">.*<\/label>/, "")
+          .replaceAll("가끔", "매년")
+          .replace(
+            "<button",
+            `<label>생년월일 <input type="date" name="question_1"></label>
+            <fieldset><legend>사는 곳</legend>
+              <label><input type="radio" name="question_2" value="a" required> 대전</label>
+              <label><input type="radio" name="question_2" value="b"> 울산</label></fieldset><button`,
+          ),
+      ),
+    );
+    for (const text of [
+      "'생년월일' 질문의 필수 여부가 부탁한 것과 달라요",
+      "'사는 곳' 질문의 선택지가 부탁한 것과 달라요",
+      "'운동 경험' 질문의 선택지가 바뀌었어요",
+    ]) {
+      await expect(page.getByText(text, { exact: true })).toBeVisible();
+    }
+    await expect(page.getByText(/^'개인정보.* 체크가 없어졌어요$/)).toBeVisible();
+    await expect(save).toBeDisabled();
+
     const added = `<label>생년월일 <input type="date" name="question_1" required></label>
       <fieldset><legend>사는 곳</legend>
         <label><input type="radio" name="question_2" value="서울" required> 서울</label>
@@ -226,6 +252,28 @@ test.describe("로그인한 운영자", () => {
     await page.getByRole("link", { name: "신청자", exact: true }).click();
     await expect(page.getByText("먼저신청")).toBeVisible();
     await expect(page.getByText("1998-03-02")).toBeVisible();
+  });
+
+  test("바꾼 페이지로 신청이 안 되면 이름도, 끝낸 모집도 그대로 둔다", async ({ page }) => {
+    const { id, name, urls } = await publish(await adminApi());
+    await page.goto(`/admin/campaigns/${id}`);
+    await page.getByRole("button", { name: "모집 끝내기" }).click();
+    await expect(page.getByText("모집 끝남")).toBeVisible();
+    await page.getByRole("link", { name: "수정하기" }).click();
+    await page.getByLabel("캠페인 이름").fill("바꾼 이름");
+    await page.getByLabel("모집 마감일").fill("2099-01-10");
+    await page
+      .locator('input[type="file"]')
+      .setInputFiles(edited((html) => html.replace('name="tel"', 'name="tel" disabled')));
+    await page.getByRole("button", { name: "저장하기" }).click();
+    await expect(page.getByRole("heading", { name: "직접 신청해 보세요" })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.getByText(/'휴대폰 번호'을\(를\) 입력해 주세요/)).toBeVisible();
+    await page.goto(`/admin/campaigns/${id}`);
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+    await page.goto(urls.X);
+    await expect(page.getByRole("heading", { name: "모집이 끝났어요" })).toBeVisible();
   });
 
   test("한 기기에서 여러 명이 신청하면 모두 저장하고, 방문자가 1명인 이유를 알려준다", async ({
@@ -267,13 +315,13 @@ test.describe("로그인한 운영자", () => {
     const download = page.getByRole("button", { name: "다운로드" });
     const downloaded = async () => {
       const [file] = await Promise.all([page.waitForEvent("download"), download.click()]);
-      return { name: file.suggestedFilename(), data: readFileSync(await file.path()) };
+      return { name: file.suggestedFilename(), path: await file.path() };
     };
     await used.check();
     await expect(remove).toBeDisabled();
     const single = await downloaded();
     expect(single.name).toMatch(/\.html$/);
-    expect(single.data.toString()).toMatch(/^<!doctype html>/i);
+    expect(readFileSync(single.path, "utf8")).toMatch(/^<!doctype html>/i);
     await used.uncheck();
 
     await page.getByLabel("지울 페이지 1 선택").check();
@@ -281,8 +329,12 @@ test.describe("로그인한 운영자", () => {
     await expect(page.getByText("2개 선택")).toBeVisible();
     const zip = await downloaded();
     expect(zip.name).toBe("신청 페이지.zip");
-    expect(zip.data.toString("utf8")).toContain("지울 페이지 1.html");
-    expect(zip.data.toString("utf8")).toContain("지울 페이지 2.html");
+    // 압축을 풀면 올린 그대로 나온다.
+    const unzipped = execFileSync("unzip", ["-p", zip.path], { encoding: "utf8" });
+    expect(unzipped.match(/<title>.*?<\/title>/g)?.sort()).toEqual([
+      "<title>지울 페이지 1</title>",
+      "<title>지울 페이지 2</title>",
+    ]);
     page.on("dialog", (dialog) => dialog.accept());
     await remove.click();
     await expect(page.getByText("2개를 삭제했어요.")).toBeVisible();
@@ -349,12 +401,18 @@ test.describe("로그인한 운영자", () => {
     await expect(card.getByText("공개 중")).toBeVisible();
   });
 
-  test("캠페인을 삭제하면 목록에서 사라지고 공유한 링크가 닫힌다", async ({ page }) => {
+  test("캠페인을 삭제하면 목록에서 사라지고 공유한 링크가 닫힌다", async ({ page, browser }) => {
     const { name, urls } = await publish(await adminApi());
     await page.goto("/admin");
+    // 목록을 열어 둔 사이에 들어온 신청도 함께 지워진다고 알려준다.
+    const visitor = await (await browser.newContext()).newPage();
+    await openForm(visitor, urls.X);
+    await apply(visitor, "김지우", "01012345678");
+    await expect(visitor.getByText("신청이 완료되었어요")).toBeVisible();
     await page.getByRole("button", { name: `${name} 삭제` }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText("공유한 링크가 더는 열리지 않아요.")).toBeVisible();
+    await expect(dialog.getByText("신청자 명단 1건과 방문 기록도 지워져요.")).toBeVisible();
     await dialog.getByRole("button", { name: "삭제하기" }).click();
     await expect(page.getByRole("button", { name: `${name} 삭제` })).toHaveCount(0);
     await page.goto(urls.X);

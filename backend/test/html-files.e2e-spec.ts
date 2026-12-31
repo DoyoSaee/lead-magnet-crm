@@ -75,7 +75,7 @@ describe('HTML 등록', () => {
       .attach('file', '../samples/minimal.html')
       .expect(201);
     const list = await agent.get('/api/html-files').expect(200);
-    expect(list.body.items[0]).toMatchObject({ warningCount: 1, inUse: false });
+    expect(list.body.items[0]).toMatchObject({ warningCount: 2, inUse: false });
     await agent.delete(`/api/html-files/${body.id}`).expect(204);
     expect((await agent.get('/api/html-files')).body.items).toEqual([]);
     await agent.delete(`/api/html-files/${body.id}`).expect(404);
@@ -118,6 +118,7 @@ describe('HTML 등록', () => {
     expect((await get('to=2026-12-31')).total).toBe(1);
     expect((await get('from=2027-01-01&to=2027-01-01')).total).toBe(21);
     await agent.get('/api/html-files?from=2027-13-01').expect(400);
+    await agent.get('/api/html-files?from=2027-W02-3').expect(400);
     await agent.get('/api/html-files?page=0').expect(400);
   });
 

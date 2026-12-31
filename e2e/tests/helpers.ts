@@ -54,6 +54,22 @@ export async function publish(
     name,
     urls,
     total: async () => (await json(await api.get(`/api/stats/campaigns/${id}`))).total,
+    /** 올린 페이지를 고쳐서 바꾼다. */
+    changePage: async (change: (html: string) => string) => {
+      const buffer = Buffer.from(change(file.buffer.toString()));
+      const next = await json(
+        await api.post("/api/html-files", { multipart: { file: { ...file, buffer } } }),
+      );
+      const values = {
+        user_nm: ["시험"],
+        tel: ["01012345678"],
+        agree: ["yes"],
+        birth: ["2000-01-01"],
+      };
+      await json(
+        await api.put(`/api/campaigns/${id}/page`, { data: { name, htmlFileId: next.id, values } }),
+      );
+    },
     submissions: async () => (await json(await api.get(`/api/campaigns/${id}/submissions`))).items,
   };
 }

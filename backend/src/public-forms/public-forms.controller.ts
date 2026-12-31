@@ -75,12 +75,14 @@ export class PublicFormsController {
   @ApiOperation({
     summary: '방문 기록 저장',
     description:
-      '채널은 배포 링크로 정한다. visitor 쿠키로 같은 방문자를 구분하고, 같은 방문 ID는 한 번만 센다.',
+      '채널은 배포 링크로 정한다. visitor 쿠키로 같은 방문자를 구분하고, 같은 방문 ID는 한 번만 센다. 한 방문은 한 페이지만 가리키므로, 페이지가 바뀌었으면 새 방문 ID를 보낸다.',
   })
   @ApiNoContentResponse({ description: '성공' })
   @ApiBadRequestResponse({ description: '방문 ID 형식이 틀림' })
   @ApiForbiddenResponse({ description: '허용되지 않은 출처' })
-  @ApiConflictResponse({ description: '다른 링크나 방문자의 방문 ID' })
+  @ApiConflictResponse({
+    description: '다른 링크나 방문자, 페이지의 방문 ID이거나 이미 바뀐 페이지',
+  })
   @ApiGoneResponse({ description: '모집이 끝남' })
   async recordVisit(
     @Param('slug') slug: string,
@@ -90,7 +92,7 @@ export class PublicFormsController {
   ): Promise<void> {
     const visitorId = await this.publicForms.recordVisit(
       slug,
-      dto.visitId,
+      dto,
       visitorOf(request),
     );
     response.cookie(VISITOR_COOKIE, visitorId, {

@@ -21,6 +21,13 @@ const TYPES: Record<Answer, string[]> = {
 
 const same = (a: string, b: string) => a.replace(/\s/g, "") === b.replace(/\s/g, "");
 
+const isPicking = (answer: Answer) => answer === "ONE" || answer === "MANY";
+
+const sameTexts = (a: string[], b: string[]) =>
+  a.length === b.length && a.every((text, i) => same(text, b[i]));
+
+const labelsOf = (field: HtmlField) => (field.options ?? []).map(({ label }) => label);
+
 /** 신청자에게 받는 질문. 필수 동의는 질문이 아니다. */
 export const questionsOf = (page: Page) => page.fields.filter((field) => !isRequiredCheck(field));
 
@@ -40,6 +47,7 @@ export function buildEditPrompt({
 }): string {
   const removed = removedKeys(requests);
   const kept = questionsOf(page).filter(({ key }) => !removed.has(key));
+  const checks = page.fields.filter(isRequiredCheck);
   const newKey = keyMaker(page.fields);
   const sameDeadline = page.deadline === deadline;
   return `아래 신청 페이지 HTML을 고쳐줘.
@@ -53,7 +61,7 @@ ${[
 [그대로 둘 것]
 - 아래 입력칸의 name과 질문 글자
 ${kept.map(({ key, label }) => `  - ${label}: name="${key}"`).join("\n")}
-- 개인정보 동의 문구와 필수 체크박스. 받는 정보가 바뀌면 문구의 "받는 정보"만 맞춰줘
+- 개인정보 동의 문구와 필수 체크박스${checks.length ? `(${checks.map(({ key }) => `name="${key}"`).join(", ")})` : ""}. 받는 정보가 바뀌면 문구의 "받는 정보"만 맞춰줘
 ${sameDeadline && deadline ? `- 마감일과 <meta name="deadline" content="${deadline}">\n` : ""}- ${
     requests.some(({ kind }) => kind === "STYLE")
       ? "위에서 말하지 않은 글과 디자인"
@@ -133,9 +141,16 @@ export function checkEdit(before: Page, after: Page, requests: EditRequest[]): C
     const label = request.label.trim();
     const added = after.fields.find((f) => !known.has(f.key) && same(f.label, label));
     if (!added) return [{ ok: false, text: `'${label}' 질문이 추가되지 않았어요` }];
-    return TYPES[request.answer].includes(added.type)
-      ? [{ ok: true, text: `'${label}' 질문이 추가됐어요` }]
-      : [{ ok: false, text: `'${label}' 질문의 답하는 방법이 부탁한 것과 달라요` }];
+    const different = !TYPES[request.answer].includes(added.type)
+      ? "답하는 방법이"
+      : added.required !== request.required
+        ? "필수 여부가"
+        : isPicking(request.answer) && !sameTexts(labelsOf(added), request.choices)
+          ? "선택지가"
+          : null;
+    return different
+      ? [{ ok: false, text: `'${label}' 질문의 ${different} 부탁한 것과 달라요` }]
+      : [{ ok: true, text: `'${label}' 질문이 추가됐어요` }];
   });
 
   const kept = questionsOf(before).filter(({ key }) => !removed.has(key));
@@ -145,17 +160,25 @@ export function checkEdit(before: Page, after: Page, requests: EditRequest[]): C
     if (!same(now.label, old.label)) {
       return [{ ok: false, text: `'${old.label}' 질문이 '${now.label}' 질문으로 바뀌었어요` }];
     }
-    return now.type === old.type
-      ? []
-      : [{ ok: false, text: `'${old.label}' 질문의 답하는 방법이 바뀌었어요` }];
+    const changed =
+      now.type !== old.type
+        ? "답하는 방법이"
+        : now.required !== old.required
+          ? "필수 여부가"
+          : !sameTexts(labelsOf(now), labelsOf(old))
+            ? "선택지가"
+            : null;
+    return changed ? [{ ok: false, text: `'${old.label}' 질문의 ${changed} 바뀌었어요` }] : [];
   });
   checks.push(
     ...(broken.length
       ? broken
       : [{ ok: true, text: `원래 있던 질문 ${kept.length}개가 그대로예요` }]),
   );
-  if (before.fields.some(isRequiredCheck) && !after.fields.some(isRequiredCheck)) {
-    checks.push({ ok: false, text: "개인정보 동의 칸이 없어졌어요" });
+  for (const { key, label } of before.fields.filter(isRequiredCheck)) {
+    if (!after.fields.some((field) => field.key === key && isRequiredCheck(field))) {
+      checks.push({ ok: false, text: `'${label}' 체크가 없어졌어요` });
+    }
   }
   return checks;
 }

@@ -4,13 +4,12 @@ import {
   ArrayMaxSize,
   ArrayNotEmpty,
   IsInt,
-  IsISO8601,
   IsOptional,
   IsUUID,
-  Length,
   Max,
   Min,
 } from 'class-validator';
+import { IsDay } from '../forms/deadline';
 import type { CrmTarget } from './html-analyzer';
 
 export class FieldOptionDto {
@@ -94,8 +93,7 @@ export class HtmlFilesQueryDto {
     description: '이날부터 등록한 HTML. 한국 시간',
   })
   @IsOptional()
-  @IsISO8601({ strict: true })
-  @Length(10, 10)
+  @IsDay()
   from?: string;
 
   @ApiPropertyOptional({
@@ -104,8 +102,7 @@ export class HtmlFilesQueryDto {
     description: '이날까지 등록한 HTML. 한국 시간',
   })
   @IsOptional()
-  @IsISO8601({ strict: true })
-  @Length(10, 10)
+  @IsDay()
   to?: string;
 }
 

@@ -20,4 +20,20 @@ describe('defaultMapping', () => {
       dedupField: 'EMAIL',
     });
   });
+
+  it.each([
+    ['', 'required', 'EMAIL'],
+    ['required', '', 'PHONE'],
+    ['required', 'required', 'PHONE'],
+    ['', '', 'PHONE'],
+  ])(
+    '연락처가 "%s", 이메일이 "%s"면 같은 사람을 %s(으)로 가린다',
+    (phone, email, expected) => {
+      const { fields } = analyzeHtml(`<form>
+        <label>휴대폰 번호 <input type="tel" name="tel" ${phone}></label>
+        <label>이메일 <input type="email" name="mail" ${email}></label>
+        <button>신청</button></form>`);
+      expect(defaultMapping(fields).dedupField).toBe(expected);
+    },
+  );
 });

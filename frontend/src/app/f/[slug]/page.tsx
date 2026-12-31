@@ -5,7 +5,9 @@ import { PublicForm } from "./public-form";
 type Props = PageProps<"/f/[slug]">;
 
 const getForm = (slug: string) =>
-  getFromBackend<{ title: string; closed: boolean }>(`/public/forms/${encodeURIComponent(slug)}`);
+  getFromBackend<{ pageId: string; title: string; closed: boolean }>(
+    `/public/forms/${encodeURIComponent(slug)}`,
+  );
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { title } = await getForm((await params).slug);
@@ -14,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PublicFormPage({ params }: Props) {
   const { slug } = await params;
-  const { title, closed } = await getForm(slug);
+  const { pageId, title, closed } = await getForm(slug);
   if (closed) {
     return (
       <main className="grid min-h-dvh place-content-center gap-2 p-6 text-center">
@@ -23,5 +25,5 @@ export default async function PublicFormPage({ params }: Props) {
       </main>
     );
   }
-  return <PublicForm slug={slug} />;
+  return <PublicForm slug={slug} pageId={pageId} />;
 }
