@@ -63,17 +63,21 @@ export class PublicFormsService {
       where: { slug },
       select: {
         id: true,
-        campaign: { select: { form: { select: { closedAt: true } } } },
+        campaign: {
+          select: { form: { select: { closedAt: true, htmlFileId: true } } },
+        },
       },
     });
-    if (!link) throw this.notFound();
-    if (link.campaign.form && isClosed(link.campaign.form)) throw this.closed();
+    const form = link?.campaign.form;
+    if (!link || !form) throw this.notFound();
+    if (isClosed(form)) throw this.closed();
 
     await this.prisma.visit.createMany({
       data: {
         id: visitId,
         channelLinkId: link.id,
         visitorId: visitorId ?? randomUUID(),
+        htmlFileId: form.htmlFileId,
       },
       skipDuplicates: true,
     });
@@ -85,6 +89,13 @@ export class PublicFormsService {
       (visitorId && visit.visitorId !== visitorId)
     ) {
       throw new ConflictException(VISIT_MISMATCH);
+    }
+    if (visit.htmlFileId !== form.htmlFileId) {
+      // 바뀐 페이지를 다시 열었다. 이미 신청했으면 그때 본 페이지를 남긴다.
+      await this.prisma.visit.updateMany({
+        where: { id: visitId, submissions: { none: {} } },
+        data: { htmlFileId: form.htmlFileId },
+      });
     }
     return visit.visitorId;
   }
@@ -108,7 +119,6 @@ export class PublicFormsService {
                 fieldMapping: true,
                 dedupField: true,
                 closedAt: true,
-                htmlFile: { select: { fields: true } },
               },
             },
           },
@@ -121,6 +131,7 @@ export class PublicFormsService {
 
     const visit = await this.prisma.visit.findUnique({
       where: { id: visitId },
+      include: { htmlFile: { select: { fields: true } } },
     });
     if (
       visit?.channelLinkId !== link.id ||
@@ -129,9 +140,12 @@ export class PublicFormsService {
       throw new ConflictException(VISIT_MISMATCH);
     }
 
+    // 신청하는 사이에 페이지가 바뀌어도, 방문자가 본 페이지의 질문으로 확인한다.
+    const fields = visit.htmlFile.fields as unknown as HtmlField[];
+    const mapping = form.fieldMapping as unknown as FieldMapping[];
     const submission = parseSubmission(
-      form.htmlFile.fields as unknown as HtmlField[],
-      form.fieldMapping as unknown as FieldMapping[],
+      fields,
+      mapping.filter((m) => fields.some(({ key }) => key === m.key)),
       form.dedupField,
       values,
     );

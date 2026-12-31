@@ -8,8 +8,10 @@ import {
 import { randomBytes } from 'node:crypto';
 import { endOfDay, isClosed } from '../forms/deadline';
 import {
+  addNewQuestions,
   defaultMapping,
   type FieldMapping,
+  findChangedQuestions,
   findMappingProblem,
 } from '../forms/field-mapping';
 import {
@@ -27,13 +29,16 @@ import type {
   CampaignSummaryDto,
   TestSubmissionResultDto,
   UpdateMappingDto,
+  UpdatePageDto,
 } from './campaigns.dto';
 
 const CHANNEL_ORDER = Object.values(Channel);
 const LOCKED = '배포한 캠페인은 바꿀 수 없어요.';
+const NOT_PUBLISHED = '아직 공개하지 않은 캠페인이에요.';
 
-function closingTime(deadline?: string | null): Date | null {
-  if (!deadline) return null;
+/** undefined는 바꾸지 않는다는 뜻이라 그대로 돌려준다. */
+function closingTime(deadline?: string | null): Date | null | undefined {
+  if (!deadline) return deadline === undefined ? undefined : null;
   const closedAt = endOfDay(deadline);
   if (isClosed({ closedAt })) {
     throw new BadRequestException('마감일은 오늘이나 그 뒤로 정해 주세요.');
@@ -82,6 +87,7 @@ export class CampaignsService {
       mapping: form.fieldMapping as unknown as FieldMapping[],
       dedupField: form.dedupField,
       testedAt: form.testedAt,
+      pageChangedAt: form.pageChangedAt,
       links: links
         .sort(
           (a, b) =>
@@ -94,21 +100,58 @@ export class CampaignsService {
     };
   }
 
-  /** 이름, HTML, 마감일을 바꾼다. HTML이 바뀌면 입력칸 연결도 새로 만든다. */
+  /** 이름, HTML, 마감일을 바꾼다. HTML이 바뀌면 입력칸 연결도 새로 만든다. 공개한 뒤에는 HTML을 바꿀 수 없다. */
   async updateBasics(
     id: string,
     { name, htmlFileId, deadline }: CampaignBasicsDto,
   ): Promise<CampaignDto> {
     const closedAt = closingTime(deadline);
     const { form } = await this.load(id);
-    const data =
-      form.htmlFile.id === htmlFileId
-        ? {}
-        : { htmlFileId, ...(await this.initialForm(htmlFileId)) };
+    const data = form.htmlFile.id !== htmlFileId && {
+      htmlFileId,
+      ...(await this.initialForm(htmlFileId)),
+    };
     await this.prisma.$transaction(async (tx) => {
-      await this.updateDraft(tx, id, { closedAt, ...data });
+      if (data) await this.updateDraft(tx, id, data);
+      await tx.form.update({ where: { campaignId: id }, data: { closedAt } });
       await tx.campaign.update({ where: { id }, data: { name } });
     });
+    return this.findOne(id);
+  }
+
+  /** 공개한 페이지를 바꾼다. 링크, 명단, 성과는 그대로 둔다. */
+  async updatePage(
+    id: string,
+    { htmlFileId, values }: UpdatePageDto,
+  ): Promise<CampaignDto> {
+    const { form } = await this.load(id);
+    if (!form.publishedAt) throw new ConflictException(NOT_PUBLISHED);
+    const before = form.htmlFile.fields as unknown as HtmlField[];
+    const after = await this.fieldsOf(htmlFileId);
+    const mapping = form.fieldMapping as unknown as FieldMapping[];
+    const changed = findChangedQuestions(before, after, mapping);
+    if (changed.length) {
+      throw new UnprocessableEntityException(changed.join(' '));
+    }
+    const next = addNewQuestions(before, after, mapping);
+    parseSubmission(after, next, form.dedupField!, values);
+
+    const now = new Date();
+    const { count } = await this.prisma.form.updateMany({
+      // 그사이 다른 페이지로 바뀌었으면 비교한 결과를 믿을 수 없다.
+      where: { campaignId: id, htmlFileId: form.htmlFile.id },
+      data: {
+        htmlFileId,
+        fieldMapping: next as unknown as Prisma.InputJsonValue,
+        testedAt: now,
+        pageChangedAt: now,
+      },
+    });
+    if (!count) {
+      throw new ConflictException(
+        '그사이 캠페인이 바뀌었어요. 새로 고친 뒤 다시 해 주세요.',
+      );
+    }
     return this.findOne(id);
   }
 
@@ -212,7 +255,7 @@ export class CampaignsService {
       where: { campaignId: id, publishedAt: { not: null } },
       data: { closedAt: closed ? new Date() : null },
     });
-    if (!count) throw new ConflictException('아직 공개하지 않은 캠페인이에요.');
+    if (!count) throw new ConflictException(NOT_PUBLISHED);
     return this.findOne(id);
   }
 
@@ -222,14 +265,18 @@ export class CampaignsService {
     if (!count) throw new NotFoundException('캠페인을 찾을 수 없어요.');
   }
 
-  private async initialForm(htmlFileId: string) {
+  private async fieldsOf(htmlFileId: string): Promise<HtmlField[]> {
     const htmlFile = await this.prisma.htmlFile.findUnique({
       where: { id: htmlFileId },
       select: { fields: true },
     });
     if (!htmlFile) throw new NotFoundException('신청 페이지를 찾을 수 없어요.');
+    return htmlFile.fields as unknown as HtmlField[];
+  }
+
+  private async initialForm(htmlFileId: string) {
     const { mapping, dedupField } = defaultMapping(
-      htmlFile.fields as unknown as HtmlField[],
+      await this.fieldsOf(htmlFileId),
     );
     return {
       fieldMapping: mapping as unknown as Prisma.InputJsonValue,

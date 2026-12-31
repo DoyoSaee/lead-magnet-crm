@@ -25,6 +25,8 @@ export type Campaign = CampaignSummary & {
   mapping: FieldMapping[];
   dedupField: DedupField | null;
   testedAt: string | null;
+  /** 공개한 뒤 페이지를 마지막으로 바꾼 시각 */
+  pageChangedAt: string | null;
   links: { channel: Channel; url: string }[];
 };
 

@@ -7,15 +7,21 @@ import { cn } from "@/lib/utils";
 /** AI에 붙여 넣을 요청문과 복사 버튼 */
 export function CopyPrompt({
   text,
+  label = "요청문 복사",
   promptShown = false,
+  onCopy,
 }: {
   text: string;
+  label?: string;
   /** 요청문이 이미 화면에 보이면 전체 보기를 숨긴다. 복사에 실패하면 다시 보여준다. */
   promptShown?: boolean;
+  onCopy?: () => void;
 }) {
   const [result, setResult] = useState<{ text: string; ok: boolean } | null>(null);
 
   async function handleCopy() {
+    // 복사에 실패해도 직접 복사할 수 있으므로 먼저 알린다.
+    onCopy?.();
     try {
       await navigator.clipboard.writeText(text);
       setResult({ text, ok: true });
@@ -40,7 +46,7 @@ export function CopyPrompt({
         className={cn("h-12 w-full text-base", !promptShown && "border-input")}
         onClick={handleCopy}
       >
-        {current?.ok ? "✓ 복사했어요" : "요청문 복사"}
+        {current?.ok ? "✓ 복사했어요" : label}
       </Button>
       <p role="status" className="text-sm text-muted-foreground empty:hidden">
         {message}

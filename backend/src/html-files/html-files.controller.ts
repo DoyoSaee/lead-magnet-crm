@@ -7,6 +7,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   Res,
   UploadedFile,
   UseInterceptors,
@@ -27,6 +28,7 @@ import {
   ApiParam,
   ApiPayloadTooLargeResponse,
   ApiProduces,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
@@ -34,6 +36,7 @@ import {
 import type { Response } from 'express';
 import { sendFormPage } from '../forms/form-page';
 import {
+  HtmlContentDto,
   HtmlFileDto,
   HtmlFileListItemDto,
   HtmlRejectedDto,
@@ -101,18 +104,45 @@ export class HtmlFilesController {
   @Get(':id/preview')
   @ApiOperation({
     summary: 'HTML 미리보기',
-    description: '공개 페이지와 같은 격리 설정으로 HTML을 보낸다.',
+    description:
+      '공개 페이지와 같은 격리 설정으로 HTML을 보낸다. `autofill`이 true면 예시 값을 채워 스스로 신청하는 코드를 넣는다.',
   })
   @ApiParam({ name: 'id', description: 'HTML ID' })
   @ApiBadRequestResponse({ description: '요청 형식이 틀림' })
+  @ApiQuery({
+    name: 'autofill',
+    description: '예시 값으로 자동 신청',
+    required: false,
+    type: Boolean,
+  })
   @ApiProduces('text/html')
   @ApiOkResponse({ description: '성공', schema: { type: 'string' } })
   @ApiNotFoundResponse({ description: 'HTML이 없음' })
   async preview(
     @Param('id', ParseUUIDPipe) id: string,
+    @Query('autofill') autofill: string | undefined,
     @Res() response: Response,
   ): Promise<void> {
-    sendFormPage(response, await this.htmlFiles.getContent(id));
+    sendFormPage(
+      response,
+      await this.htmlFiles.getContent(id),
+      autofill === 'true',
+    );
+  }
+
+  @Get(':id/content')
+  @ApiOperation({
+    summary: 'HTML 원문 조회',
+    description: 'AI에 수정을 부탁하는 글에 넣을 원래 HTML을 글자로 돌려준다.',
+  })
+  @ApiParam({ name: 'id', description: 'HTML ID' })
+  @ApiBadRequestResponse({ description: '요청 형식이 틀림' })
+  @ApiOkResponse({ description: '성공', type: HtmlContentDto })
+  @ApiNotFoundResponse({ description: 'HTML이 없음' })
+  async content(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<HtmlContentDto> {
+    return { content: await this.htmlFiles.getContent(id) };
   }
 
   @Delete(':id')

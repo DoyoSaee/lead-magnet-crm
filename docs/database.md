@@ -11,6 +11,7 @@ erDiagram
     campaigns ||--o| forms : has
     campaigns ||--o{ channel_links : has
     channel_links ||--o{ visits : receives
+    html_files ||--o{ visits : "seen in"
     visits ||--o{ submissions : produces
     campaigns ||--o{ submissions : collects
 ```
@@ -23,9 +24,9 @@ erDiagram
 | `sessions` 로그인 | `token_hash`, `operator_id`, `expires_at` | `token_hash` 유일 |
 | `html_files` 등록한 HTML | `name`, `content`, `fields`(JSONB), `warnings`(JSONB), `deadline`(DATE) | |
 | `campaigns` 캠페인 | `name` | |
-| `forms` 신청 폼 | `campaign_id`, `html_file_id`, `field_mapping`(JSONB), `dedup_field`, `tested_at`, `published_at`, `closed_at` | `campaign_id` 유일 |
+| `forms` 신청 폼 | `campaign_id`, `html_file_id`, `field_mapping`(JSONB), `dedup_field`, `tested_at`, `published_at`, `closed_at`, `page_changed_at` | `campaign_id` 유일 |
 | `channel_links` 배포 링크 | `campaign_id`, `channel`, `slug` | (`campaign_id`, `channel`) 유일, `slug` 유일 |
-| `visits` 방문 | `id`(방문 ID), `channel_link_id`, `visitor_id` | (`channel_link_id`, `visitor_id`) 색인 |
+| `visits` 방문 | `id`(방문 ID), `channel_link_id`, `visitor_id`, `html_file_id` | (`channel_link_id`, `visitor_id`) 색인 |
 | `submissions` 신청 | `campaign_id`, `visit_id`, `dedup_key`, `name`, `phone`, `email`, `extra`(JSONB) | (`campaign_id`, `dedup_key`) 유일 |
 
 모든 테이블에 `id`와 `created_at`을 둡니다.
@@ -33,7 +34,9 @@ erDiagram
 - `channel`: `INSTAGRAM`, `X`, `YOUTUBE`, `THREADS`
 - `dedup_field`: `PHONE`, `EMAIL`
 - `tested_at`: 테스트 신청에 성공한 시각. HTML이나 필드 연결을 바꾸면 비웁니다.
-- `published_at`: 배포한 시각. 값이 있으면 폼을 바꿀 수 없습니다.
+- `published_at`: 배포한 시각. 값이 있으면 이미 받는 질문을 빼거나 바꿀 수 없습니다.
+- `page_changed_at`: 배포한 뒤 페이지를 마지막으로 바꾼 시각.
+- `visits.html_file_id`: 방문자가 본 페이지. 신청한 뒤에는 바뀌지 않아서, 어떤 동의 문구를 봤는지 알 수 있습니다.
 - `closed_at`: 모집이 끝나는 시각. 이 시각이 지나면 새 방문과 신청을 받지 않습니다. 마감일을 정하면 그날 밤 12시(한국 시간)를, 모집 끝내기를 누르면 그 순간을 넣습니다. 다시 모집하면 비웁니다.
 - `deadline`: HTML에 적힌 마감일. 캠페인을 만들 때 마감일을 미리 채우는 데 씁니다.
 
@@ -44,3 +47,4 @@ erDiagram
 - 캠페인을 지우면 신청 폼, 배포 링크, 방문, 신청이 함께 지워집니다(`ON DELETE CASCADE`). 여러 캠페인이 함께 쓸 수 있는 `html_files`는 남깁니다. 지우는 동안 들어온 방문이나 신청이 주인 없이 남지 않게 DB의 규칙으로 처리합니다.
 - `submissions.campaign_id`는 방문을 따라가면 알 수 있지만, 캠페인 단위의 중복 제약을 걸기 위해 함께 저장합니다. 값은 서버가 배포 링크로 정합니다.
 - 집계 결과는 따로 저장하지 않고 조회할 때 계산합니다.
+- 질문이 늘어나도 테이블은 바뀌지 않습니다. 이름, 연락처, 이메일만 열로 두고 나머지 답은 `submissions.extra`에 JSON으로 저장합니다.

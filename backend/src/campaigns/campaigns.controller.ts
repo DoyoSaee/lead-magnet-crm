@@ -38,6 +38,7 @@ import {
   TestSubmissionResultDto,
   UpdateClosedDto,
   UpdateMappingDto,
+  UpdatePageDto,
 } from './campaigns.dto';
 import { CampaignsService } from './campaigns.service';
 
@@ -88,19 +89,42 @@ export class CampaignsController {
   @ApiOperation({
     summary: '캠페인 수정',
     description:
-      '이름과 HTML을 바꾼다. HTML을 바꾸면 입력칸 연결과 테스트 결과를 초기화한다.',
+      '이름, 마감일, HTML을 바꾼다. HTML을 바꾸면 입력칸 연결과 테스트 결과를 초기화한다. 배포한 뒤에는 이름과 마감일만 바꿀 수 있다.',
   })
   @ApiParam({ name: 'id', description: '캠페인 ID' })
   @ApiBadRequestResponse({ description: '요청 형식이 틀림' })
   @ApiForbiddenResponse({ description: '허용되지 않은 출처' })
   @ApiOkResponse({ description: '성공', type: CampaignDto })
   @ApiNotFoundResponse({ description: '캠페인이나 HTML이 없음' })
-  @ApiConflictResponse({ description: '이미 배포함' })
+  @ApiConflictResponse({ description: '배포한 뒤에 HTML을 바꾸려고 함' })
   updateBasics(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CampaignBasicsDto,
   ): Promise<CampaignDto> {
     return this.campaigns.updateBasics(id, dto);
+  }
+
+  @Put(':id/page')
+  @ApiTags('폼 관리 - 캠페인')
+  @ApiOperation({
+    summary: '배포한 페이지 교체',
+    description:
+      '링크, 명단, 성과를 그대로 두고 HTML만 바꾼다. 이미 받는 질문이 모두 남아 있고, 새 HTML로 해 본 테스트 신청이 올바를 때만 바뀐다. 새 질문은 추가 항목으로 저장한다.',
+  })
+  @ApiParam({ name: 'id', description: '캠페인 ID' })
+  @ApiBadRequestResponse({ description: '요청 형식이 틀림' })
+  @ApiForbiddenResponse({ description: '허용되지 않은 출처' })
+  @ApiOkResponse({ description: '성공', type: CampaignDto })
+  @ApiNotFoundResponse({ description: '캠페인이나 HTML이 없음' })
+  @ApiConflictResponse({ description: '아직 배포하지 않았거나 그사이 바뀜' })
+  @ApiUnprocessableEntityResponse({
+    description: '이미 받는 질문이 바뀌었거나 테스트 신청이 올바르지 않음',
+  })
+  updatePage(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdatePageDto,
+  ): Promise<CampaignDto> {
+    return this.campaigns.updatePage(id, dto);
   }
 
   @Put(':id/mapping')
@@ -182,7 +206,7 @@ export class CampaignsController {
   @ApiOperation({
     summary: '채널별 배포 링크 생성',
     description:
-      '인스타그램, X, 유튜브, 스레드 링크를 하나씩 만들고 폼을 잠근다.',
+      '인스타그램, X, 유튜브, 스레드 링크를 하나씩 만들고 입력칸 연결을 잠근다.',
   })
   @ApiParam({ name: 'id', description: '캠페인 ID' })
   @ApiBadRequestResponse({ description: '요청 형식이 틀림' })

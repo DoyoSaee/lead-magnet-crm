@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import { LOGIN_STATE } from "../stack";
 import { adminApi, apply, formOf, htmlFile, openForm, publish, SAMPLE } from "./helpers";
 
@@ -17,6 +18,13 @@ test("데모 서버에서는 버튼 하나로 로그인하고, 데모용이라�
   await expect(page.getByText(/데모에만 넣은 버튼입니다/)).toBeVisible();
   await page.getByRole("button", { name: "테스트 계정으로 둘러보기" }).click();
   await expect(page).toHaveURL(/\/admin$/);
+});
+
+/** AI가 고쳐 준 것처럼 샘플 페이지를 바꾼다. */
+const edited = (change: (html: string) => string) => ({
+  name: "edited.html",
+  mimeType: "text/html",
+  buffer: Buffer.from(change(readFileSync(SAMPLE, "utf8"))),
 });
 
 test.describe("로그인한 운영자", () => {
@@ -126,10 +134,79 @@ test.describe("로그인한 운영자", () => {
     await formOf(page).getByLabel("어디로 알려드릴까요").fill("010-0000-1234");
     await formOf(page).getByRole("button", { name: "신청" }).click();
     await expect(page.getByRole("heading", { name: "공개할 준비가 됐어요" })).toBeVisible();
+  });
 
-    await page.getByRole("link", { name: "직접 수정" }).click();
-    await expect(page.getByLabel("캠페인 이름")).toBeVisible();
-    await expect(page.getByLabel("모집 마감일")).toBeVisible();
+  test("공개하기 전에 질문을 빼면, AI가 준 파일에서 빠졌는지 확인하고 다시 공개 준비를 한다", async ({
+    page,
+  }) => {
+    await page.goto("/admin/campaigns/new");
+    await page.locator('input[type="file"]').setInputFiles(SAMPLE);
+    await page.getByRole("button", { name: "다음" }).click();
+    await page.getByRole("link", { name: "질문·글·마감일 수정하기" }).click();
+
+    await page.getByLabel("질문 빼기").check();
+    await expect(page.getByLabel("휴대폰 번호")).toHaveCount(0);
+    await page.getByLabel("목표 체중(kg)").check();
+    await page.getByRole("button", { name: "요청문 복사" }).click();
+    await page
+      .locator('input[type="file"]')
+      .setInputFiles(edited((html) => html.replace(/<label>목표 체중.*<\/label>/, "")));
+    await expect(page.getByText("'목표 체중(kg)' 질문을 뺐어요")).toBeVisible();
+    await expect(page.getByText("원래 있던 질문 3개가 그대로예요")).toBeVisible();
+    await page.getByRole("button", { name: "저장하기" }).click();
+    await expect(page.getByRole("heading", { name: "공개할 준비가 됐어요" })).toBeVisible();
+    await expect(page.getByText("목표 체중(kg)")).toHaveCount(0);
+  });
+
+  test("공개한 뒤 질문을 추가해도 링크와 명단이 그대로고, 잘못 고친 파일은 막는다", async ({
+    page,
+    context,
+    browser,
+  }) => {
+    const { id, urls } = await publish(await adminApi());
+    const early = await (await browser.newContext()).newPage();
+    await openForm(early, urls.X);
+    await apply(early, "먼저신청", "01012345678");
+    await expect(early.getByRole("heading", { name: "신청이 완료되었어요" })).toBeVisible();
+
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto(`/admin/campaigns/${id}`);
+    await page.getByRole("link", { name: "수정하기" }).click();
+    await expect(page.getByLabel("질문 빼기")).toHaveCount(0);
+    await page.getByLabel("추가할 질문").fill("생년월일");
+    await page.getByLabel("날짜", { exact: true }).check();
+    await page.getByRole("button", { name: "요청문 복사" }).click();
+    const prompt = () => page.evaluate(() => navigator.clipboard.readText());
+    await expect.poll(prompt).toContain('<input type="date" name="question_1" required>');
+    expect(await prompt()).toContain('휴대폰 번호: name="tel"');
+    expect(await prompt()).toContain("<title>4주 다이어트 식단표 무료 배포</title>");
+
+    const file = page.locator('input[type="file"]');
+    const save = page.getByRole("button", { name: "저장하기" });
+    await file.setInputFiles(edited((html) => html.replace("운동 경험", "나이대")));
+    await expect(
+      page.getByText("'생년월일' 질문이 추가되지 않았어요", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("'운동 경험' 질문이 '나이대' 질문으로 바뀌었어요", { exact: true }),
+    ).toBeVisible();
+    await expect(save).toBeDisabled();
+
+    const added = '<label>생년월일 <input type="date" name="question_1" required></label>';
+    await file.setInputFiles(edited((html) => html.replace("<button", `${added}<button`)));
+    await expect(page.getByText("'생년월일' 질문이 추가됐어요")).toBeVisible();
+    await expect(page.getByText("원래 있던 질문 4개가 그대로예요")).toBeVisible();
+    await save.click();
+    await expect(page.getByText(/에 페이지를 고쳤어요/)).toBeVisible();
+
+    const late = await (await browser.newContext()).newPage();
+    await openForm(late, urls.X);
+    await formOf(late).getByLabel("생년월일").fill("1998-03-02");
+    await apply(late, "나중신청", "01098765432");
+    await expect(late.getByRole("heading", { name: "신청이 완료되었어요" })).toBeVisible();
+    await page.getByRole("link", { name: "신청자", exact: true }).click();
+    await expect(page.getByText("먼저신청")).toBeVisible();
+    await expect(page.getByText("1998-03-02")).toBeVisible();
   });
 
   test("링크를 복사하고, 복사하지 못하면 알려준다", async ({ page, context }) => {

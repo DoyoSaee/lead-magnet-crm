@@ -19,6 +19,9 @@ const SINGLE_TEXT_TYPES = [
   'textarea',
 ];
 
+const canBeContact = (field: HtmlField) =>
+  !field.options && SINGLE_TEXT_TYPES.includes(field.type);
+
 /** 미리 고른 항목으로 처음 연결을 만든다. 나머지 질문은 추가 항목으로 저장한다. */
 export function defaultMapping(fields: HtmlField[]): {
   mapping: FieldMapping[];
@@ -35,6 +38,49 @@ export function defaultMapping(fields: HtmlField[]): {
     mapping,
     dedupField: has('PHONE') ? 'PHONE' : has('EMAIL') ? 'EMAIL' : null,
   };
+}
+
+/** 공개한 뒤 바꾼 페이지에 이미 받는 질문이 그대로 있는지 확인한다. 바뀐 질문마다 이유를 돌려준다. */
+export function findChangedQuestions(
+  before: HtmlField[],
+  after: HtmlField[],
+  mapping: FieldMapping[],
+): string[] {
+  return mapping.flatMap(({ key, target }) => {
+    const old = before.find((field) => field.key === key)!;
+    const now = after.find((field) => field.key === key);
+    if (!now) return [`'${old.label}' 질문이 없어졌어요.`];
+    if (target !== 'EXTRA') {
+      return canBeContact(now)
+        ? []
+        : [`'${old.label}' 칸의 답하는 방법이 바뀌었어요.`];
+    }
+    // 추가 질문은 이름으로 답의 뜻을 알아보므로 글자까지 같아야 한다.
+    if (now.label !== old.label) {
+      return [`'${old.label}' 질문이 '${now.label}' 질문으로 바뀌었어요.`];
+    }
+    return now.type === old.type
+      ? []
+      : [`'${old.label}' 질문의 답하는 방법이 바뀌었어요.`];
+  });
+}
+
+/** 새로 생긴 질문을 연결에 더한다. 이미 받는 질문의 연결은 바꾸지 않는다. */
+export function addNewQuestions(
+  before: HtmlField[],
+  after: HtmlField[],
+  mapping: FieldMapping[],
+): FieldMapping[] {
+  const known = new Set(before.map(({ key }) => key));
+  const used = new Set(mapping.map(({ target }) => target));
+  const added = defaultMapping(after.filter(({ key }) => !known.has(key)));
+  return [
+    ...mapping,
+    ...added.mapping.map((m): FieldMapping => ({
+      ...m,
+      target: used.has(m.target) ? 'EXTRA' : m.target,
+    })),
+  ];
 }
 
 /** 연결이 잘못되었으면 이유를, 올바르면 null을 돌려준다. */
@@ -55,10 +101,7 @@ export function findMappingProblem(
   for (const { key, target } of mapping) {
     const field = byKey.get(key);
     if (!field) return '신청 페이지에 없는 칸이에요.';
-    if (
-      target !== 'EXTRA' &&
-      (field.options || !SINGLE_TEXT_TYPES.includes(field.type))
-    ) {
+    if (target !== 'EXTRA' && !canBeContact(field)) {
       return `'${field.label}'은(는) 직접 입력하는 칸이 아니라서 이름, 연락처, 이메일로 쓸 수 없어요.`;
     }
   }

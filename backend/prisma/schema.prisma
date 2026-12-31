@@ -45,7 +45,7 @@ model Session {
 
 /// 운영자가 등록한 HTML
 model HtmlFile {
-  id        String   @id @default(uuid()) @db.Uuid
+  id        String    @id @default(uuid()) @db.Uuid
   name      String
   content   String
   /// 추출한 입력 필드
@@ -54,8 +54,9 @@ model HtmlFile {
   warnings  Json
   /// 페이지에 적힌 모집 마감일
   deadline  DateTime? @db.Date
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   forms     Form[]
+  visits    Visit[]
 
   @@map("html_files")
 }
@@ -71,22 +72,24 @@ model Campaign {
   @@map("campaigns")
 }
 
-/// 캠페인의 신청 폼. publishedAt이 있으면 바꿀 수 없다.
+/// 캠페인의 신청 폼. 공개한 뒤에는 이미 받는 질문을 빼거나 바꿀 수 없다.
 model Form {
-  id           String      @id @default(uuid()) @db.Uuid
-  campaignId   String      @unique @map("campaign_id") @db.Uuid
-  htmlFileId   String      @map("html_file_id") @db.Uuid
+  id            String      @id @default(uuid()) @db.Uuid
+  campaignId    String      @unique @map("campaign_id") @db.Uuid
+  htmlFileId    String      @map("html_file_id") @db.Uuid
   /// 입력 필드와 CRM 항목의 연결
-  fieldMapping Json        @default("[]") @map("field_mapping")
-  dedupField   DedupField? @map("dedup_field")
+  fieldMapping  Json        @default("[]") @map("field_mapping")
+  dedupField    DedupField? @map("dedup_field")
   /// 테스트 신청에 성공한 시각. HTML이나 필드 연결을 바꾸면 비운다.
-  testedAt     DateTime?   @map("tested_at") @db.Timestamptz(3)
-  publishedAt  DateTime?   @map("published_at") @db.Timestamptz(3)
+  testedAt      DateTime?   @map("tested_at") @db.Timestamptz(3)
+  publishedAt   DateTime?   @map("published_at") @db.Timestamptz(3)
   /// 모집이 끝나는 시각. 지나면 명단과 성과는 남기고 새 신청만 막는다.
-  closedAt     DateTime?   @map("closed_at") @db.Timestamptz(3)
-  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
-  campaign     Campaign    @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  htmlFile     HtmlFile    @relation(fields: [htmlFileId], references: [id])
+  closedAt      DateTime?   @map("closed_at") @db.Timestamptz(3)
+  /// 공개한 뒤 페이지를 마지막으로 바꾼 시각
+  pageChangedAt DateTime?   @map("page_changed_at") @db.Timestamptz(3)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  campaign      Campaign    @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  htmlFile      HtmlFile    @relation(fields: [htmlFileId], references: [id])
 
   @@map("forms")
 }
@@ -110,8 +113,11 @@ model Visit {
   id            String       @id @db.Uuid
   channelLinkId String       @map("channel_link_id") @db.Uuid
   visitorId     String       @map("visitor_id") @db.Uuid
+  /// 방문자가 본 페이지. 신청한 뒤에는 바뀌지 않는다.
+  htmlFileId    String       @map("html_file_id") @db.Uuid
   createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   channelLink   ChannelLink  @relation(fields: [channelLinkId], references: [id], onDelete: Cascade)
+  htmlFile      HtmlFile     @relation(fields: [htmlFileId], references: [id])
   submissions   Submission[]
 
   @@index([channelLinkId, visitorId])

@@ -130,14 +130,23 @@ describe('캠페인', () => {
     await publish(id).expect(200);
   });
 
-  it('배포한 뒤에는 바꾸거나 다시 배포할 수 없다', async () => {
+  it('배포한 뒤에는 이름과 마감일만 바꾸고, 폼은 바로 바꾸거나 다시 배포할 수 없다', async () => {
     const { id, mapping } = await create();
     await test(id).expect(200);
     await publish(id).expect(200);
+    const other = await upload('../samples/diet-plan.html');
     await agent
       .put(`/api/campaigns/${id}`)
-      .send({ name: '변경', htmlFileId })
+      .send({ name: '변경', htmlFileId: other })
       .expect(409);
+    await agent
+      .put(`/api/campaigns/${id}`)
+      .send({ name: '새 이름', htmlFileId, deadline: '2099-01-10' })
+      .expect(200);
+    await agent
+      .put(`/api/campaigns/${id}`)
+      .send({ name: '새 이름', htmlFileId })
+      .expect(200);
     await agent
       .put(`/api/campaigns/${id}/mapping`)
       .send({ mapping, dedupField: 'PHONE' })
@@ -145,7 +154,10 @@ describe('캠페인', () => {
     await test(id).expect(409);
     await publish(id).expect(409);
     const { body } = await agent.get(`/api/campaigns/${id}`).expect(200);
-    expect(body.name).toBe('1월 식단표');
+    expect(body).toMatchObject({
+      name: '새 이름',
+      closedAt: '2099-01-10T15:00:00.000Z',
+    });
     expect(body.links).toHaveLength(4);
   });
 

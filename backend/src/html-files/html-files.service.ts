@@ -81,15 +81,15 @@ export class HtmlFilesService {
     return file.content;
   }
 
-  /** 캠페인에서 쓰지 않는 HTML만 지운다. */
+  /** 캠페인에서 쓰지 않고 방문자가 본 적도 없는 HTML만 지운다. */
   async remove(id: string): Promise<void> {
     const { count } = await this.prisma.htmlFile.deleteMany({
-      where: { id, forms: { none: {} } },
+      where: { id, forms: { none: {} }, visits: { none: {} } },
     });
     if (count) return;
     await this.findOne(id);
     throw new ConflictException(
-      '캠페인에서 쓰고 있는 신청 페이지는 지울 수 없어요.',
+      '캠페인에서 쓰고 있거나 신청자가 본 페이지는 지울 수 없어요.',
     );
   }
 }

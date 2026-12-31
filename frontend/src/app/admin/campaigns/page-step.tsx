@@ -3,9 +3,8 @@
 import { Archive, ChevronDown, Sparkles, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ChangeEvent, type FormEvent, useState } from "react";
-import { CopyPrompt } from "@/components/copy-prompt";
-import { IssueList } from "@/components/issue-list";
 import { PageThumbnail } from "@/components/page-thumbnail";
+import { UploadError } from "@/components/upload-error";
 import { WarningBox } from "@/components/warning-box";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,8 +12,8 @@ import { Label } from "@/components/ui/label";
 import { callApi, messageOf } from "@/lib/api-client";
 import type { Campaign } from "@/lib/campaign";
 import { formatDate, formatDay, lastDayOf } from "@/lib/format";
-import type { HtmlFile, HtmlFileListItem, HtmlIssue } from "@/lib/html-file";
-import { buildFixPrompt } from "@/lib/prompt";
+import type { HtmlFile, HtmlFileListItem } from "@/lib/html-file";
+import { type UploadProblem, uploadHtml } from "@/lib/upload-html";
 import { cn } from "@/lib/utils";
 import { PromptBuilder } from "./prompt-builder";
 
@@ -40,7 +39,7 @@ export function PageStep({
   const deadline = typedDeadline ?? selected?.deadline ?? "";
   const [showArchive, setShowArchive] = useState(false);
   const [error, setError] = useState("");
-  const [issues, setIssues] = useState<HtmlIssue[]>([]);
+  const [problem, setProblem] = useState<UploadProblem | null>(null);
   const [pending, setPending] = useState<"file" | "save" | null>(null);
 
   function choose(file: Selected) {
@@ -51,34 +50,19 @@ export function PageStep({
   function start(kind: "file" | "save") {
     setPending(kind);
     setError("");
-    setIssues([]);
+    setProblem(null);
   }
 
   async function handleUpload(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
     const file = input.files?.[0];
     if (!file) return;
-    const body = new FormData();
-    body.append("file", file);
     start("file");
-    try {
-      const response = await fetch("/api/html-files", { method: "POST", body });
-      const result = await response.json().catch(() => ({}));
-      if (response.ok) {
-        choose(result);
-      } else if (response.status === 401) {
-        window.location.reload();
-      } else {
-        setSelected(null);
-        setError(
-          response.status === 413
-            ? "2MB보다 작은 파일만 올릴 수 있어요."
-            : (result.message ?? "올리지 못했어요. 다시 시도해 주세요."),
-        );
-        setIssues(result.errors ?? []);
-      }
-    } catch {
-      setError("서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+    const result = await uploadHtml(file);
+    if ("id" in result) choose(result);
+    else {
+      setSelected(null);
+      setProblem(result);
     }
     // 고친 파일의 이름이 같아도 다시 고를 수 있게 비운다.
     input.value = "";
@@ -99,7 +83,11 @@ export function PageStep({
     event.preventDefault();
     if (!selected) return;
     start("save");
-    const body = { name: name.trim(), htmlFileId: selected.id, deadline: deadline || null };
+    const body = {
+      name: name.trim(),
+      htmlFileId: selected.id,
+      ...(deadline !== savedDeadline && { deadline: deadline || null }),
+    };
     try {
       const unchanged =
         campaign?.name === body.name &&
@@ -225,19 +213,11 @@ export function PageStep({
           </div>
         )}
 
+        {problem && <UploadError problem={problem} />}
         {error && (
-          <div role="alert" className="grid gap-3 rounded-xl border border-destructive/40 p-4">
-            <p className="font-bold text-destructive">{error}</p>
-            {issues.length > 0 && (
-              <>
-                <IssueList issues={issues} />
-                <p className="text-sm text-muted-foreground">
-                  페이지를 만든 AI에 수정 요청문을 붙여 넣고, 새로 받은 파일을 올려 주세요.
-                </p>
-                <CopyPrompt text={buildFixPrompt(issues)} />
-              </>
-            )}
-          </div>
+          <p role="alert" className="font-bold text-destructive">
+            {error}
+          </p>
         )}
         {selected && selected.warnings.length > 0 && <WarningBox issues={selected.warnings} />}
       </div>

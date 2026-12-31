@@ -3,15 +3,17 @@ import Link from "next/link";
 import { ChannelLogo } from "@/components/channel-logo";
 import { buttonVariants } from "@/components/ui/button";
 import { type CampaignStats, CHANNELS, type Metrics } from "@/lib/campaign";
-import { formatCount, formatRate } from "@/lib/format";
+import { formatCount, formatDay, formatRate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function StatsView({
   campaignId,
   stats: { total, channels },
+  pageChangedAt,
 }: {
   campaignId: string;
   stats: CampaignStats;
+  pageChangedAt: string | null;
 }) {
   const most = Math.max(...channels.map((row) => row.submissions));
 
@@ -41,6 +43,11 @@ export function StatsView({
           highlighted
         />
       </dl>
+      {pageChangedAt && total.visits > 0 && (
+        <p className="mt-3">
+          {formatDay(pageChangedAt)}에 페이지를 고쳤어요. 성과는 고치기 전과 후를 합친 숫자예요.
+        </p>
+      )}
 
       {total.visits === 0 && (
         <div className="mt-6 grid justify-items-start gap-3">

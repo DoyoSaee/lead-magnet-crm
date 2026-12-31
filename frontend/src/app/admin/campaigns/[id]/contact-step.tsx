@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
+import { Choice } from "@/components/choice";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { callApi, messageOf } from "@/lib/api-client";
 import type { Campaign, DedupField, FieldMapping } from "@/lib/campaign";
@@ -98,30 +99,5 @@ export function ContactStep({ campaign }: { campaign: Campaign }) {
         {pending ? "저장하는 중…" : "다음"}
       </Button>
     </form>
-  );
-}
-
-function Choice({
-  name,
-  label,
-  checked,
-  onChange,
-}: {
-  name: string;
-  label: string;
-  checked: boolean;
-  onChange: () => void;
-}) {
-  return (
-    <label className="flex min-h-13 cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 font-bold [overflow-wrap:anywhere] has-checked:border-primary has-checked:bg-secondary">
-      <input
-        type="radio"
-        name={name}
-        checked={checked}
-        onChange={onChange}
-        className="size-5 shrink-0 accent-primary"
-      />
-      {label}
-    </label>
   );
 }

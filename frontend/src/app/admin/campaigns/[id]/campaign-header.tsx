@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BackLink } from "@/components/back-link";
 import { StatusBadge } from "@/components/status-badge";
+import { buttonVariants } from "@/components/ui/button";
 import { type Campaign, statusOf } from "@/lib/campaign";
 import { formatDay, lastDayOf } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -27,14 +28,22 @@ export function CampaignHeader({
         <h1 className="min-w-0 text-[1.375rem] leading-tight font-extrabold tracking-tight break-words md:text-[1.75rem]">
           {campaign.name}
         </h1>
-        <div className="mt-2 flex flex-1 items-center gap-3 md:mt-0">
+        <div className="mt-2 flex flex-1 flex-wrap items-center gap-3 md:mt-0">
           <StatusBadge status={statusOf(campaign)} />
           <span className="flex-1 text-sm text-muted-foreground tabular-nums">
             {campaign.closedAt
               ? `${formatDay(lastDayOf(campaign.closedAt))}${campaign.closed ? " 끝남" : "까지"}`
               : campaign.publishedAt && `${formatDay(campaign.publishedAt)} 공개`}
           </span>
-          <ClosedButton id={campaign.id} closed={campaign.closed} />
+          <div className="flex flex-wrap gap-2 max-md:w-full max-md:*:flex-1">
+            <Link
+              href={`/admin/campaigns/${campaign.id}/edit`}
+              className={cn(buttonVariants({ variant: "outline" }), "h-11 px-4")}
+            >
+              수정하기
+            </Link>
+            <ClosedButton id={campaign.id} closed={campaign.closed} />
+          </div>
         </div>
       </div>
       {campaign.closed && (

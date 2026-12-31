@@ -1,5 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service';
 import {
@@ -122,6 +123,100 @@ describe('공개 신청', () => {
       410,
     );
     await post(`${slugs.X}/visits`, { visitId: randomUUID() }).expect(410);
+  });
+
+  describe('공개한 페이지 수정', () => {
+    const original = readFileSync('../samples/diet-plan.html', 'utf8');
+    const BIRTH =
+      '<label>생년월일 <input type="date" name="birth" required></label>';
+    const withBirth = original.replace('<button', `${BIRTH}<button`);
+    const upload = async (html: string) =>
+      (
+        await agent
+          .post('/api/html-files')
+          .attach('file', Buffer.from(html), 'form.html')
+          .expect(201)
+      ).body.id as string;
+    const change = (htmlFileId: string, values: object) =>
+      agent.put(`/api/campaigns/${id}/page`).send({ htmlFileId, values });
+    const tested = { ...VALUES, birth: ['1998-03-02'] };
+
+    it('질문을 추가해도 링크와 명단은 그대로고, 새 답은 명단에 나온다', async () => {
+      await submit(slugs.X, await visit(slugs.X)).expect(204);
+      const { body } = await change(await upload(withBirth), tested).expect(
+        200,
+      );
+      expect(body.pageChangedAt).toEqual(expect.any(String));
+      expect(body.mapping).toContainEqual({ key: 'birth', target: 'EXTRA' });
+
+      const later = { ...tested, tel: ['01099998888'] };
+      await submit(slugs.X, await visit(slugs.X), later).expect(204);
+      const list = await agent
+        .get(`/api/campaigns/${id}/submissions`)
+        .expect(200);
+      expect(list.body.items.map((item: any) => item.extra)).toEqual([
+        [{ label: '생년월일', values: ['1998-03-02'] }],
+        [],
+      ]);
+    });
+
+    it('수정하기 전에 연 사람은 그때 본 질문으로 신청하고, 본 페이지를 기록한다', async () => {
+      const early = await visit(slugs.X);
+      const before = (await prisma.form.findFirstOrThrow()).htmlFileId;
+      const after = await upload(withBirth);
+      await change(after, tested).expect(200);
+
+      await submit(slugs.X, early).expect(204);
+      // 신청한 뒤에 다시 열어도 그때 본 페이지를 남긴다.
+      await post(
+        `${slugs.X}/visits`,
+        { visitId: early.visitId },
+        early.cookie,
+      ).expect(204);
+      const saw = async (visitId: string) =>
+        (await prisma.visit.findUniqueOrThrow({ where: { id: visitId } }))
+          .htmlFileId;
+      expect(await saw(early.visitId)).toBe(before);
+
+      const late = await visit(slugs.X);
+      expect(await saw(late.visitId)).toBe(after);
+      const { body } = await submit(slugs.X, late, {
+        ...VALUES,
+        tel: ['01099998888'],
+      }).expect(422);
+      expect(body.message).toContain('생년월일');
+      await agent.delete(`/api/html-files/${before}`).expect(409);
+    });
+
+    it.each([
+      [
+        '뺀',
+        original.replace(/<fieldset>[^]*<\/fieldset>/, ''),
+        "'운동 경험' 질문이 없어졌어요.",
+      ],
+      [
+        '이름을 바꾼',
+        original.replace('운동 경험', '나이대'),
+        "'운동 경험' 질문이 '나이대' 질문으로 바뀌었어요.",
+      ],
+      [
+        '답하는 방법을 바꾼',
+        original.replaceAll('type="radio"', 'type="checkbox"'),
+        "'운동 경험' 질문의 답하는 방법이 바뀌었어요.",
+      ],
+    ])(
+      '이미 받는 질문을 %s 페이지로는 바꾸지 않는다',
+      async (_, html, message) => {
+        const { body } = await change(await upload(html), VALUES).expect(422);
+        expect(body.message).toBe(message);
+        expect((await prisma.form.findFirstOrThrow()).pageChangedAt).toBeNull();
+      },
+    );
+
+    it('새 페이지로 신청이 되는지 확인하지 않았으면 바꾸지 않는다', async () => {
+      await change(await upload(withBirth), VALUES).expect(422);
+      await change(randomUUID(), tested).expect(404);
+    });
   });
 
   it('다시 방문하면 방문은 늘고 방문자는 그대로다', async () => {

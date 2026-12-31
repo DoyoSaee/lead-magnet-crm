@@ -16,6 +16,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { MAPPING_TARGETS, type MappingTarget } from '../forms/field-mapping';
+import { SubmittedValuesDto } from '../forms/submitted-values.dto';
 import { Channel, DedupField } from '../generated/prisma/enums';
 import { HtmlFileDto } from '../html-files/html-files.dto';
 
@@ -38,12 +39,19 @@ export class CampaignBasicsDto {
     format: 'date',
     nullable: true,
     example: '2027-01-10',
-    description: '모집 마감일. 한국 시간으로 그날 밤 12시까지 신청을 받는다.',
+    description:
+      '모집 마감일. 한국 시간으로 그날 밤 12시까지 신청을 받는다. 수정할 때 빼면 그대로 두고, null이면 없앤다.',
   })
   @IsOptional()
   @IsISO8601({ strict: true }, { message: '마감일을 확인해 주세요.' })
   @Length(10, 10, { message: '마감일을 확인해 주세요.' })
   deadline?: string | null;
+}
+
+export class UpdatePageDto extends SubmittedValuesDto {
+  @ApiProperty({ format: 'uuid', description: '새로 등록한 HTML' })
+  @IsUUID(undefined, { message: '신청 페이지를 골라 주세요.' })
+  htmlFileId: string;
 }
 
 export class FieldMappingDto {
@@ -144,6 +152,13 @@ export class CampaignDto extends CampaignSummaryDto {
     description: '테스트 신청에 성공한 시각',
   })
   testedAt: Date | null;
+
+  @ApiProperty({
+    type: Date,
+    nullable: true,
+    description: '공개한 뒤 페이지를 마지막으로 바꾼 시각',
+  })
+  pageChangedAt: Date | null;
 
   @ApiProperty({
     type: [ChannelLinkDto],

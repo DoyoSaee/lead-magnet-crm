@@ -79,6 +79,11 @@ export class HtmlFileDto extends HtmlFileSummaryDto {
   deadline: string | null;
 }
 
+export class HtmlContentDto {
+  @ApiProperty({ description: '등록한 HTML 원문' })
+  content: string;
+}
+
 export class HtmlRejectedDto {
   @ApiProperty({ description: '상태 코드', example: 422 })
   statusCode: number;

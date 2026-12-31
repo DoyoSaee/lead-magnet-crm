@@ -22,7 +22,7 @@ export default async function CampaignPage({
   return (
     <>
       <CampaignHeader campaign={campaign} tab="stats" />
-      <StatsView campaignId={id} stats={stats} />
+      <StatsView campaignId={id} stats={stats} pageChangedAt={campaign.pageChangedAt} />
     </>
   );
 }
