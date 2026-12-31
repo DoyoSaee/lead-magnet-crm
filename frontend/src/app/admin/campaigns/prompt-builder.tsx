@@ -17,15 +17,15 @@ export function PromptBuilder() {
       </div>
       <div className="mt-2 grid gap-2">
         {BLANKS.map(({ key, label, placeholder }) => (
-          <label key={key} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span>- {label}:</span>
+          <label key={key} className="grid grid-cols-[5.25rem_minmax(0,1fr)] items-center gap-2">
+            <span className="font-bold">{label}</span>
             <textarea
               rows={1}
               value={answers[key]}
               onChange={(event) => setAnswers({ ...answers, [key]: event.target.value })}
               placeholder={placeholder}
               maxLength={500}
-              className="field-sizing-content min-h-11 min-w-48 flex-1 resize-none rounded-lg border border-primary bg-secondary px-3 py-2 text-base font-bold text-secondary-foreground placeholder:font-normal placeholder:text-muted-foreground"
+              className="field-sizing-content min-h-11 w-full resize-none rounded-lg border border-primary bg-secondary px-3 py-2 text-base font-bold text-secondary-foreground placeholder:font-normal placeholder:text-muted-foreground"
             />
           </label>
         ))}

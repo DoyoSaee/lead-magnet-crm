@@ -6,8 +6,6 @@ export const BLANKS = [
   { key: "fields", label: "받을 정보", placeholder: "예: 이름, 휴대폰 번호" },
   { key: "mood", label: "분위기", placeholder: "예: 귀여운 느낌" },
   { key: "art", label: "맨 위 그림", placeholder: "예: 딸기 음료가 담긴 유리컵" },
-  { key: "purpose", label: "받은 정보를 쓰는 곳", placeholder: "예: 레시피북 이메일 발송" },
-  { key: "retention", label: "받은 정보를 보관하는 기간", placeholder: "예: 신청일부터 3개월" },
 ] as const;
 
 export type PromptAnswers = Record<(typeof BLANKS)[number]["key"], string>;
@@ -17,8 +15,6 @@ export const INITIAL_ANSWERS: PromptAnswers = {
   fields: "이름, 휴대폰 번호",
   mood: "깔끔한 느낌",
   art: "주제에 어울리는 그림",
-  purpose: "",
-  retention: "",
 };
 
 export const PROMPT_START = `신청 페이지를 HTML 파일 하나로 만들어줘.
@@ -39,7 +35,7 @@ export const PROMPT_END = `[그림]
 - 입력칸마다 <label>과 name을 붙이기
 - 휴대폰 번호나 이메일 중 하나는 꼭 받기. 받을 정보에 둘 다 없으면 만들기 전에 나에게 물어보기
 - 휴대폰 번호를 받는다면 나누지 말고 한 칸으로 받기
-- 신청 버튼 위에 개인정보 수집·이용 동의 문구와 필수 체크박스 넣기. 문구에는 받는 정보, 쓰는 곳, 보관 기간 적기
+- 신청 버튼 위에 개인정보 수집·이용 동의 문구와 필수 체크박스 넣기. 문구에는 받는 정보, 쓰는 목적(신청 확인과 자료 전달), 보관 기간(목적을 이룰 때까지) 적기
 - CSS와 JavaScript는 모두 HTML 파일 안에 넣기
 - 이미지는 https:// 주소나 HTML 안에 넣은 그림만 쓰기
 - 신청을 저장하거나 보내는 코드, 신청 완료 화면은 만들지 않기. 내가 쓰는 신청 관리 앱이 처리해
