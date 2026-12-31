@@ -12,13 +12,16 @@ import {
   Res,
 } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiConflictResponse,
   ApiCookieAuth,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiParam,
   ApiProduces,
   ApiQuery,
   ApiTags,
@@ -44,44 +47,52 @@ export class CampaignsController {
   constructor(private readonly campaigns: CampaignsService) {}
 
   @Post()
-  @ApiTags('폼 관리 - 캠페인')
+  @ApiTags('폼 관리')
   @ApiOperation({
-    summary: '캠페인 만들기',
+    summary: '캠페인 생성',
     description: '등록한 HTML로 신청 폼을 만들고 입력칸을 미리 연결한다.',
   })
-  @ApiCreatedResponse({ type: CampaignDto })
+  @ApiBadRequestResponse({ description: '요청 형식이 틀림' })
+  @ApiForbiddenResponse({ description: '허용되지 않은 출처' })
+  @ApiCreatedResponse({ description: '성공', type: CampaignDto })
   @ApiNotFoundResponse({ description: 'HTML이 없음' })
   create(@Body() dto: CampaignBasicsDto): Promise<CampaignDto> {
     return this.campaigns.create(dto);
   }
 
   @Get()
-  @ApiTags('폼 관리 - 캠페인')
-  @ApiOperation({ summary: '캠페인 목록' })
-  @ApiOkResponse({ type: [CampaignSummaryDto] })
+  @ApiTags('폼 관리')
+  @ApiOperation({ summary: '캠페인 목록 조회' })
+  @ApiOkResponse({ description: '성공', type: [CampaignSummaryDto] })
   findAll(): Promise<CampaignSummaryDto[]> {
     return this.campaigns.findAll();
   }
 
   @Get(':id')
-  @ApiTags('폼 관리 - 캠페인')
+  @ApiTags('폼 관리')
   @ApiOperation({
     summary: '캠페인 조회',
     description: '배포 링크를 포함한다.',
   })
-  @ApiOkResponse({ type: CampaignDto })
+  @ApiParam({ name: 'id', description: '캠페인 ID' })
+  @ApiBadRequestResponse({ description: '요청 형식이 틀림' })
+  @ApiOkResponse({ description: '성공', type: CampaignDto })
   @ApiNotFoundResponse({ description: '캠페인이 없음' })
   findOne(@Param('id', ParseUUIDPipe) id: string): Promise<CampaignDto> {
     return this.campaigns.findOne(id);
   }
 
   @Put(':id')
-  @ApiTags('폼 관리 - 캠페인')
+  @ApiTags('폼 관리')
   @ApiOperation({
-    summary: '캠페인 이름과 HTML 바꾸기',
-    description: 'HTML을 바꾸면 입력칸 연결과 테스트 결과를 초기화한다.',
+    summary: '캠페인 수정',
+    description:
+      '이름과 HTML을 바꾼다. HTML을 바꾸면 입력칸 연결과 테스트 결과를 초기화한다.',
   })
-  @ApiOkResponse({ type: CampaignDto })
+  @ApiParam({ name: 'id', description: '캠페인 ID' })
+  @ApiBadRequestResponse({ description: '요청 형식이 틀림' })
+  @ApiForbiddenResponse({ description: '허용되지 않은 출처' })
+  @ApiOkResponse({ description: '성공', type: CampaignDto })
   @ApiNotFoundResponse({ description: '캠페인이나 HTML이 없음' })
   @ApiConflictResponse({ description: '이미 배포함' })
   updateBasics(
@@ -92,12 +103,17 @@ export class CampaignsController {
   }
 
   @Put(':id/mapping')
-  @ApiTags('폼 관리 - 캠페인')
+  @ApiTags('폼 관리')
   @ApiOperation({
-    summary: '입력칸 연결하기',
-    description: '바꾸면 테스트 신청을 다시 해야 한다.',
+    summary: '입력칸 연결 수정',
+    description:
+      '입력칸을 이름, 연락처, 이메일, 추가 항목에 연결한다. 바꾸면 테스트 신청을 다시 해야 한다.',
   })
-  @ApiOkResponse({ type: CampaignDto })
+  @ApiParam({ name: 'id', description: '캠페인 ID' })
+  @ApiBadRequestResponse({ description: '요청 형식이 틀림' })
+  @ApiForbiddenResponse({ description: '허용되지 않은 출처' })
+  @ApiNotFoundResponse({ description: '캠페인이 없음' })
+  @ApiOkResponse({ description: '성공', type: CampaignDto })
   @ApiConflictResponse({ description: '이미 배포함' })
   @ApiUnprocessableEntityResponse({ description: '연결이 올바르지 않음' })
   updateMapping(
@@ -108,15 +124,23 @@ export class CampaignsController {
   }
 
   @Get(':id/preview')
-  @ApiTags('폼 관리 - 캠페인')
+  @ApiTags('폼 관리')
   @ApiOperation({
-    summary: '신청 폼 미리보기',
+    summary: '캠페인 신청 폼 미리보기',
     description:
-      '공개 페이지와 같은 격리 설정으로 HTML을 보낸다. autofill이 true면 예시 값을 채워 스스로 신청하는 코드를 넣는다.',
+      '공개 페이지와 같은 격리 설정으로 HTML을 보낸다. `autofill`이 true면 예시 값을 채워 스스로 신청하는 코드를 넣는다.',
   })
-  @ApiQuery({ name: 'autofill', required: false, type: Boolean })
+  @ApiParam({ name: 'id', description: '캠페인 ID' })
+  @ApiBadRequestResponse({ description: '요청 형식이 틀림' })
+  @ApiNotFoundResponse({ description: '캠페인이 없음' })
+  @ApiQuery({
+    name: 'autofill',
+    description: '예시 값으로 자동 신청',
+    required: false,
+    type: Boolean,
+  })
   @ApiProduces('text/html')
-  @ApiOkResponse({ schema: { type: 'string' } })
+  @ApiOkResponse({ description: '성공', schema: { type: 'string' } })
   async preview(
     @Param('id', ParseUUIDPipe) id: string,
     @Query('autofill') autofill: string | undefined,
@@ -131,13 +155,17 @@ export class CampaignsController {
 
   @Post(':id/test-submission')
   @HttpCode(200)
-  @ApiTags('폼 관리 - 캠페인')
+  @ApiTags('폼 관리')
   @ApiOperation({
     summary: '테스트 신청',
     description:
       '실제 신청과 같은 검증을 하고 저장될 값을 돌려준다. 명단과 집계에는 넣지 않는다.',
   })
-  @ApiOkResponse({ type: TestSubmissionResultDto })
+  @ApiParam({ name: 'id', description: '캠페인 ID' })
+  @ApiBadRequestResponse({ description: '요청 형식이 틀림' })
+  @ApiForbiddenResponse({ description: '허용되지 않은 출처' })
+  @ApiNotFoundResponse({ description: '캠페인이 없음' })
+  @ApiOkResponse({ description: '성공', type: TestSubmissionResultDto })
   @ApiConflictResponse({ description: '이미 배포했거나 그사이 바뀜' })
   @ApiUnprocessableEntityResponse({ description: '입력값이 올바르지 않음' })
   testSubmission(
@@ -151,11 +179,15 @@ export class CampaignsController {
   @HttpCode(200)
   @ApiTags('배포 링크')
   @ApiOperation({
-    summary: '배포하고 채널별 링크 만들기',
+    summary: '채널별 배포 링크 생성',
     description:
       '인스타그램, X, 유튜브, 스레드 링크를 하나씩 만들고 폼을 잠근다.',
   })
-  @ApiOkResponse({ type: CampaignDto })
+  @ApiParam({ name: 'id', description: '캠페인 ID' })
+  @ApiBadRequestResponse({ description: '요청 형식이 틀림' })
+  @ApiForbiddenResponse({ description: '허용되지 않은 출처' })
+  @ApiNotFoundResponse({ description: '캠페인이 없음' })
+  @ApiOkResponse({ description: '성공', type: CampaignDto })
   @ApiConflictResponse({ description: '이미 배포했거나 테스트 신청 전' })
   publish(@Param('id', ParseUUIDPipe) id: string): Promise<CampaignDto> {
     return this.campaigns.publish(id);
@@ -163,13 +195,16 @@ export class CampaignsController {
 
   @Delete(':id')
   @HttpCode(204)
-  @ApiTags('폼 관리 - 캠페인')
+  @ApiTags('폼 관리')
   @ApiOperation({
     summary: '캠페인 삭제',
     description:
       '배포 링크, 방문 기록, 신청자 명단도 함께 지운다. 등록한 HTML은 남는다.',
   })
-  @ApiNoContentResponse({ description: '삭제함' })
+  @ApiParam({ name: 'id', description: '캠페인 ID' })
+  @ApiBadRequestResponse({ description: '요청 형식이 틀림' })
+  @ApiForbiddenResponse({ description: '허용되지 않은 출처' })
+  @ApiNoContentResponse({ description: '성공' })
   @ApiNotFoundResponse({ description: '캠페인이 없음' })
   remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     return this.campaigns.remove(id);

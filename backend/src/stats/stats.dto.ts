@@ -24,19 +24,19 @@ export class MetricsDto {
 }
 
 export class ChannelMetricsDto extends MetricsDto {
-  @ApiProperty({ enum: Channel, enumName: 'Channel' })
+  @ApiProperty({ description: '채널', enum: Channel, enumName: 'Channel' })
   channel: Channel;
 }
 
 export class CampaignMetricsDto extends MetricsDto {
-  @ApiProperty({ format: 'uuid' })
+  @ApiProperty({ description: '캠페인 ID', format: 'uuid' })
   campaignId: string;
 }
 
 export class CampaignStatsDto {
-  @ApiProperty({ type: MetricsDto })
+  @ApiProperty({ description: '캠페인 전체 성과', type: MetricsDto })
   total: MetricsDto;
 
-  @ApiProperty({ type: [ChannelMetricsDto] })
+  @ApiProperty({ description: '채널별 성과', type: [ChannelMetricsDto] })
   channels: ChannelMetricsDto[];
 }

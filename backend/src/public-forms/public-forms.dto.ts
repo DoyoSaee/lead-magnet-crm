@@ -3,7 +3,10 @@ import { IsUUID } from 'class-validator';
 import { SubmittedValuesDto } from '../forms/submitted-values.dto';
 
 export class PublicFormDto {
-  @ApiProperty({ example: '4주 다이어트 식단표 무료 배포' })
+  @ApiProperty({
+    description: '신청 페이지 제목',
+    example: '4주 다이어트 식단표 무료 배포',
+  })
   title: string;
 }
 

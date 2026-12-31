@@ -4,7 +4,7 @@ import { IsEnum, IsInt, IsOptional, Max, Min } from 'class-validator';
 import { Channel } from '../generated/prisma/enums';
 
 export class SubmissionsQueryDto {
-  @ApiPropertyOptional({ default: 1, minimum: 1 })
+  @ApiPropertyOptional({ description: '쪽 번호', default: 1, minimum: 1 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -23,46 +23,65 @@ export class SubmissionsQueryDto {
 }
 
 export class ExtraAnswerDto {
-  @ApiProperty({ example: '운동 경험' })
+  @ApiProperty({ description: '질문', example: '운동 경험' })
   label: string;
 
-  @ApiProperty({ type: [String], example: ['가끔'] })
+  @ApiProperty({ description: '답', type: [String], example: ['가끔'] })
   values: string[];
 }
 
 export class SubmissionItemDto {
-  @ApiProperty({ format: 'uuid' })
+  @ApiProperty({ description: '신청 ID', format: 'uuid' })
   id: string;
 
-  @ApiProperty({ type: String, nullable: true, example: '김지우' })
+  @ApiProperty({
+    description: '이름',
+    type: String,
+    nullable: true,
+    example: '김지우',
+  })
   name: string | null;
 
-  @ApiProperty({ type: String, nullable: true, example: '01012345678' })
+  @ApiProperty({
+    description: '연락처',
+    type: String,
+    nullable: true,
+    example: '01012345678',
+  })
   phone: string | null;
 
-  @ApiProperty({ type: String, nullable: true, example: 'jiu@example.com' })
+  @ApiProperty({
+    description: '이메일',
+    type: String,
+    nullable: true,
+    example: 'jiu@example.com',
+  })
   email: string | null;
 
   @ApiProperty({ type: [ExtraAnswerDto], description: '추가 항목' })
   extra: ExtraAnswerDto[];
 
-  @ApiProperty({ enum: Channel, enumName: 'Channel' })
+  @ApiProperty({
+    description: '들어온 채널',
+    enum: Channel,
+    enumName: 'Channel',
+  })
   channel: Channel;
 
-  @ApiProperty()
+  @ApiProperty({ description: '신청한 시각' })
   createdAt: Date;
 }
 
 export class SubmissionPageDto {
-  @ApiProperty({ type: [SubmissionItemDto] })
+  @ApiProperty({ description: '신청 목록', type: [SubmissionItemDto] })
   items: SubmissionItemDto[];
 
   @ApiProperty({ example: 21, description: '조건에 맞는 전체 신청 수' })
   total: number;
 
-  @ApiProperty({ example: 1 })
+  @ApiProperty({ description: '쪽 번호', example: 1 })
   page: number;
 
-  @ApiProperty({ example: 50 })
+  @ApiProperty({ description: '한 쪽의 신청 수', example: 50 })
   pageSize: number;
 }

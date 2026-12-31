@@ -13,12 +13,27 @@ export function setupApp(app: NestExpressApplication) {
   const config = new DocumentBuilder()
     .setTitle('리드마그넷 CRM API')
     .setDescription(
-      '데이터를 바꾸는 요청은 Origin 헤더가 앱 주소와 같아야 한다.',
+      [
+        '- 자물쇠가 있는 API는 로그인해야 쓸 수 있다. 이 화면에서 **로그인**을 실행하면 쿠키가 저장된다.',
+        '- 데이터를 바꾸는 요청은 `Origin` 헤더가 앱 주소와 같아야 한다.',
+        '- 오류는 `{ statusCode, message }` 형식으로 보낸다.',
+      ].join('\n'),
     )
     .setVersion('1.0')
     .addCookieAuth(SESSION_COOKIE)
+    .addTag('인증', '운영자 로그인과 로그아웃')
+    .addTag('폼 관리', 'HTML을 등록하고 캠페인과 신청 폼을 만든다')
+    .addTag('배포 링크', '신청 폼을 공개하고 채널별 링크를 만든다')
+    .addTag('공개 폼 제출', '방문자가 로그인 없이 쓴다')
+    .addTag('CRM 명단', '저장된 신청자')
+    .addTag('성과 조회', '방문, 방문자, 신청, 전환율')
     .build();
-  SwaggerModule.setup('api/docs', app, () =>
-    SwaggerModule.createDocument(app, config, { autoTagControllers: false }),
+  SwaggerModule.setup(
+    'api/docs',
+    app,
+    () =>
+      SwaggerModule.createDocument(app, config, { autoTagControllers: false }),
+    // 형식은 API마다 펼쳐 보여주므로 아래 목록은 숨긴다.
+    { swaggerOptions: { defaultModelsExpandDepth: -1 } },
   );
 }

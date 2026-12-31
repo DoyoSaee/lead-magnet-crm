@@ -9,6 +9,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiCookieAuth,
   ApiForbiddenResponse,
   ApiNoContentResponse,
@@ -49,7 +50,8 @@ export class AuthController {
     description:
       '성공하면 session 쿠키를 설정한다. 이메일마다 1분에 10번까지 시도할 수 있다.',
   })
-  @ApiOkResponse({ type: OperatorDto })
+  @ApiBadRequestResponse({ description: '요청 형식이 틀림' })
+  @ApiOkResponse({ description: '성공', type: OperatorDto })
   @ApiUnauthorizedResponse({ description: '이메일 또는 비밀번호가 틀림' })
   @ApiForbiddenResponse({ description: '허용되지 않은 출처' })
   @ApiTooManyRequestsResponse({ description: '시도 횟수 초과' })
@@ -69,7 +71,8 @@ export class AuthController {
   @HttpCode(204)
   @ApiCookieAuth()
   @ApiOperation({ summary: '로그아웃' })
-  @ApiNoContentResponse({ description: '세션을 지움' })
+  @ApiForbiddenResponse({ description: '허용되지 않은 출처' })
+  @ApiNoContentResponse({ description: '성공' })
   @ApiUnauthorizedResponse({ description: '로그인하지 않음' })
   async logout(
     @Req() request: AuthenticatedRequest,
@@ -81,8 +84,8 @@ export class AuthController {
 
   @Get('me')
   @ApiCookieAuth()
-  @ApiOperation({ summary: '로그인한 운영자 조회' })
-  @ApiOkResponse({ type: OperatorDto })
+  @ApiOperation({ summary: '내 정보 조회' })
+  @ApiOkResponse({ description: '성공', type: OperatorDto })
   @ApiUnauthorizedResponse({ description: '로그인하지 않음' })
   me(@Req() request: AuthenticatedRequest): OperatorDto {
     return request.operator;

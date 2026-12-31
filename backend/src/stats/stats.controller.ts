@@ -1,9 +1,11 @@
 import { Controller, Get, Param, ParseUUIDPipe } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiCookieAuth,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiParam,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -19,20 +21,23 @@ export class StatsController {
 
   @Get()
   @ApiOperation({
-    summary: '캠페인별 성과',
+    summary: '캠페인별 성과 조회',
     description: '배포한 캠페인만 포함한다.',
   })
-  @ApiOkResponse({ type: [CampaignMetricsDto] })
+  @ApiOkResponse({ description: '성공', type: [CampaignMetricsDto] })
   getCampaigns(): Promise<CampaignMetricsDto[]> {
     return this.stats.getCampaigns();
   }
 
   @Get(':id')
   @ApiOperation({
-    summary: '한 캠페인의 전체·채널별 성과',
-    description: '방문이 없는 채널도 0으로 포함한다.',
+    summary: '채널별 성과 조회',
+    description:
+      '한 캠페인의 전체 성과와 채널별 성과. 방문이 없는 채널도 0으로 포함한다.',
   })
-  @ApiOkResponse({ type: CampaignStatsDto })
+  @ApiParam({ name: 'id', description: '캠페인 ID' })
+  @ApiBadRequestResponse({ description: '요청 형식이 틀림' })
+  @ApiOkResponse({ description: '성공', type: CampaignStatsDto })
   @ApiNotFoundResponse({ description: '캠페인이 없거나 배포하지 않음' })
   getCampaign(
     @Param('id', ParseUUIDPipe) id: string,

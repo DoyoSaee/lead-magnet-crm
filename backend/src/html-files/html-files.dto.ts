@@ -2,10 +2,10 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type { CrmTarget } from './html-analyzer';
 
 export class FieldOptionDto {
-  @ApiProperty({ example: 'some' })
+  @ApiProperty({ description: 'HTML의 값', example: 'some' })
   value: string;
 
-  @ApiProperty({ example: '가끔' })
+  @ApiProperty({ description: '화면에 보이는 글자', example: '가끔' })
   label: string;
 }
 
@@ -13,13 +13,13 @@ export class HtmlFieldDto {
   @ApiProperty({ example: 'user_nm', description: '신청 데이터의 키' })
   key: string;
 
-  @ApiProperty({ example: '성함' })
+  @ApiProperty({ description: '화면에 보이는 글자', example: '성함' })
   label: string;
 
-  @ApiProperty({ example: 'text' })
+  @ApiProperty({ description: '입력칸 종류', example: 'text' })
   type: string;
 
-  @ApiProperty()
+  @ApiProperty({ description: '필수 여부' })
   required: boolean;
 
   @ApiPropertyOptional({ type: [FieldOptionDto], description: '선택지' })
@@ -34,10 +34,13 @@ export class HtmlFieldDto {
 }
 
 export class HtmlIssueDto {
-  @ApiProperty({ example: 'NO_CONSENT' })
+  @ApiProperty({ description: '문제 종류', example: 'NO_CONSENT' })
   code: string;
 
-  @ApiProperty({ example: '개인정보 수집에 동의하는 칸이 보이지 않아요.' })
+  @ApiProperty({
+    description: '문제 설명',
+    example: '개인정보 수집에 동의하는 칸이 보이지 않아요.',
+  })
   message: string;
 
   @ApiProperty({ description: 'AI에 붙여 넣을 수정 요청' })
@@ -45,13 +48,13 @@ export class HtmlIssueDto {
 }
 
 export class HtmlFileSummaryDto {
-  @ApiProperty({ format: 'uuid' })
+  @ApiProperty({ description: 'HTML ID', format: 'uuid' })
   id: string;
 
-  @ApiProperty({ example: '식단표 신청' })
+  @ApiProperty({ description: '페이지 제목', example: '식단표 신청' })
   name: string;
 
-  @ApiProperty()
+  @ApiProperty({ description: '등록한 시각' })
   createdAt: Date;
 }
 
@@ -61,20 +64,23 @@ export class HtmlFileListItemDto extends HtmlFileSummaryDto {
 }
 
 export class HtmlFileDto extends HtmlFileSummaryDto {
-  @ApiProperty({ type: [HtmlFieldDto] })
+  @ApiProperty({ description: '찾은 입력칸', type: [HtmlFieldDto] })
   fields: HtmlFieldDto[];
 
-  @ApiProperty({ type: [HtmlIssueDto] })
+  @ApiProperty({ description: '주의할 점', type: [HtmlIssueDto] })
   warnings: HtmlIssueDto[];
 }
 
 export class HtmlRejectedDto {
-  @ApiProperty({ example: 422 })
+  @ApiProperty({ description: '상태 코드', example: 422 })
   statusCode: number;
 
-  @ApiProperty({ example: '이 파일로는 신청을 받을 수 없어요.' })
+  @ApiProperty({
+    description: '문제 설명',
+    example: '이 파일로는 신청을 받을 수 없어요.',
+  })
   message: string;
 
-  @ApiProperty({ type: [HtmlIssueDto] })
+  @ApiProperty({ description: '거부한 이유', type: [HtmlIssueDto] })
   errors: HtmlIssueDto[];
 }

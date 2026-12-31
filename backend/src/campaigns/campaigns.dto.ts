@@ -16,7 +16,7 @@ import { Channel, DedupField } from '../generated/prisma/enums';
 import { HtmlFileDto } from '../html-files/html-files.dto';
 
 export class CampaignBasicsDto {
-  @ApiProperty({ example: '1월 식단표 이벤트' })
+  @ApiProperty({ description: '캠페인 이름', example: '1월 식단표 이벤트' })
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
   )
@@ -31,11 +31,11 @@ export class CampaignBasicsDto {
 }
 
 export class FieldMappingDto {
-  @ApiProperty({ example: 'user_nm' })
+  @ApiProperty({ description: '입력칸의 키', example: 'user_nm' })
   @IsString()
   key: string;
 
-  @ApiProperty({ enum: MAPPING_TARGETS })
+  @ApiProperty({ description: '저장할 CRM 항목', enum: MAPPING_TARGETS })
   @IsIn(MAPPING_TARGETS)
   target: MappingTarget;
 }
@@ -63,18 +63,21 @@ export class UpdateMappingDto {
 }
 
 export class ChannelLinkDto {
-  @ApiProperty({ enum: Channel, enumName: 'Channel' })
+  @ApiProperty({ description: '채널', enum: Channel, enumName: 'Channel' })
   channel: Channel;
 
-  @ApiProperty({ example: 'http://localhost:3000/f/3f9a1c07be' })
+  @ApiProperty({
+    description: '배포 링크 주소',
+    example: 'http://localhost:3000/f/3f9a1c07be',
+  })
   url: string;
 }
 
 export class CampaignSummaryDto {
-  @ApiProperty({ format: 'uuid' })
+  @ApiProperty({ description: '캠페인 ID', format: 'uuid' })
   id: string;
 
-  @ApiProperty({ example: '1월 식단표 이벤트' })
+  @ApiProperty({ description: '캠페인 이름', example: '1월 식단표 이벤트' })
   name: string;
 
   @ApiProperty({
@@ -84,18 +87,23 @@ export class CampaignSummaryDto {
   })
   publishedAt: Date | null;
 
-  @ApiProperty()
+  @ApiProperty({ description: '만든 시각' })
   createdAt: Date;
 }
 
 export class CampaignDto extends CampaignSummaryDto {
-  @ApiProperty({ type: HtmlFileDto })
+  @ApiProperty({ description: '등록한 HTML', type: HtmlFileDto })
   htmlFile: HtmlFileDto;
 
-  @ApiProperty({ type: [FieldMappingDto] })
+  @ApiProperty({ description: '입력칸 연결', type: [FieldMappingDto] })
   mapping: FieldMappingDto[];
 
-  @ApiProperty({ enum: DedupField, enumName: 'DedupField', nullable: true })
+  @ApiProperty({
+    description: '중복 신청을 확인할 항목',
+    enum: DedupField,
+    enumName: 'DedupField',
+    nullable: true,
+  })
   dedupField: DedupField | null;
 
   @ApiProperty({
@@ -113,16 +121,17 @@ export class CampaignDto extends CampaignSummaryDto {
 }
 
 export class TestSubmissionResultDto {
-  @ApiPropertyOptional({ type: String, nullable: true })
+  @ApiPropertyOptional({ description: '이름', type: String, nullable: true })
   name: string | null;
 
-  @ApiPropertyOptional({ type: String, nullable: true })
+  @ApiPropertyOptional({ description: '연락처', type: String, nullable: true })
   phone: string | null;
 
-  @ApiPropertyOptional({ type: String, nullable: true })
+  @ApiPropertyOptional({ description: '이메일', type: String, nullable: true })
   email: string | null;
 
   @ApiProperty({
+    description: '추가 항목의 키와 값',
     type: 'object',
     additionalProperties: {
       oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],

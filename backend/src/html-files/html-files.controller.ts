@@ -19,10 +19,12 @@ import {
   ApiConsumes,
   ApiCookieAuth,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiParam,
   ApiPayloadTooLargeResponse,
   ApiProduces,
   ApiTags,
@@ -40,7 +42,7 @@ import { HtmlFilesService } from './html-files.service';
 
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
 
-@ApiTags('폼 관리 - HTML')
+@ApiTags('폼 관리')
 @ApiCookieAuth()
 @ApiUnauthorizedResponse({ description: '로그인하지 않음' })
 @Controller('html-files')
@@ -58,6 +60,7 @@ export class HtmlFilesController {
     summary: 'HTML 등록',
     description: '입력칸을 찾아 CRM 항목을 미리 고르고, 주의할 점을 알려준다.',
   })
+  @ApiForbiddenResponse({ description: '허용되지 않은 출처' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
@@ -66,7 +69,7 @@ export class HtmlFilesController {
       properties: { file: { type: 'string', format: 'binary' } },
     },
   })
-  @ApiCreatedResponse({ type: HtmlFileDto })
+  @ApiCreatedResponse({ description: '성공', type: HtmlFileDto })
   @ApiBadRequestResponse({ description: '파일이 없거나 HTML 파일이 아님' })
   @ApiPayloadTooLargeResponse({ description: '2MB를 넘음' })
   @ApiUnprocessableEntityResponse({
@@ -79,15 +82,17 @@ export class HtmlFilesController {
   }
 
   @Get()
-  @ApiOperation({ summary: '등록한 HTML 목록' })
-  @ApiOkResponse({ type: [HtmlFileListItemDto] })
+  @ApiOperation({ summary: 'HTML 목록 조회' })
+  @ApiOkResponse({ description: '성공', type: [HtmlFileListItemDto] })
   findAll(): Promise<HtmlFileListItemDto[]> {
     return this.htmlFiles.findAll();
   }
 
   @Get(':id')
-  @ApiOperation({ summary: '등록한 HTML 조회' })
-  @ApiOkResponse({ type: HtmlFileDto })
+  @ApiOperation({ summary: 'HTML 조회' })
+  @ApiParam({ name: 'id', description: 'HTML ID' })
+  @ApiBadRequestResponse({ description: '요청 형식이 틀림' })
+  @ApiOkResponse({ description: '성공', type: HtmlFileDto })
   @ApiNotFoundResponse({ description: 'HTML이 없음' })
   findOne(@Param('id', ParseUUIDPipe) id: string): Promise<HtmlFileDto> {
     return this.htmlFiles.findOne(id);
@@ -95,11 +100,13 @@ export class HtmlFilesController {
 
   @Get(':id/preview')
   @ApiOperation({
-    summary: '등록한 HTML 미리보기',
+    summary: 'HTML 미리보기',
     description: '공개 페이지와 같은 격리 설정으로 HTML을 보낸다.',
   })
+  @ApiParam({ name: 'id', description: 'HTML ID' })
+  @ApiBadRequestResponse({ description: '요청 형식이 틀림' })
   @ApiProduces('text/html')
-  @ApiOkResponse({ schema: { type: 'string' } })
+  @ApiOkResponse({ description: '성공', schema: { type: 'string' } })
   @ApiNotFoundResponse({ description: 'HTML이 없음' })
   async preview(
     @Param('id', ParseUUIDPipe) id: string,
@@ -110,8 +117,11 @@ export class HtmlFilesController {
 
   @Delete(':id')
   @HttpCode(204)
-  @ApiOperation({ summary: '등록한 HTML 삭제' })
-  @ApiNoContentResponse({ description: '삭제함' })
+  @ApiOperation({ summary: 'HTML 삭제' })
+  @ApiParam({ name: 'id', description: 'HTML ID' })
+  @ApiBadRequestResponse({ description: '요청 형식이 틀림' })
+  @ApiForbiddenResponse({ description: '허용되지 않은 출처' })
+  @ApiNoContentResponse({ description: '성공' })
   @ApiNotFoundResponse({ description: 'HTML이 없음' })
   @ApiConflictResponse({ description: '캠페인에서 쓰고 있음' })
   remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
