@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
   Res,
 } from '@nestjs/common';
 import {
@@ -17,6 +18,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiProduces,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
@@ -107,15 +109,22 @@ export class CampaignsController {
   @ApiTags('폼 관리 - 캠페인')
   @ApiOperation({
     summary: '신청 폼 미리보기',
-    description: '공개 페이지와 같은 격리 설정으로 HTML을 보낸다.',
+    description:
+      '공개 페이지와 같은 격리 설정으로 HTML을 보낸다. autofill이 true면 예시 값을 채워 스스로 신청하는 코드를 넣는다.',
   })
+  @ApiQuery({ name: 'autofill', required: false, type: Boolean })
   @ApiProduces('text/html')
   @ApiOkResponse({ schema: { type: 'string' } })
   async preview(
     @Param('id', ParseUUIDPipe) id: string,
+    @Query('autofill') autofill: string | undefined,
     @Res() response: Response,
   ): Promise<void> {
-    sendFormPage(response, await this.campaigns.getPreviewHtml(id));
+    sendFormPage(
+      response,
+      await this.campaigns.getPreviewHtml(id),
+      autofill === 'true',
+    );
   }
 
   @Post(':id/test-submission')

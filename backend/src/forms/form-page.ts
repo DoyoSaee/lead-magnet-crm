@@ -1,27 +1,35 @@
 import * as cheerio from 'cheerio';
 import type { Response } from 'express';
-import { ALLOWED_SCRIPTS, collectFields } from '../html-files/html-analyzer';
+import {
+  ALLOWED_SCRIPTS,
+  analyzeHtml,
+  collectFields,
+} from '../html-files/html-analyzer';
+import { autofillScript, collectorScript, phoneScript } from './page-scripts';
 
-/** iframe 안의 폼이 부모 페이지에 보내는 메시지 종류 */
-const SUBMIT_MESSAGE = 'lead-form:submit';
-
-/** 제출을 가장 먼저 받아 기존 제출 코드를 멈추고, 입력값만 부모 페이지에 넘긴다. */
-const collectorScript = (parentOrigin: string) => `
-addEventListener('submit', function (event) {
-  event.preventDefault();
-  event.stopImmediatePropagation();
-  var values = {};
-  new FormData(event.target).forEach(function (value, key) {
-    if (typeof value !== 'string') return;
-    (values[key] = values[key] || []).push(value);
-  });
-  parent.postMessage({ type: '${SUBMIT_MESSAGE}', values: values }, ${JSON.stringify(parentOrigin)});
-}, true);
-`;
+/** 자동 확인에 쓰는 예시 신청자 */
+const SAMPLES = {
+  NAME: '홍길동',
+  PHONE: '010-1234-5678',
+  EMAIL: 'hong@example.com',
+};
 
 /** 등록한 HTML을 신청을 받을 수 있는 문서로 바꾼다. */
-export function renderFormPage(html: string, parentOrigin: string): string {
+export function renderFormPage(
+  html: string,
+  parentOrigin: string,
+  autofill = false,
+): string {
   const $ = cheerio.load(html);
+  const { fields } = analyzeHtml(html);
+  const phoneKeys = fields
+    .filter((field) => field.suggestion === 'PHONE' || field.type === 'tel')
+    .map((field) => field.key);
+  const samples = Object.fromEntries(
+    fields.flatMap(({ key, suggestion }) =>
+      suggestion ? [[key, SAMPLES[suggestion]]] : [],
+    ),
+  );
   collectFields($, $('form').first());
   $('meta[http-equiv], base').each((_, el) => {
     const name = ($(el).attr('http-equiv') ?? '').toLowerCase();
@@ -32,7 +40,9 @@ export function renderFormPage(html: string, parentOrigin: string): string {
       $(el).remove();
     }
   });
-  $('head').prepend(`<script>${collectorScript(parentOrigin)}</script>`);
+  const scripts = [collectorScript(parentOrigin), phoneScript(phoneKeys)];
+  if (autofill) scripts.push(autofillScript(samples));
+  $('head').prepend(`<script>${scripts.join('')}</script>`);
   return $.html();
 }
 
@@ -52,7 +62,11 @@ const contentSecurityPolicy = (parentOrigin: string) =>
   ].join('; ');
 
 /** 주소를 직접 열어도 격리되도록 모든 응답에 제한을 붙여 보낸다. */
-export function sendFormPage(response: Response, html: string) {
+export function sendFormPage(
+  response: Response,
+  html: string,
+  autofill = false,
+) {
   const parentOrigin = process.env.APP_ORIGIN!;
   response
     .set({
@@ -62,5 +76,5 @@ export function sendFormPage(response: Response, html: string) {
       'Referrer-Policy': 'no-referrer',
       'Cache-Control': 'no-store',
     })
-    .send(renderFormPage(html, parentOrigin));
+    .send(renderFormPage(html, parentOrigin, autofill));
 }

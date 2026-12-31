@@ -165,7 +165,7 @@ export function FieldsStep({ campaign }: { campaign: Campaign }) {
         className="mt-8 h-12 w-full text-base"
         onClick={handleNext}
       >
-        {pending ? "저장하는 중…" : dirty ? "저장하고 테스트하기" : "테스트하기"}
+        {pending ? "저장하는 중…" : dirty ? "저장하고 확인하기" : "확인하기"}
         <ArrowRight className="size-5" aria-hidden />
       </Button>
     </div>

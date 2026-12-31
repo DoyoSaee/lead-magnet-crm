@@ -20,6 +20,22 @@ describe('renderFormPage', () => {
     );
   });
 
+  it('휴대폰 번호 칸에만 하이픈을 넣는 코드를 연결한다', () => {
+    const page = render(
+      '<form><input name="nm" placeholder="성함"><input type="tel" name="hp"><button>신청</button></form>',
+    );
+    expect(page).toContain('var keys = ["hp"]');
+  });
+
+  it('스스로 신청하는 코드는 자동 확인할 때만 넣는다', () => {
+    const html =
+      '<form><input name="nm" placeholder="성함"><input type="tel" name="hp"><button>신청</button></form>';
+    expect(render(html)).not.toContain('홍길동');
+    expect(renderFormPage(html, 'http://localhost:3000', true)).toContain(
+      '{"nm":"홍길동","hp":"010-1234-5678"}',
+    );
+  });
+
   it('수집을 막거나 페이지를 옮기는 태그를 없앤다', () => {
     const page = render(`<head>
       <meta http-equiv="Content-Security-Policy" content="script-src 'none'">

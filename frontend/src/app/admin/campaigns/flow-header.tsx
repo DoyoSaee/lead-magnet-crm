@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 const STEPS = [
   { key: "page", label: "신청 페이지" },
-  { key: "test", label: "테스트·공개" },
+  { key: "test", label: "확인·공개" },
 ] as const;
 
 export type Step = (typeof STEPS)[number]["key"];

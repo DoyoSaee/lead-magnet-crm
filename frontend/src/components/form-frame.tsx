@@ -20,10 +20,13 @@ function readValues(data: unknown): SubmittedValues | null {
 export function FormFrame({
   src,
   className,
+  hidden = false,
   onSubmit,
 }: {
   src: string;
   className?: string;
+  /** 화면에 보이지 않게 띄워서 앱이 자동으로 확인할 때 쓴다. */
+  hidden?: boolean;
   onSubmit: (values: SubmittedValues) => void;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -43,7 +46,9 @@ export function FormFrame({
     <iframe
       ref={frame}
       src={src}
-      title="신청 폼"
+      title={hidden ? "" : "신청 폼"}
+      aria-hidden={hidden}
+      tabIndex={hidden ? -1 : undefined}
       sandbox="allow-scripts allow-forms"
       referrerPolicy="no-referrer"
       className={className}
