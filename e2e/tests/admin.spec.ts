@@ -409,8 +409,18 @@ test.describe("로그인한 운영자", () => {
     await openForm(visitor, urls.X);
     await apply(visitor, "김지우", "01012345678");
     await expect(visitor.getByText("신청이 완료되었어요")).toBeVisible();
+    // 건수를 다시 읽기 전에는 지울 수 없다.
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    await page.route(/_rsc=/, async (route) => {
+      await answered;
+      await route.continue();
+    });
     await page.getByRole("button", { name: `${name} 삭제` }).click();
     const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("button", { name: "삭제하기" })).toBeDisabled();
+    await expect(dialog.getByText("0건")).toHaveCount(0);
+    answer();
     await expect(dialog.getByText("공유한 링크가 더는 열리지 않아요.")).toBeVisible();
     await expect(dialog.getByText("신청자 명단 1건과 방문 기록도 지워져요.")).toBeVisible();
     await dialog.getByRole("button", { name: "삭제하기" }).click();

@@ -23,8 +23,16 @@ const VISIT_MISMATCH =
 export class PublicFormsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getHtml(slug: string): Promise<string> {
-    return (await this.findForm(slug)).htmlFile.content;
+  /** pageId를 주면 그 페이지를 보낸다. 바뀐 페이지는 이 링크에서 누가 봤을 때만 보낸다. */
+  async getHtml(slug: string, pageId?: string): Promise<string> {
+    const { htmlFile } = await this.findForm(slug);
+    if (!pageId || pageId === htmlFile.id) return htmlFile.content;
+    const visit = await this.prisma.visit.findFirst({
+      where: { htmlFileId: pageId, channelLink: { slug } },
+      select: { htmlFile: { select: { content: true } } },
+    });
+    if (!visit) throw this.notFound();
+    return visit.htmlFile.content;
   }
 
   async getInfo(slug: string): Promise<PublicFormDto> {

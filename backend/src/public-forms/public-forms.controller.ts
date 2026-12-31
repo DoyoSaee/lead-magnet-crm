@@ -4,7 +4,9 @@ import {
   Get,
   HttpCode,
   Param,
+  ParseUUIDPipe,
   Post,
+  Query,
   Req,
   Res,
   UseGuards,
@@ -20,6 +22,7 @@ import {
   ApiOperation,
   ApiParam,
   ApiProduces,
+  ApiQuery,
   ApiTags,
   ApiTooManyRequestsResponse,
   ApiUnprocessableEntityResponse,
@@ -59,15 +62,25 @@ export class PublicFormsController {
   @Get('page')
   @ApiOperation({
     summary: '신청 폼 HTML 조회',
-    description: 'sandbox와 CSP로 격리한 문서를 보낸다. 방문으로 세지 않는다.',
+    description:
+      'sandbox와 CSP로 격리한 문서를 보낸다. 방문으로 세지 않는다. 그사이 페이지가 바뀌어도 방문에 기록한 것과 같은 페이지를 보여주려면 `pageId`를 함께 보낸다.',
   })
+  @ApiQuery({
+    name: 'pageId',
+    description: '보여줄 페이지. 없으면 지금 페이지',
+    required: false,
+    format: 'uuid',
+  })
+  @ApiBadRequestResponse({ description: '페이지 ID 형식이 틀림' })
   @ApiProduces('text/html')
   @ApiOkResponse({ description: '성공', schema: { type: 'string' } })
   async page(
     @Param('slug') slug: string,
+    @Query('pageId', new ParseUUIDPipe({ optional: true }))
+    pageId: string | undefined,
     @Res() response: Response,
   ): Promise<void> {
-    sendFormPage(response, await this.publicForms.getHtml(slug));
+    sendFormPage(response, await this.publicForms.getHtml(slug, pageId));
   }
 
   @Post('visits')

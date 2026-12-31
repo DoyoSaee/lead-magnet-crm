@@ -1,6 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FormFrame } from "@/components/form-frame";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ type Status = "ready" | "sending" | "done";
 
 /** pageId는 지금 보여주는 페이지다. 신청을 이 페이지의 질문으로 확인하게 한다. */
 export function PublicForm({ slug, pageId }: { slug: string; pageId: string }) {
+  const router = useRouter();
   const [status, setStatus] = useState<Status>("ready");
   const [error, setError] = useState("");
   const visitId = useRef<string | null>(null);
@@ -64,14 +66,16 @@ export function PublicForm({ slug, pageId }: { slug: string; pageId: string }) {
     function recordWhenVisible() {
       if (document.visibilityState !== "visible") return;
       document.removeEventListener("visibilitychange", recordWhenVisible);
-      withVisit().catch(() => {
-        // 신청할 때 다시 기록하므로 여기서는 알리지 않는다.
+      withVisit().catch((reason) => {
+        // 새 방문으로도 어긋나면 여는 사이에 페이지가 바뀐 것이다. 바뀐 페이지를 보여준다.
+        if (reason instanceof ApiError && reason.status === 409) router.refresh();
+        // 다른 오류는 신청할 때 다시 기록하므로 여기서는 알리지 않는다.
       });
     }
     document.addEventListener("visibilitychange", recordWhenVisible);
     recordWhenVisible();
     return () => document.removeEventListener("visibilitychange", recordWhenVisible);
-  }, [withVisit]);
+  }, [withVisit, router]);
 
   const handleSubmit = useCallback(
     async (values: SubmittedValues) => {
@@ -116,7 +120,7 @@ export function PublicForm({ slug, pageId }: { slug: string; pageId: string }) {
   return (
     <main className="relative h-dvh">
       <FormFrame
-        src={`/api/public/forms/${slug}/page`}
+        src={`/api/public/forms/${slug}/page?pageId=${pageId}`}
         onSubmit={handleSubmit}
         onTooLong={handleTooLong}
         className="block size-full border-0"

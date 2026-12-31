@@ -109,7 +109,7 @@ export class CampaignsController {
   @ApiOperation({
     summary: '배포한 페이지 교체',
     description:
-      '링크, 명단, 성과를 그대로 두고 HTML, 이름, 마감일을 한 번에 바꾼다. 이미 받는 질문과 필수 체크가 그대로고, 새 HTML로 해 본 테스트 신청이 올바를 때만 바뀐다. 새 질문은 추가 항목으로 저장한다.',
+      '링크, 명단, 성과를 그대로 두고 HTML, 이름, 마감일을 한 번에 바꾼다. 이미 받는 질문과 필수 체크가 그대로고, 새 HTML로 해 본 테스트 신청이 올바를 때만 바뀐다. 새 질문은 비어 있는 이름, 연락처, 이메일이나 추가 항목으로 저장한다.',
   })
   @ApiParam({ name: 'id', description: '캠페인 ID' })
   @ApiBadRequestResponse({ description: '요청 형식이 틀림' })

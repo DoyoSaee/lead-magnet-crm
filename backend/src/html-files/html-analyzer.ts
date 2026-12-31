@@ -23,6 +23,14 @@ export interface HtmlField {
 export const isRequiredCheck = (field: HtmlField) =>
   field.type === 'checkbox' && field.required && !field.options;
 
+/** 같은 사람인지 가릴 연락처. 꼭 받아야 하므로 필수인 칸을 먼저, 그다음 전화번호를 먼저 고른다. */
+export function mainContact(fields: HtmlField[]): HtmlField | undefined {
+  const contacts = (['PHONE', 'EMAIL'] as const).flatMap(
+    (target) => fields.find((field) => field.suggestion === target) ?? [],
+  );
+  return contacts.find((field) => field.required) ?? contacts[0];
+}
+
 export interface HtmlIssue {
   code: string;
   message: string;
@@ -304,7 +312,11 @@ function toFields($: Doc, form: Selection): HtmlField[] {
     return {
       key,
       label,
-      type,
+      // 브라우저가 부르는 이름처럼, 여러 개를 고르는 목록을 구분한다.
+      type:
+        type === 'select' && $(first).attr('multiple') !== undefined
+          ? 'select-multiple'
+          : type,
       required: elements.some((el) => $(el).attr('required') !== undefined),
       ...(options && { options }),
       suggestion,
@@ -377,21 +389,19 @@ function findErrors($: Doc, forms: Selection): HtmlIssue[] {
 function findWarnings($: Doc, fields: HtmlField[]): HtmlIssue[] {
   const warnings: HtmlIssue[] = [];
 
-  const contacts = fields.filter(
-    (f) => f.suggestion === 'PHONE' || f.suggestion === 'EMAIL',
-  );
-  if (!contacts.length) {
+  const contact = mainContact(fields);
+  if (!contact) {
     warnings.push({
       code: 'NO_CONTACT',
       message:
         '연락처나 이메일로 보이는 입력칸이 없어요. 둘 중 하나는 있어야 배포할 수 있어요.',
       fix: '휴대폰 번호 입력칸을 필수로 추가해줘.',
     });
-  } else if (!contacts.some((f) => f.required)) {
+  } else if (!contact.required) {
     warnings.push({
       code: 'OPTIONAL_CONTACT',
-      message: `'${contacts[0].label}'을(를) 꼭 적으라는 표시가 없어요. 적지 않으면 신청할 수 없어요.`,
-      fix: `"${contacts[0].label}" 입력칸에 required를 넣고, 선택이라고 적은 글이 있으면 지워줘.`,
+      message: `'${contact.label}'을(를) 꼭 적으라는 표시가 없어요. 적지 않으면 신청할 수 없어요.`,
+      fix: `"${contact.label}" 입력칸에 required를 넣고, 선택이라고 적은 글이 있으면 지워줘.`,
     });
   }
 

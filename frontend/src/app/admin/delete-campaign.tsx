@@ -2,7 +2,7 @@
 
 import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { callApi, messageOf } from "@/lib/api-client";
 import type { Status } from "@/lib/campaign";
@@ -23,6 +23,7 @@ export function DeleteCampaign({
   const dialog = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [counting, startCounting] = useTransition();
 
   async function handleDelete() {
     setPending(true);
@@ -46,7 +47,7 @@ export function DeleteCampaign({
         onClick={() => {
           dialog.current?.showModal();
           // 목록을 열어 둔 사이에 신청이 더 들어왔을 수 있다.
-          router.refresh();
+          startCounting(() => router.refresh());
         }}
       >
         <Trash2 aria-hidden /> 삭제
@@ -64,7 +65,7 @@ export function DeleteCampaign({
           {status !== "draft" && <li>공유한 링크가 더는 열리지 않아요.</li>}
           {status !== "draft" && (
             <li className="font-bold text-destructive">
-              신청자 명단 {formatCount(submissions)}건과 방문 기록도 지워져요.
+              신청자 명단 {counting ? "…" : formatCount(submissions)}건과 방문 기록도 지워져요.
             </li>
           )}
           {status === "published" && submissions > 0 && (
@@ -87,7 +88,7 @@ export function DeleteCampaign({
             취소
           </Button>
           <Button
-            disabled={pending}
+            disabled={pending || counting}
             className="h-12 bg-destructive text-base text-white hover:bg-destructive/90"
             onClick={handleDelete}
           >

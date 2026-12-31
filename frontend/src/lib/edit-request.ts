@@ -16,7 +16,7 @@ const TYPES: Record<Answer, string[]> = {
   TEXT: ["text", "textarea", "number", "search", "tel", "email", "url"],
   DATE: ["date"],
   ONE: ["radio", "select"],
-  MANY: ["checkbox"],
+  MANY: ["checkbox", "select-multiple"],
 };
 
 const same = (a: string, b: string) => a.replace(/\s/g, "") === b.replace(/\s/g, "");

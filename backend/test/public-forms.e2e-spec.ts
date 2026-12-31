@@ -206,6 +206,17 @@ describe('공개 신청', () => {
       await revisit(early.visitId, early.cookie, after).expect(409);
       await revisit(early.visitId, early.cookie, before).expect(204);
       await revisit(randomUUID(), early.cookie, before).expect(409);
+
+      // 바뀌기 전 페이지는 그 링크에서 본 사람이 있을 때만 다시 보낸다.
+      const page = (slug: string, pageId: string) =>
+        request(app.getHttpServer()).get(
+          `/api/public/forms/${slug}/page?pageId=${pageId}`,
+        );
+      const { text } = await page(slugs.X, before).expect(200);
+      expect(text).not.toContain('생년월일');
+      await page(slugs.YOUTUBE, before).expect(404);
+      await page(slugs.X, await upload(original)).expect(404);
+      await page(slugs.X, 'x').expect(400);
       const saw = async (visitId: string) =>
         (await prisma.visit.findUniqueOrThrow({ where: { id: visitId } }))
           .htmlFileId;

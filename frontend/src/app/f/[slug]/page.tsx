@@ -25,5 +25,5 @@ export default async function PublicFormPage({ params }: Props) {
       </main>
     );
   }
-  return <PublicForm slug={slug} pageId={pageId} />;
+  return <PublicForm key={pageId} slug={slug} pageId={pageId} />;
 }

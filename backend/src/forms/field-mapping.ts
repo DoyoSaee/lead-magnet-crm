@@ -1,5 +1,9 @@
 import type { DedupField } from '../generated/prisma/client';
-import { type HtmlField, isRequiredCheck } from '../html-files/html-analyzer';
+import {
+  type HtmlField,
+  isRequiredCheck,
+  mainContact,
+} from '../html-files/html-analyzer';
 
 export const MAPPING_TARGETS = ['NAME', 'PHONE', 'EMAIL', 'EXTRA'] as const;
 export type MappingTarget = (typeof MAPPING_TARGETS)[number];
@@ -33,14 +37,10 @@ export function defaultMapping(fields: HtmlField[]): {
       key,
       target: suggestion ?? 'EXTRA',
     }));
-  // 같은 사람인지 가리는 값은 꼭 받아야 하므로, 페이지가 필수로 받는 연락처를 먼저 쓴다.
-  const contacts = (['PHONE', 'EMAIL'] as const).flatMap(
-    (target) => fields.find((field) => field.suggestion === target) ?? [],
-  );
-  const contact = contacts.find((field) => field.required) ?? contacts[0];
   return {
     mapping,
-    dedupField: (contact?.suggestion as DedupField | undefined) ?? null,
+    dedupField:
+      (mainContact(fields)?.suggestion as DedupField | undefined) ?? null,
   };
 }
 
