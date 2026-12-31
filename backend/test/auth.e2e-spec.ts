@@ -1,5 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
+import { AuthService } from '../src/auth/auth.service';
+import { hashPassword } from '../src/auth/password';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { cookieOf, createApp, CREDENTIALS, ORIGIN } from './helpers';
 
@@ -44,6 +46,31 @@ describe('인증', () => {
     const token = cookie.split(';')[0].split('=')[1];
     const session = await prisma.session.findFirstOrThrow();
     expect(session.tokenHash).not.toBe(token);
+  });
+
+  it('운영자 정보를 바꾸고 다시 켜면 이전 계정과 로그인을 쓸 수 없다', async () => {
+    const cookie = cookieOf(await login().expect(200));
+    const old = await hashPassword('old-password');
+    await prisma.operator.create({
+      data: { email: 'old@example.com', passwordHash: old },
+    });
+    // 비밀번호가 그대로면 다시 켜도 로그인이 유지된다.
+    await app.get(AuthService).onApplicationBootstrap();
+    await request(app.getHttpServer())
+      .get('/api/auth/me')
+      .set('Cookie', cookie)
+      .expect(200);
+    await login({ email: 'old@example.com', password: 'old-password' }).expect(
+      401,
+    );
+
+    await prisma.operator.updateMany({ data: { passwordHash: old } });
+    await app.get(AuthService).onApplicationBootstrap();
+    await request(app.getHttpServer())
+      .get('/api/auth/me')
+      .set('Cookie', cookie)
+      .expect(401);
+    await login().expect(200);
   });
 
   it('비밀번호나 이메일이 틀리면 같은 응답으로 거부한다', async () => {

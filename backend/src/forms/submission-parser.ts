@@ -83,7 +83,8 @@ export function parseSubmission(
 
   // 등록한 페이지의 자체 검사는 실행되지 않아서, 저장하지 않는 동의도 여기서 확인한다.
   for (const field of fields.filter(isRequiredCheck)) {
-    if (!Object.hasOwn(values, field.key) || !values[field.key].length) {
+    const sent = Object.hasOwn(values, field.key) ? values[field.key] : [];
+    if (!sent.some((value) => value.trim())) {
       reject(`'${field.label}'에 체크해 주세요.`);
     }
   }

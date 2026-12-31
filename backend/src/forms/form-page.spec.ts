@@ -1,3 +1,4 @@
+import { analyzeHtml } from '../html-files/html-analyzer';
 import { renderFormPage } from './form-page';
 
 const render = (html: string) => renderFormPage(html, 'http://localhost:3000');
@@ -8,6 +9,24 @@ describe('renderFormPage', () => {
       '<form><input placeholder="성함"><button>신청</button></form>',
     );
     expect(page).toContain('<input placeholder="성함" name="field_1">');
+  });
+
+  it('값이 없는 선택지는 보이는 글자로 구분하고 등록한 내용과 맞춘다', () => {
+    const html =
+      '<form><label><input type="radio" name="q">가</label><label><input type="radio" name="q">나</label><button>신청</button></form>';
+    expect(render(html)).toMatch(/value="가".*value="나"/);
+    expect(analyzeHtml(html).fields[0].options).toEqual([
+      { value: '가', label: '가' },
+      { value: '나', label: '나' },
+    ]);
+  });
+
+  it('숨은 칸이 보이는 칸과 name이 같으면 보내지 않게 한다', () => {
+    const page = render(
+      '<form><input type="hidden" name="p" value="01000000000"><input type="hidden" name="ref" value="a"><input type="tel" name="p"><button>신청</button></form>',
+    );
+    expect(page).toContain('<input type="hidden" value="01000000000">');
+    expect(page).toContain('<input type="hidden" name="ref" value="a">');
   });
 
   it('수집 스크립트를 다른 모든 스크립트보다 먼저 넣는다', () => {

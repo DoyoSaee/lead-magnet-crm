@@ -161,6 +161,18 @@ function suggest($: Doc, el: Element, label: string): CrmTarget | null {
   return null;
 }
 
+/** 값이 없거나 겹치는 선택지는 화면에 보이는 글자를 값으로 써서 무엇을 골랐는지 구분한다. */
+function fixChoiceValues($: Doc, elements: Element[]) {
+  const values = elements.map((el) => $(el).attr('value') ?? 'on');
+  if (new Set(values).size === values.length) return;
+  const labels = elements.map((el) => ownLabel($, el));
+  const usable =
+    labels.every(Boolean) && new Set(labels).size === labels.length;
+  elements.forEach((el, i) =>
+    $(el).attr('value', usable ? labels[i] : `${i + 1}번째 선택지`),
+  );
+}
+
 /**
  * 입력칸을 키별로 묶는다. name이 없으면 만들어 문서에도 넣는다.
  * 같은 문서에는 항상 같은 키를 만든다.
@@ -194,6 +206,15 @@ export function collectFields($: Doc, form: Selection): Map<string, Element[]> {
     $(el).attr('name', key);
     groups.set(key, [...(groups.get(key) ?? []), el]);
   }
+  for (const elements of groups.values()) {
+    if (['radio', 'checkbox'].includes(typeOf($, elements[0]))) {
+      fixChoiceValues($, elements);
+    }
+  }
+  // 숨은 칸이 보이는 칸과 name이 같으면 숨은 값이 대신 저장될 수 있다.
+  controlsOf($, form, 'input[type="hidden" i]').each((_, el) => {
+    if (groups.has($(el).attr('name')?.trim() ?? '')) $(el).removeAttr('name');
+  });
   return groups;
 }
 

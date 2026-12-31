@@ -7,6 +7,10 @@ export default async function globalSetup() {
     process.env.TEST_DATABASE_URL ??
       'postgresql://crm:crm@localhost:5432/crm_test',
   );
+  // 테스트는 데이터를 모두 지우므로 이름에 test가 없는 DB에는 실행하지 않는다.
+  if (!url.pathname.includes('test')) {
+    throw new Error('TEST_DATABASE_URL의 DB 이름에 test가 들어가야 합니다.');
+  }
   process.env.DATABASE_URL = url.href;
   process.env.ADMIN_EMAIL = 'admin@example.com';
   process.env.ADMIN_PASSWORD = 'test-password';

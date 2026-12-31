@@ -10,7 +10,7 @@ export const collectorScript = (parentOrigin: string) => `
 addEventListener('submit', function (event) {
   event.preventDefault();
   event.stopImmediatePropagation();
-  var values = {};
+  var values = Object.create(null);
   new FormData(event.target).forEach(function (value, key) {
     if (typeof value !== 'string') return;
     (values[key] = values[key] || []).push(value);

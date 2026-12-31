@@ -65,6 +65,9 @@ describe('parseSubmission', () => {
     expect(() => parseSubmission(fields, mapping, 'PHONE', { tel })).toThrow(
       "'개인정보 동의'에 체크해 주세요.",
     );
+    expect(() =>
+      parseSubmission(fields, mapping, 'PHONE', { tel, agree: [''] }),
+    ).toThrow("'개인정보 동의'에 체크해 주세요.");
     expect(
       parseSubmission(fields, mapping, 'PHONE', { tel, agree: ['on'] }).extra,
     ).toEqual({});

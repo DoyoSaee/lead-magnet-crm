@@ -18,7 +18,10 @@ export class AuthService implements OnApplicationBootstrap {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  /** 환경 변수의 운영자 계정을 만들고, 이미 있으면 비밀번호를 맞춘다. */
+  /**
+   * 운영자 계정을 환경 변수와 같게 맞춘다. 이메일이나 비밀번호를 바꾸면
+   * 이전 계정과 로그인은 더 쓸 수 없다.
+   */
   async onApplicationBootstrap() {
     const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
     if (!ADMIN_EMAIL || !ADMIN_PASSWORD) {
@@ -26,11 +29,21 @@ export class AuthService implements OnApplicationBootstrap {
     }
     this.dummyHash = await hashPassword(randomBytes(16).toString('hex'));
     const email = ADMIN_EMAIL.toLowerCase();
+    await this.prisma.operator.deleteMany({ where: { email: { not: email } } });
+    const operator = await this.prisma.operator.findUnique({
+      where: { email },
+    });
+    if (
+      operator &&
+      (await verifyPassword(ADMIN_PASSWORD, operator.passwordHash))
+    ) {
+      return;
+    }
     const passwordHash = await hashPassword(ADMIN_PASSWORD);
     await this.prisma.operator.upsert({
       where: { email },
       create: { email, passwordHash },
-      update: { passwordHash },
+      update: { passwordHash, sessions: { deleteMany: {} } },
     });
   }
 
