@@ -115,6 +115,16 @@ test.describe("로그인한 운영자", () => {
     await openForm(late, urls.YOUTUBE);
   });
 
+  test("목록에서도 모집을 끝내고 다시 받을 수 있다", async ({ page }) => {
+    const { name } = await publish(await adminApi());
+    await page.goto("/admin");
+    const card = page.getByRole("listitem").filter({ hasText: name });
+    await card.getByRole("button", { name: `${name} 모집 끝내기` }).click();
+    await expect(card.getByText("모집 끝남")).toBeVisible();
+    await card.getByRole("button", { name: `${name} 다시 모집하기` }).click();
+    await expect(card.getByText("공개 중")).toBeVisible();
+  });
+
   test("캠페인을 삭제하면 목록에서 사라지고 공유한 링크가 닫힌다", async ({ page }) => {
     const { name, urls } = await publish(await adminApi());
     await page.goto("/admin");

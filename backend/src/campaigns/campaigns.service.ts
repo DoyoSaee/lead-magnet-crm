@@ -47,13 +47,10 @@ export class CampaignsService {
       include: { form: { select: { publishedAt: true, closedAt: true } } },
       orderBy: { createdAt: 'desc' },
     });
-    return campaigns.map(({ id, name, createdAt, form }) => ({
-      id,
-      name,
-      createdAt,
-      publishedAt: form!.publishedAt,
-      closedAt: form!.closedAt,
-    }));
+    // 읽는 사이에 지워진 캠페인은 폼이 비어 있으므로 뺀다.
+    return campaigns.flatMap(({ id, name, createdAt, form }) =>
+      form ? [{ id, name, createdAt, ...form }] : [],
+    );
   }
 
   async findOne(id: string): Promise<CampaignDto> {

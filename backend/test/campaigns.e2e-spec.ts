@@ -1,5 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
+import { PrismaService } from '../src/prisma/prisma.service';
 import { createApp, loginAgent, resetData } from './helpers';
 
 const VALUES = {
@@ -214,6 +215,16 @@ describe('캠페인', () => {
     await agent.get(`/api/campaigns/${id}`).expect(404);
     await agent.delete(`/api/campaigns/${id}`).expect(404);
     await agent.get(`/api/html-files/${htmlFileId}`).expect(200);
+  });
+
+  it('삭제하는 중인 캠페인이 있어도 나머지 목록을 보여준다', async () => {
+    const [deleting, kept] = [await create(), await create()];
+    // 목록을 읽는 사이에 캠페인이 지워지면 폼만 없는 상태로 읽힌다.
+    await app
+      .get(PrismaService)
+      .form.delete({ where: { campaignId: deleting.id } });
+    const { body } = await agent.get('/api/campaigns').expect(200);
+    expect(body.map(({ id }: { id: string }) => id)).toEqual([kept.id]);
   });
 
   it('로그인하지 않으면 캠페인과 미리보기를 볼 수 없다', async () => {

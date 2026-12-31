@@ -7,6 +7,7 @@ import { getFromBackend } from "@/lib/backend";
 import { type CampaignSummary, type Metrics, statusOf } from "@/lib/campaign";
 import { formatCount, formatDay, formatRate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { ClosedButton } from "./campaigns/[id]/closed-button";
 import { DeleteCampaign } from "./delete-campaign";
 
 const FILTERS = [
@@ -65,7 +66,7 @@ export default async function CampaignListPage({ searchParams }: PageProps<"/adm
           {shown.length === 0 && (
             <p className="mt-6 text-muted-foreground">{filter.label}인 캠페인이 없어요.</p>
           )}
-          <ul className="mt-2 divide-y">
+          <ul className="mt-4 grid gap-3">
             {shown.map((campaign) => (
               <CampaignRow
                 key={campaign.id}
@@ -95,12 +96,12 @@ export default async function CampaignListPage({ searchParams }: PageProps<"/adm
 }
 
 function CampaignRow({ campaign, metrics }: { campaign: CampaignSummary; metrics?: Metrics }) {
-  const { id, name, publishedAt, createdAt } = campaign;
+  const { id, name, publishedAt, closedAt, createdAt } = campaign;
   return (
-    <li className="relative">
+    <li className="rounded-2xl border has-[a:hover]:bg-muted md:flex md:items-center">
       <Link
         href={`/admin/campaigns/${id}`}
-        className="-mx-2 flex items-center gap-4 rounded-2xl px-2 py-4.5 hover:bg-muted active:bg-muted"
+        className="flex min-w-0 flex-1 items-center gap-4 rounded-2xl p-4"
       >
         <PageThumbnail
           src={`/api/campaigns/${id}/preview`}
@@ -108,7 +109,7 @@ function CampaignRow({ campaign, metrics }: { campaign: CampaignSummary; metrics
           className="h-26.5 w-21 shrink-0"
         />
         <span className="grid min-w-0 flex-1 gap-1.5">
-          <span className="flex items-center justify-between gap-2">
+          <span className="flex items-center gap-2">
             <StatusBadge status={statusOf(campaign)} />
             <span className="text-xs text-muted-foreground tabular-nums">
               {publishedAt ? `${formatDay(publishedAt)} 공개` : `${formatDay(createdAt)} 생성`}
@@ -134,12 +135,15 @@ function CampaignRow({ campaign, metrics }: { campaign: CampaignSummary; metrics
           )}
         </span>
       </Link>
-      <DeleteCampaign
-        id={id}
-        name={name}
-        status={statusOf(campaign)}
-        submissions={metrics?.submissions ?? 0}
-      />
+      <div className="flex flex-wrap gap-2 px-4 pb-4 md:py-4 [&>button]:flex-1 md:[&>button]:flex-none [&>p]:basis-full">
+        {publishedAt && <ClosedButton id={id} name={name} closed={closedAt !== null} />}
+        <DeleteCampaign
+          id={id}
+          name={name}
+          status={statusOf(campaign)}
+          submissions={metrics?.submissions ?? 0}
+        />
+      </div>
     </li>
   );
 }
