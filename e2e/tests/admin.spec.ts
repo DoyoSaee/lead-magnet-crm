@@ -105,6 +105,33 @@ test.describe("로그인한 운영자", () => {
     });
   });
 
+  test("연락처 칸을 찾지 못했을 때만 어느 칸인지 묻는다", async ({ page }) => {
+    await page.goto("/admin/campaigns/new");
+    await page.locator('input[type="file"]').setInputFiles(
+      htmlFile(`<form><label>별명 <input name="a" required></label>
+        <label>어디로 알려드릴까요 <input name="b" required></label>
+        <button>신청</button></form>`),
+    );
+    await page.getByRole("button", { name: "다음" }).click();
+    await expect(
+      page.getByRole("heading", { name: "연락처를 적는 칸은 어느 건가요?" }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "다음" })).toBeDisabled();
+    await page.getByLabel("어디로 알려드릴까요").check();
+    await page.getByRole("button", { name: "다음" }).click();
+    await expect(page.getByRole("heading", { name: "직접 신청해 보세요" })).toBeVisible({
+      timeout: 15_000,
+    });
+    await formOf(page).getByLabel("별명").fill("하늘");
+    await formOf(page).getByLabel("어디로 알려드릴까요").fill("010-0000-1234");
+    await formOf(page).getByRole("button", { name: "신청" }).click();
+    await expect(page.getByRole("heading", { name: "공개할 준비가 됐어요" })).toBeVisible();
+
+    await page.getByRole("link", { name: "직접 수정" }).click();
+    await expect(page.getByLabel("캠페인 이름")).toBeVisible();
+    await expect(page.getByLabel("모집 마감일")).toBeVisible();
+  });
+
   test("링크를 복사하고, 복사하지 못하면 알려준다", async ({ page, context }) => {
     const { id, urls } = await publish(await adminApi());
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);

@@ -6,11 +6,12 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CopyPrompt } from "@/components/copy-prompt";
 import { FormFrame } from "@/components/form-frame";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { callApi, messageOf } from "@/lib/api-client";
 import type { Campaign, SubmittedValues } from "@/lib/campaign";
 import { formatDay, lastDayOf } from "@/lib/format";
 import { buildFixPrompt } from "@/lib/prompt";
+import { cn } from "@/lib/utils";
 import { StepTitle } from "../flow-header";
 
 const NO_RESPONSE_FIX = buildFixPrompt([
@@ -113,10 +114,10 @@ export function TestStep({ campaign }: { campaign: Campaign }) {
           >
             <p>{error}</p>
             <Link
-              href={`/admin/campaigns/${id}?step=fields`}
+              href={`/admin/campaigns/${id}?step=contact`}
               className="mt-2 inline-block underline"
             >
-              제대로 적었는데도 안 되면 저장할 칸 바꾸기
+              제대로 적었는데도 안 되면 연락처 칸 다시 고르기
             </Link>
           </div>
         )}
@@ -151,10 +152,10 @@ export function TestStep({ campaign }: { campaign: Campaign }) {
           <dt className="flex items-center justify-between gap-4">
             신청자에게 받는 정보
             <Link
-              href={`/admin/campaigns/${id}?step=fields`}
-              className="-my-3 -mr-2 grid h-11 place-content-center px-2 font-bold underline underline-offset-4"
+              href={`/admin/campaigns/${id}?step=page`}
+              className={cn(buttonVariants({ variant: "outline" }), "h-11 px-4")}
             >
-              바꾸기
+              직접 수정
             </Link>
           </dt>
           <dd className="mt-2">
