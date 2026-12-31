@@ -19,6 +19,6 @@ export function setupApp(app: NestExpressApplication) {
     .addCookieAuth(SESSION_COOKIE)
     .build();
   SwaggerModule.setup('api/docs', app, () =>
-    SwaggerModule.createDocument(app, config),
+    SwaggerModule.createDocument(app, config, { autoTagControllers: false }),
   );
 }
