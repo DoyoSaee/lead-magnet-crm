@@ -1,7 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
-import { PrismaService } from '../src/prisma/prisma.service';
-import { createApp, loginAgent, ORIGIN } from './helpers';
+import { createApp, loginAgent, ORIGIN, resetData } from './helpers';
 
 const SAMPLE = '../samples/diet-plan.html';
 
@@ -13,7 +12,7 @@ describe('HTML 등록', () => {
     app = await createApp();
     agent = await loginAgent(app);
   });
-  beforeEach(() => app.get(PrismaService).htmlFile.deleteMany());
+  beforeEach(() => resetData(app));
   afterAll(() => app.close());
 
   it('한글 파일 이름으로 등록하고 목록과 상세에서 볼 수 있다', async () => {

@@ -1,6 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type { CrmTarget } from './html-analyzer';
 
+export class FieldOptionDto {
+  @ApiProperty({ example: 'some' })
+  value: string;
+
+  @ApiProperty({ example: '가끔' })
+  label: string;
+}
+
 export class HtmlFieldDto {
   @ApiProperty({ example: 'user_nm', description: '신청 데이터의 키' })
   key: string;
@@ -14,8 +22,8 @@ export class HtmlFieldDto {
   @ApiProperty()
   required: boolean;
 
-  @ApiPropertyOptional({ type: [String], description: '선택지' })
-  options?: string[];
+  @ApiPropertyOptional({ type: [FieldOptionDto], description: '선택지' })
+  options?: FieldOptionDto[];
 
   @ApiProperty({
     enum: ['NAME', 'PHONE', 'EMAIL'],

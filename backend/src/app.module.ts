@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module';
+import { CampaignsModule } from './campaigns/campaigns.module';
 import { HtmlFilesModule } from './html-files/html-files.module';
 import { PrismaModule } from './prisma/prisma.module';
 
@@ -10,6 +11,7 @@ import { PrismaModule } from './prisma/prisma.module';
     PrismaModule,
     AuthModule,
     HtmlFilesModule,
+    CampaignsModule,
   ],
 })
 export class AppModule {}

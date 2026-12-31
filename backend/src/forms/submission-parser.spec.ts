@@ -1,0 +1,84 @@
+import { analyzeHtml } from '../html-files/html-analyzer';
+import type { FieldMapping } from './field-mapping';
+import { normalizePhone, parseSubmission } from './submission-parser';
+
+const { fields } = analyzeHtml(`<form>
+  <label>성함 <input name="nm" required></label>
+  <label>연락처 <input type="tel" name="tel"></label>
+  <label>이메일 <input type="email" name="mail"></label>
+  <p>관심</p><label><input type="checkbox" name="topic" value="a">A</label><label><input type="checkbox" name="topic" value="b">B</label>
+  <input name="memo"><button>신청</button></form>`);
+const mapping: FieldMapping[] = [
+  { key: 'nm', target: 'NAME' },
+  { key: 'tel', target: 'PHONE' },
+  { key: 'mail', target: 'EMAIL' },
+  { key: 'topic', target: 'EXTRA' },
+];
+const valid = { nm: [' 김지우 '], tel: ['010-1234-5678'] };
+
+describe('parseSubmission', () => {
+  it('연결한 값만 정리해서 돌려준다', () => {
+    expect(
+      parseSubmission(fields, mapping, 'PHONE', {
+        ...valid,
+        mail: ['Jiu@Example.com '],
+        topic: ['a', 'b'],
+        memo: ['저장하지 않는 값'],
+      }),
+    ).toEqual({
+      name: '김지우',
+      phone: '01012345678',
+      email: 'jiu@example.com',
+      dedupKey: '01012345678',
+      extra: { topic: ['A', 'B'] },
+    });
+  });
+
+  it('선택한 값은 화면에 보이던 글자로 저장한다', () => {
+    const choice = analyzeHtml(`<form><input type="tel" name="tel">
+      <select name="area"><option value="">선택</option><option value="s">서울</option></select>
+      <label><input type="checkbox" name="agree">동의</label><button>신청</button></form>`);
+    const { extra } = parseSubmission(
+      choice.fields,
+      [
+        { key: 'tel', target: 'PHONE' },
+        { key: 'area', target: 'EXTRA' },
+        { key: 'agree', target: 'EXTRA' },
+      ],
+      'PHONE',
+      { tel: ['01012345678'], area: ['s'], agree: ['on'] },
+    );
+    expect(extra).toEqual({ area: '서울', agree: '예' });
+  });
+
+  it('중복 확인 기준을 이메일로 고르면 이메일이 필수다', () => {
+    expect(() => parseSubmission(fields, mapping, 'EMAIL', valid)).toThrow(
+      "'이메일'을(를) 입력해 주세요.",
+    );
+  });
+
+  it.each([
+    [{ tel: ['010-1234-5678'] }, '성함'],
+    [{ ...valid, tel: ['없음'] }, '연락처'],
+    [{ ...valid, mail: ['not-email'] }, '이메일'],
+    [{ ...valid, topic: ['a'.repeat(2001)] }, '너무 깁니다'],
+  ])('잘못된 입력을 거부한다 %#', (values, message) => {
+    expect(() => parseSubmission(fields, mapping, 'PHONE', values)).toThrow(
+      message,
+    );
+  });
+});
+
+describe('normalizePhone', () => {
+  it.each([
+    ['010-1234-5678', '01012345678'],
+    ['010 1234 5678', '01012345678'],
+    ['+82 10-1234-5678', '01012345678'],
+    ['+82 010-1234-5678', '01012345678'],
+    ['+1 415-555-0100', '+14155550100'],
+    ['123', null],
+    ['전화번호', null],
+  ])('%s → %s', (input, expected) => {
+    expect(normalizePhone(input)).toBe(expected);
+  });
+});

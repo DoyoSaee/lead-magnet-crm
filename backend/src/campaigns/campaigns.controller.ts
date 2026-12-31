@@ -1,0 +1,152 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Res,
+} from '@nestjs/common';
+import {
+  ApiConflictResponse,
+  ApiCookieAuth,
+  ApiCreatedResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiProduces,
+  ApiTags,
+  ApiUnauthorizedResponse,
+  ApiUnprocessableEntityResponse,
+} from '@nestjs/swagger';
+import type { Response } from 'express';
+import { sendFormPage } from '../forms/form-page';
+import { SubmittedValuesDto } from '../forms/submitted-values.dto';
+import {
+  CampaignBasicsDto,
+  CampaignDto,
+  CampaignSummaryDto,
+  TestSubmissionResultDto,
+  UpdateMappingDto,
+} from './campaigns.dto';
+import { CampaignsService } from './campaigns.service';
+
+@ApiCookieAuth()
+@ApiUnauthorizedResponse({ description: '로그인하지 않음' })
+@Controller('campaigns')
+export class CampaignsController {
+  constructor(private readonly campaigns: CampaignsService) {}
+
+  @Post()
+  @ApiTags('폼 관리 - 캠페인')
+  @ApiOperation({
+    summary: '캠페인 만들기',
+    description: '등록한 HTML로 신청 폼을 만들고 입력칸을 미리 연결한다.',
+  })
+  @ApiCreatedResponse({ type: CampaignDto })
+  @ApiNotFoundResponse({ description: 'HTML이 없음' })
+  create(@Body() dto: CampaignBasicsDto): Promise<CampaignDto> {
+    return this.campaigns.create(dto);
+  }
+
+  @Get()
+  @ApiTags('폼 관리 - 캠페인')
+  @ApiOperation({ summary: '캠페인 목록' })
+  @ApiOkResponse({ type: [CampaignSummaryDto] })
+  findAll(): Promise<CampaignSummaryDto[]> {
+    return this.campaigns.findAll();
+  }
+
+  @Get(':id')
+  @ApiTags('폼 관리 - 캠페인')
+  @ApiOperation({
+    summary: '캠페인 조회',
+    description: '배포 링크를 포함한다.',
+  })
+  @ApiOkResponse({ type: CampaignDto })
+  @ApiNotFoundResponse({ description: '캠페인이 없음' })
+  findOne(@Param('id', ParseUUIDPipe) id: string): Promise<CampaignDto> {
+    return this.campaigns.findOne(id);
+  }
+
+  @Put(':id')
+  @ApiTags('폼 관리 - 캠페인')
+  @ApiOperation({
+    summary: '캠페인 이름과 HTML 바꾸기',
+    description: 'HTML을 바꾸면 입력칸 연결과 테스트 결과를 초기화한다.',
+  })
+  @ApiOkResponse({ type: CampaignDto })
+  @ApiNotFoundResponse({ description: '캠페인이나 HTML이 없음' })
+  @ApiConflictResponse({ description: '이미 배포함' })
+  updateBasics(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CampaignBasicsDto,
+  ): Promise<CampaignDto> {
+    return this.campaigns.updateBasics(id, dto);
+  }
+
+  @Put(':id/mapping')
+  @ApiTags('폼 관리 - 캠페인')
+  @ApiOperation({
+    summary: '입력칸 연결하기',
+    description: '바꾸면 테스트 신청을 다시 해야 한다.',
+  })
+  @ApiOkResponse({ type: CampaignDto })
+  @ApiConflictResponse({ description: '이미 배포함' })
+  @ApiUnprocessableEntityResponse({ description: '연결이 올바르지 않음' })
+  updateMapping(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateMappingDto,
+  ): Promise<CampaignDto> {
+    return this.campaigns.updateMapping(id, dto);
+  }
+
+  @Get(':id/preview')
+  @ApiTags('폼 관리 - 캠페인')
+  @ApiOperation({
+    summary: '신청 폼 미리보기',
+    description: '공개 페이지와 같은 격리 설정으로 HTML을 보낸다.',
+  })
+  @ApiProduces('text/html')
+  @ApiOkResponse({ schema: { type: 'string' } })
+  async preview(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Res() response: Response,
+  ): Promise<void> {
+    sendFormPage(response, await this.campaigns.getPreviewHtml(id));
+  }
+
+  @Post(':id/test-submission')
+  @HttpCode(200)
+  @ApiTags('폼 관리 - 캠페인')
+  @ApiOperation({
+    summary: '테스트 신청',
+    description:
+      '실제 신청과 같은 검증을 하고 저장될 값을 돌려준다. 명단과 집계에는 넣지 않는다.',
+  })
+  @ApiOkResponse({ type: TestSubmissionResultDto })
+  @ApiConflictResponse({ description: '이미 배포했거나 그사이 바뀜' })
+  @ApiUnprocessableEntityResponse({ description: '입력값이 올바르지 않음' })
+  testSubmission(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SubmittedValuesDto,
+  ): Promise<TestSubmissionResultDto> {
+    return this.campaigns.testSubmission(id, dto.values);
+  }
+
+  @Post(':id/publish')
+  @HttpCode(200)
+  @ApiTags('배포 링크')
+  @ApiOperation({
+    summary: '배포하고 채널별 링크 만들기',
+    description:
+      '인스타그램, X, 유튜브, 스레드 링크를 하나씩 만들고 폼을 잠근다.',
+  })
+  @ApiOkResponse({ type: CampaignDto })
+  @ApiConflictResponse({ description: '이미 배포했거나 테스트 신청 전' })
+  publish(@Param('id', ParseUUIDPipe) id: string): Promise<CampaignDto> {
+    return this.campaigns.publish(id);
+  }
+}

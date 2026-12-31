@@ -1,0 +1,132 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform, Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsIn,
+  IsNotEmpty,
+  IsString,
+  IsUUID,
+  MaxLength,
+  ValidateIf,
+  ValidateNested,
+} from 'class-validator';
+import { MAPPING_TARGETS, type MappingTarget } from '../forms/field-mapping';
+import { Channel, DedupField } from '../generated/prisma/enums';
+import { HtmlFileDto } from '../html-files/html-files.dto';
+
+export class CampaignBasicsDto {
+  @ApiProperty({ example: '1월 식단표 이벤트' })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @IsNotEmpty({ message: '캠페인 이름을 입력해 주세요.' })
+  @MaxLength(100, { message: '캠페인 이름은 100자까지 쓸 수 있습니다.' })
+  name: string;
+
+  @ApiProperty({ format: 'uuid', description: '등록한 HTML' })
+  @IsUUID(undefined, { message: 'HTML을 골라 주세요.' })
+  htmlFileId: string;
+}
+
+export class FieldMappingDto {
+  @ApiProperty({ example: 'user_nm' })
+  @IsString()
+  key: string;
+
+  @ApiProperty({ enum: MAPPING_TARGETS })
+  @IsIn(MAPPING_TARGETS)
+  target: MappingTarget;
+}
+
+export class UpdateMappingDto {
+  @ApiProperty({
+    type: [FieldMappingDto],
+    description: '저장할 입력칸. 빠진 입력칸은 저장하지 않는다.',
+  })
+  @IsArray()
+  @ArrayMaxSize(200)
+  @ValidateNested({ each: true })
+  @Type(() => FieldMappingDto)
+  mapping: FieldMappingDto[];
+
+  @ApiProperty({
+    enum: DedupField,
+    enumName: 'DedupField',
+    nullable: true,
+    description: '중복 신청을 확인할 항목. 배포하려면 필요하다.',
+  })
+  @ValidateIf((_, value) => value !== null)
+  @IsIn(Object.values(DedupField))
+  dedupField: DedupField | null;
+}
+
+export class ChannelLinkDto {
+  @ApiProperty({ enum: Channel, enumName: 'Channel' })
+  channel: Channel;
+
+  @ApiProperty({ example: 'http://localhost:3000/f/3f9a1c07be' })
+  url: string;
+}
+
+export class CampaignSummaryDto {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty({ example: '1월 식단표 이벤트' })
+  name: string;
+
+  @ApiProperty({
+    type: Date,
+    nullable: true,
+    description: '배포한 시각. null이면 작성 중',
+  })
+  publishedAt: Date | null;
+
+  @ApiProperty()
+  createdAt: Date;
+}
+
+export class CampaignDto extends CampaignSummaryDto {
+  @ApiProperty({ type: HtmlFileDto })
+  htmlFile: HtmlFileDto;
+
+  @ApiProperty({ type: [FieldMappingDto] })
+  mapping: FieldMappingDto[];
+
+  @ApiProperty({ enum: DedupField, enumName: 'DedupField', nullable: true })
+  dedupField: DedupField | null;
+
+  @ApiProperty({
+    type: Date,
+    nullable: true,
+    description: '테스트 신청에 성공한 시각',
+  })
+  testedAt: Date | null;
+
+  @ApiProperty({
+    type: [ChannelLinkDto],
+    description: '채널별 배포 링크. 배포하기 전에는 비어 있다.',
+  })
+  links: ChannelLinkDto[];
+}
+
+export class TestSubmissionResultDto {
+  @ApiPropertyOptional({ type: String, nullable: true })
+  name: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  phone: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  email: string | null;
+
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: {
+      oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+    },
+  })
+  extra: Record<string, string | string[]>;
+}

@@ -2,13 +2,19 @@ import * as cheerio from 'cheerio';
 
 export type CrmTarget = 'NAME' | 'PHONE' | 'EMAIL';
 
+/** 고르는 입력칸의 선택지. 명단에는 화면에 보이는 label을 저장한다. */
+export interface FieldOption {
+  value: string;
+  label: string;
+}
+
 export interface HtmlField {
   /** 신청 데이터의 키. 공개 HTML의 name과 같다. */
   key: string;
   label: string;
   type: string;
   required: boolean;
-  options?: string[];
+  options?: FieldOption[];
   suggestion: CrmTarget | null;
 }
 
@@ -196,17 +202,21 @@ function toFields($: Doc, form: Selection): HtmlField[] {
     if (suggestion && suggested.has(suggestion)) suggestion = null;
     if (suggestion) suggested.add(suggestion);
 
-    let options: string[] | undefined;
+    let options: FieldOption[] | undefined;
     if (type === 'select') {
       options = $(first)
         .find('option')
         .toArray()
         .filter((o) => $(o).attr('value') !== '')
-        .map((o) => clean($(o).text()));
+        .map((o) => {
+          const label = clean($(o).text());
+          return { value: $(o).attr('value') ?? label, label };
+        });
     } else if (type === 'radio' || elements.length > 1) {
-      options = elements.map(
-        (el) => ownLabel($, el) || clean($(el).attr('value') ?? ''),
-      );
+      options = elements.map((el) => {
+        const value = $(el).attr('value') ?? 'on';
+        return { value, label: ownLabel($, el) || clean(value) };
+      });
     }
 
     return {
@@ -300,7 +310,7 @@ function findWarnings($: Doc, fields: HtmlField[]): HtmlIssue[] {
     (f) =>
       f.type === 'checkbox' &&
       /동의|개인정보|agree|consent|privacy/i.test(
-        [f.key, f.label, ...(f.options ?? [])].join(' '),
+        [f.key, f.label, ...(f.options ?? []).map((o) => o.label)].join(' '),
       ),
   );
   if (!hasConsent) {

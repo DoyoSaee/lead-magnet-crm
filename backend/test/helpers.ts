@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { setupApp } from '../src/app.setup';
+import { PrismaService } from '../src/prisma/prisma.service';
 
 export const ORIGIN = 'http://localhost:3000';
 export const CREDENTIALS = {
@@ -34,4 +35,10 @@ export async function loginAgent(app: NestExpressApplication) {
     .agent(app.getHttpServer())
     .set('Origin', ORIGIN)
     .set('Cookie', cookieOf(response));
+}
+
+/** 운영자 계정만 남기고 모두 지운다. */
+export async function resetData(app: NestExpressApplication) {
+  await app.get(PrismaService)
+    .$executeRaw`TRUNCATE html_files, campaigns CASCADE`;
 }

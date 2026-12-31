@@ -20,7 +20,11 @@ describe('analyzeHtml', () => {
       ['exercise', '운동 경험', 'radio', null],
       ['agree', expect.stringContaining('동의합니다'), 'checkbox', null],
     ]);
-    expect(fields[3].options).toEqual(['없음', '가끔', '자주']);
+    expect(fields[3].options).toEqual([
+      { value: 'none', label: '없음' },
+      { value: 'some', label: '가끔' },
+      { value: 'often', label: '자주' },
+    ]);
     expect(fields.map((f) => f.required)).toEqual([
       true,
       true,
