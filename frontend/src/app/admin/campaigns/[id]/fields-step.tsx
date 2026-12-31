@@ -4,11 +4,11 @@ import { ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { NativeSelect } from "@/components/native-select";
+import { PagePreview } from "@/components/page-preview";
 import { Button } from "@/components/ui/button";
 import { callApi, messageOf } from "@/lib/api-client";
 import type { Campaign, DedupField, FieldMapping, Target } from "@/lib/campaign";
 import type { HtmlField } from "@/lib/html-file";
-import { cn } from "@/lib/utils";
 import { StepTitle } from "../flow-header";
 
 type Choice = Target | "NONE";
@@ -218,20 +218,6 @@ export function FieldsStep({ campaign }: { campaign: Campaign }) {
         <PagePreview htmlFileId={htmlFile.id} className="sticky top-8 h-[min(40rem,80dvh)]" />
       </aside>
     </div>
-  );
-}
-
-/** 읽기 전용 미리보기. 여기서는 신청할 수 없다. */
-function PagePreview({ htmlFileId, className }: { htmlFileId: string; className?: string }) {
-  return (
-    <iframe
-      src={`/api/html-files/${htmlFileId}/preview`}
-      title="신청 페이지 미리보기"
-      loading="lazy"
-      sandbox="allow-scripts"
-      referrerPolicy="no-referrer"
-      className={cn("w-full rounded-2xl border bg-white", className)}
-    />
   );
 }
 

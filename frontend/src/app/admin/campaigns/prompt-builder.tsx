@@ -1,21 +1,17 @@
 "use client";
 
-import { useState } from "react";
 import { CopyPrompt } from "@/components/copy-prompt";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   type Art,
   buildCreatePrompt,
-  EXAMPLE_ANSWERS,
   FIELD_CHOICES,
   hasContact,
-  INITIAL_ANSWERS,
   MOOD_CHOICES,
   type PromptAnswers,
 } from "@/lib/prompt";
 import { cn } from "@/lib/utils";
-import { AiExamples } from "./ai-examples";
 
 const ART_CHOICES: { value: Art; label: string }[] = [
   { value: "draw", label: "그림 그려 넣기" },
@@ -24,9 +20,14 @@ const ART_CHOICES: { value: Art; label: string }[] = [
 ];
 
 /** 쉬운 질문에 답하면 AI에 붙여 넣을 요청문을 만들어 준다. */
-export function PromptBuilder() {
-  const [answers, setAnswers] = useState<PromptAnswers>(INITIAL_ANSWERS);
-  const update = (patch: Partial<PromptAnswers>) => setAnswers({ ...answers, ...patch });
+export function PromptBuilder({
+  answers,
+  onChange,
+}: {
+  answers: PromptAnswers;
+  onChange: (answers: PromptAnswers) => void;
+}) {
+  const update = (patch: Partial<PromptAnswers>) => onChange({ ...answers, ...patch });
 
   const missing = !answers.topic.trim()
     ? "무엇을 나눠주는지 적으면 복사할 수 있어요."
@@ -36,8 +37,6 @@ export function PromptBuilder() {
 
   return (
     <div className="grid gap-6">
-      <AiExamples onUse={() => setAnswers(EXAMPLE_ANSWERS)} />
-
       <div className="grid gap-2">
         <Label htmlFor="topic">무엇을 나눠주나요?</Label>
         <Input

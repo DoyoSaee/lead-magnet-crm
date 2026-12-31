@@ -19,7 +19,7 @@ export function AiExamples({ onUse }: { onUse: () => void }) {
         “{EXAMPLE_ANSWERS.mood} 느낌으로 <b>{EXAMPLE_ANSWERS.topic}</b> 신청 페이지를 만들어줘. 맨
         위에는 {EXAMPLE_ANSWERS.artDetail}를 그려줘.”
       </p>
-      <ul className="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-2">
+      <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2">
         {EXAMPLES.map(({ ai, src }) => (
           <li key={ai} className="w-40 shrink-0 snap-center sm:flex-1">
             <a href={src} target="_blank" rel="noreferrer" className="block">
@@ -39,7 +39,7 @@ export function AiExamples({ onUse }: { onUse: () => void }) {
         같은 요청문으로 만든 실제 결과예요. 같은 AI라도 만들 때마다 조금씩 달라져요.
       </p>
       <Button type="button" variant="outline" className="h-11 w-full border-input" onClick={onUse}>
-        이 예시로 아래 답 채워 보기
+        이 예시로 요청문 만들어 보기
       </Button>
     </section>
   );

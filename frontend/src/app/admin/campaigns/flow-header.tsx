@@ -29,7 +29,7 @@ export function FlowHeader({ step, campaignId }: { step: Step; campaignId?: stri
           캠페인 만들기
         </p>
       </div>
-      <ol className="mt-3 grid max-w-xl grid-cols-3 gap-1.5 text-sm font-bold">
+      <ol className="mt-3 grid max-w-xl grid-cols-3 lg:max-w-132 gap-1.5 text-sm font-bold">
         {STEPS.map(({ key, label }, index) => {
           const done = index < current;
           const content = (
