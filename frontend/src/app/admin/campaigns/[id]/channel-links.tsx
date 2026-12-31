@@ -19,7 +19,6 @@ export function ChannelLinks({
   const [last, setLast] = useState<{ channel: Channel; ok: boolean } | null>(null);
 
   async function handleCopy(channel: Channel, url: string) {
-    setLast(null);
     try {
       await navigator.clipboard.writeText(url);
       setLast({ channel, ok: true });
@@ -56,7 +55,7 @@ export function ChannelLinks({
                 <Button
                   variant="secondary"
                   aria-label={`${label} 링크 복사`}
-                  className={cn("h-11 px-4", result?.ok && "bg-success-soft text-success")}
+                  className={cn("h-11 sm:w-24", result?.ok && "bg-success-soft text-success")}
                   onClick={() => handleCopy(channel, url)}
                 >
                   {result?.ok ? <Check aria-hidden /> : <Copy aria-hidden />}
