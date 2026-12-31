@@ -26,7 +26,11 @@ describe('HTML 등록', () => {
 
     const list = await agent.get('/api/html-files').expect(200);
     expect(list.body).toEqual([
-      expect.objectContaining({ id: created.body.id, name: '식단표 신청' }),
+      expect.objectContaining({
+        id: created.body.id,
+        name: '식단표 신청',
+        warningCount: 0,
+      }),
     ]);
     const detail = await agent
       .get(`/api/html-files/${created.body.id}`)
@@ -52,6 +56,47 @@ describe('HTML 등록', () => {
     await upload(Buffer.from([0xb0, 0xa1])).expect(400);
     await upload(Buffer.alloc(2 * 1024 * 1024 + 1, 'a')).expect(413);
     await agent.post('/api/html-files').expect(400);
+  });
+
+  it('잘못 등록한 HTML을 지울 수 있다', async () => {
+    const { body } = await agent
+      .post('/api/html-files')
+      .attach('file', '../samples/minimal.html')
+      .expect(201);
+    const list = await agent.get('/api/html-files').expect(200);
+    expect(list.body[0].warningCount).toBe(1);
+    await agent.delete(`/api/html-files/${body.id}`).expect(204);
+    expect((await agent.get('/api/html-files')).body).toEqual([]);
+    await agent.delete(`/api/html-files/${body.id}`).expect(404);
+  });
+
+  it('캠페인에서 쓰는 HTML은 지울 수 없다', async () => {
+    const { body } = await agent
+      .post('/api/html-files')
+      .attach('file', SAMPLE)
+      .expect(201);
+    await agent
+      .post('/api/campaigns')
+      .send({ name: '식단표', htmlFileId: body.id })
+      .expect(201);
+    await agent.delete(`/api/html-files/${body.id}`).expect(409);
+    await agent.get(`/api/html-files/${body.id}`).expect(200);
+  });
+
+  it('미리보기를 격리해서 보낸다', async () => {
+    const { body } = await agent
+      .post('/api/html-files')
+      .attach('file', SAMPLE)
+      .expect(201);
+    const page = await agent
+      .get(`/api/html-files/${body.id}/preview`)
+      .expect(200);
+    expect(page.headers['content-security-policy']).toContain(
+      'sandbox allow-scripts allow-forms;',
+    );
+    await request(app.getHttpServer())
+      .get(`/api/html-files/${body.id}/preview`)
+      .expect(401);
   });
 
   it('로그인하지 않으면 등록하거나 볼 수 없다', async () => {

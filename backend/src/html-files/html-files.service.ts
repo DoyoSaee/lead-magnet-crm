@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
   UnprocessableEntityException,
@@ -7,7 +8,7 @@ import {
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { analyzeHtml } from './html-analyzer';
-import { HtmlFileDto, HtmlFileSummaryDto } from './html-files.dto';
+import { HtmlFileDto, HtmlFileListItemDto } from './html-files.dto';
 
 const DETAIL = {
   id: true,
@@ -46,11 +47,15 @@ export class HtmlFilesService {
     return created as unknown as HtmlFileDto;
   }
 
-  findAll(): Promise<HtmlFileSummaryDto[]> {
-    return this.prisma.htmlFile.findMany({
-      select: { id: true, name: true, createdAt: true },
+  async findAll(): Promise<HtmlFileListItemDto[]> {
+    const files = await this.prisma.htmlFile.findMany({
+      select: { id: true, name: true, warnings: true, createdAt: true },
       orderBy: { createdAt: 'desc' },
     });
+    return files.map(({ warnings, ...file }) => ({
+      ...file,
+      warningCount: (warnings as unknown[]).length,
+    }));
   }
 
   async findOne(id: string): Promise<HtmlFileDto> {
@@ -60,6 +65,27 @@ export class HtmlFilesService {
     });
     if (!file) throw new NotFoundException('HTML을 찾을 수 없습니다.');
     return file as unknown as HtmlFileDto;
+  }
+
+  async getContent(id: string): Promise<string> {
+    const file = await this.prisma.htmlFile.findUnique({
+      where: { id },
+      select: { content: true },
+    });
+    if (!file) throw new NotFoundException('HTML을 찾을 수 없습니다.');
+    return file.content;
+  }
+
+  /** 캠페인에서 쓰지 않는 HTML만 지운다. */
+  async remove(id: string): Promise<void> {
+    const { count } = await this.prisma.htmlFile.deleteMany({
+      where: { id, forms: { none: {} } },
+    });
+    if (count) return;
+    await this.findOne(id);
+    throw new ConflictException(
+      '캠페인에서 쓰고 있는 HTML은 지울 수 없습니다.',
+    );
   }
 }
 

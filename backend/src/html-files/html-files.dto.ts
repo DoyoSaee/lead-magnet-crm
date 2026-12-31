@@ -55,6 +55,11 @@ export class HtmlFileSummaryDto {
   createdAt: Date;
 }
 
+export class HtmlFileListItemDto extends HtmlFileSummaryDto {
+  @ApiProperty({ example: 1, description: '등록할 때 찾은 주의 사항의 수' })
+  warningCount: number;
+}
+
 export class HtmlFileDto extends HtmlFileSummaryDto {
   @ApiProperty({ type: [HtmlFieldDto] })
   fields: HtmlFieldDto[];

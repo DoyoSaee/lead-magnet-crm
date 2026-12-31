@@ -1,10 +1,13 @@
 import {
   BadRequestException,
   Controller,
+  Delete,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
+  Res,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
@@ -12,20 +15,25 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBadRequestResponse,
   ApiBody,
+  ApiConflictResponse,
   ApiConsumes,
   ApiCookieAuth,
   ApiCreatedResponse,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiPayloadTooLargeResponse,
+  ApiProduces,
   ApiTags,
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
+import type { Response } from 'express';
+import { sendFormPage } from '../forms/form-page';
 import {
   HtmlFileDto,
-  HtmlFileSummaryDto,
+  HtmlFileListItemDto,
   HtmlRejectedDto,
 } from './html-files.dto';
 import { HtmlFilesService } from './html-files.service';
@@ -72,8 +80,8 @@ export class HtmlFilesController {
 
   @Get()
   @ApiOperation({ summary: '등록한 HTML 목록' })
-  @ApiOkResponse({ type: [HtmlFileSummaryDto] })
-  findAll(): Promise<HtmlFileSummaryDto[]> {
+  @ApiOkResponse({ type: [HtmlFileListItemDto] })
+  findAll(): Promise<HtmlFileListItemDto[]> {
     return this.htmlFiles.findAll();
   }
 
@@ -83,5 +91,30 @@ export class HtmlFilesController {
   @ApiNotFoundResponse({ description: 'HTML이 없음' })
   findOne(@Param('id', ParseUUIDPipe) id: string): Promise<HtmlFileDto> {
     return this.htmlFiles.findOne(id);
+  }
+
+  @Get(':id/preview')
+  @ApiOperation({
+    summary: '등록한 HTML 미리보기',
+    description: '공개 페이지와 같은 격리 설정으로 HTML을 보낸다.',
+  })
+  @ApiProduces('text/html')
+  @ApiOkResponse({ schema: { type: 'string' } })
+  @ApiNotFoundResponse({ description: 'HTML이 없음' })
+  async preview(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Res() response: Response,
+  ): Promise<void> {
+    sendFormPage(response, await this.htmlFiles.getContent(id));
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  @ApiOperation({ summary: '등록한 HTML 삭제' })
+  @ApiNoContentResponse({ description: '삭제함' })
+  @ApiNotFoundResponse({ description: 'HTML이 없음' })
+  @ApiConflictResponse({ description: '캠페인에서 쓰고 있음' })
+  remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    return this.htmlFiles.remove(id);
   }
 }
