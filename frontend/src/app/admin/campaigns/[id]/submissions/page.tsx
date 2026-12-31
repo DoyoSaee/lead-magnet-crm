@@ -27,7 +27,7 @@ export default async function SubmissionsPage({
       {result.items.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">
           {result.total === 0
-            ? "아직 신청자가 없어요. 배포 링크를 채널에 올려 주세요."
+            ? "아직 신청자가 없어요. 공유 링크를 채널에 올려 주세요."
             : "이 쪽에는 신청자가 없어요."}
         </p>
       ) : (

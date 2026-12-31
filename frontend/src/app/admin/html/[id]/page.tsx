@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { CopyPrompt } from "@/components/copy-prompt";
-import { IssueList } from "@/components/issue-list";
 import { PageThumbnail } from "@/components/page-thumbnail";
+import { buttonVariants } from "@/components/ui/button";
+import { WarningBox } from "@/components/warning-box";
 import { getFromBackend } from "@/lib/backend";
-import { buildFixPrompt, type HtmlFile, TARGET_LABELS } from "@/lib/html-file";
+import { type HtmlFile, TARGET_LABELS } from "@/lib/html-file";
+import { cn } from "@/lib/utils";
 import { DeleteButton } from "./delete-button";
 
 export default async function HtmlDetailPage({ params }: PageProps<"/admin/html/[id]">) {
@@ -12,7 +13,7 @@ export default async function HtmlDetailPage({ params }: PageProps<"/admin/html/
   return (
     <>
       <Link href="/admin/html" className="text-sm text-muted-foreground underline">
-        내 신청 페이지
+        페이지 보관함
       </Link>
       <h1 className="mt-2 text-2xl font-extrabold tracking-tight break-words">{file.name}</h1>
       <PageThumbnail
@@ -21,17 +22,17 @@ export default async function HtmlDetailPage({ params }: PageProps<"/admin/html/
         className="mt-4 aspect-3/4 w-56"
       />
 
+      <Link
+        href={`/admin/campaigns/new?htmlFileId=${id}`}
+        className={cn(buttonVariants(), "mt-4 h-12 w-full text-base sm:w-fit sm:px-6")}
+      >
+        이 페이지로 캠페인 만들기
+      </Link>
+
       {file.warnings.length > 0 && (
-        <section className="mt-6 grid gap-3 rounded-xl border border-amber-400 bg-amber-50 p-4 text-amber-950">
-          <h2 className="text-lg font-bold">올렸지만 확인이 필요해요</h2>
-          <IssueList issues={file.warnings} />
-          <details>
-            <summary className="cursor-pointer py-2 text-sm font-medium">
-              AI 수정 요청문 보기
-            </summary>
-            <CopyPrompt text={buildFixPrompt(file.warnings)} />
-          </details>
-        </section>
+        <div className="mt-6">
+          <WarningBox issues={file.warnings} />
+        </div>
       )}
 
       <section className="mt-6">

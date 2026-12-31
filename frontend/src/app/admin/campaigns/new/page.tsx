@@ -1,29 +1,20 @@
-import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
-import { getFromBackend } from "@/lib/backend";
-import type { HtmlFileSummary } from "@/lib/html-file";
-import { cn } from "@/lib/utils";
-import { BasicsForm } from "../basics-form";
+import { getFromBackend, requestBackend } from "@/lib/backend";
+import type { HtmlFile, HtmlFileListItem } from "@/lib/html-file";
+import { FlowHeader } from "../flow-header";
+import { PageStep } from "../page-step";
 
-export default async function NewCampaignPage() {
-  const files = await getFromBackend<HtmlFileSummary[]>("/html-files");
+export default async function NewCampaignPage({ searchParams }: PageProps<"/admin/campaigns/new">) {
+  const { htmlFileId } = await searchParams;
+  const files = await getFromBackend<HtmlFileListItem[]>("/html-files");
+  // 보관함에 있는 페이지만 미리 고른다. 없어졌으면 다시 고르게 한다.
+  const known = files.find((file) => file.id === htmlFileId);
+  const response = known && (await requestBackend(`/html-files/${known.id}`));
+  const initialFile = response?.ok ? ((await response.json()) as HtmlFile) : null;
+
   return (
     <>
-      <h1 className="text-2xl font-extrabold tracking-tight">캠페인 만들기</h1>
-      <div className="mt-6">
-        {files.length > 0 ? (
-          <BasicsForm files={files} />
-        ) : (
-          <div className="grid gap-4">
-            <p className="text-sm text-muted-foreground">
-              캠페인을 만들려면 먼저 신청 페이지를 올려야 해요.
-            </p>
-            <Link href="/admin/html/new" className={cn(buttonVariants(), "h-11 w-full sm:w-fit")}>
-              신청 페이지 올리러 가기
-            </Link>
-          </div>
-        )}
-      </div>
+      <FlowHeader step="page" />
+      <PageStep files={files} initialFile={initialFile} />
     </>
   );
 }

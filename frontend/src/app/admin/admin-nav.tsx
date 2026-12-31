@@ -1,13 +1,13 @@
 "use client";
 
-import { FileText, Megaphone } from "lucide-react";
+import { Archive, Megaphone } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const MENUS = [
   { href: "/admin", label: "캠페인", Icon: Megaphone },
-  { href: "/admin/html", label: "신청 페이지", Icon: FileText },
+  { href: "/admin/html", label: "페이지 보관함", Icon: Archive },
 ];
 
 /** 스마트폰에서는 화면 아래 탭, 넓은 화면에서는 왼쪽 메뉴로 보인다. */

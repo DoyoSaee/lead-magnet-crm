@@ -22,7 +22,7 @@ export default async function CampaignListPage() {
       </div>
       {campaigns.length === 0 ? (
         <p className="mt-6 text-sm text-muted-foreground">
-          아직 만든 캠페인이 없어요. 올려 둔 신청 페이지로 첫 캠페인을 만들어 보세요.
+          아직 만든 캠페인이 없어요. AI가 만든 파일 하나로 신청을 받아 보세요.
         </p>
       ) : (
         <ul className="mt-5 grid gap-6">
@@ -43,7 +43,7 @@ export default async function CampaignListPage() {
                         : "bg-muted text-muted-foreground",
                     )}
                   >
-                    {campaign.publishedAt ? "배포됨" : "작성 중"}
+                    {campaign.publishedAt ? "공개 중" : "작성 중"}
                   </span>
                   <span className="mt-1 line-clamp-2 font-bold break-words">{campaign.name}</span>
                   <span className="block text-xs text-muted-foreground">

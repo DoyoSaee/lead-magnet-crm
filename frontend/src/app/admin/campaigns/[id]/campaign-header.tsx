@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 const TABS = [
   { key: "stats", label: "성과", path: "" },
   { key: "submissions", label: "신청자", path: "/submissions" },
-  { key: "links", label: "배포 링크", path: "/links" },
+  { key: "links", label: "공유 링크", path: "/links" },
 ] as const;
 
 /** 캠페인 이름과, 배포한 뒤에 보이는 탭 */
@@ -23,14 +23,17 @@ export function CampaignHeader({
       </Link>
       <h1 className="mt-2 text-2xl font-extrabold tracking-tight break-words">{campaign.name}</h1>
       {tab && (
-        <nav aria-label="캠페인 메뉴" className="-mx-4 mt-4 grid grid-cols-3 border-b sm:mx-0">
+        <nav
+          aria-label="캠페인 메뉴"
+          className="-mx-4 mt-4 grid grid-cols-3 border-b md:mx-0 md:flex md:gap-8"
+        >
           {TABS.map(({ key, label, path }) => (
             <Link
               key={key}
               href={`/admin/campaigns/${campaign.id}${path}`}
               aria-current={key === tab ? "page" : undefined}
               className={cn(
-                "grid h-12 place-content-center border-b-2 border-transparent text-muted-foreground",
+                "grid h-12 place-content-center border-b-3 border-transparent text-muted-foreground",
                 key === tab && "border-foreground font-bold text-foreground",
               )}
             >

@@ -1,7 +1,7 @@
 /** 브라우저에서 API를 호출한다. 실패하면 화면에 보여줄 메시지로 오류를 던진다. */
 export async function callApi<T>(
   path: string,
-  method: "POST" | "PUT" | "DELETE",
+  method: "GET" | "POST" | "PUT" | "DELETE",
   body?: unknown,
 ): Promise<T> {
   let response: Response;
@@ -9,7 +9,7 @@ export async function callApi<T>(
     response = await fetch(`/api${path}`, {
       method,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body ?? {}),
+      body: method === "GET" ? undefined : JSON.stringify(body ?? {}),
     });
   } catch {
     throw new Error("서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.");

@@ -5,6 +5,10 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+    --color-success: var(--success);
+    --color-success-soft: var(--success-soft);
+    --color-warning: var(--warning);
+    --color-warning-soft: var(--warning-soft);
     --font-heading: var(--font-sans);
     --font-sans: Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
@@ -49,30 +53,30 @@
 
 :root {
     --background: oklch(1 0 0);
-    --foreground: #17171a;
+    --foreground: #1c1922;
     --card: oklch(1 0 0);
-    --card-foreground: #17171a;
+    --card-foreground: #1c1922;
     --popover: oklch(1 0 0);
-    --popover-foreground: #17171a;
-    --primary: #dc2447;
+    --popover-foreground: #1c1922;
+    --primary: #d71653;
     --primary-foreground: #ffffff;
-    --secondary: #fff0f2;
-    --secondary-foreground: #b81a38;
-    --muted: #f6f6f8;
-    --muted-foreground: #66666e;
-    --accent: #fff0f2;
-    --accent-foreground: #b81a38;
-    --destructive: #b42318;
-    --border: #ececef;
-    --input: #dcdce1;
-    --ring: #f27a90;
+    --secondary: #fff0f4;
+    --secondary-foreground: #b70e43;
+    --muted: #f7f6f8;
+    --muted-foreground: #696570;
+    --accent: #fff0f4;
+    --accent-foreground: #b70e43;
+    --destructive: #b82822;
+    --border: #eceaf0;
+    --input: #8e8894;
+    --ring: #b70e43;
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
     --chart-3: oklch(0.439 0 0);
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
     --radius: 0.5rem;
-    --sidebar: oklch(0.985 0 0);
+    --sidebar: #faf9fb;
     --sidebar-foreground: oklch(0.145 0 0);
     --sidebar-primary: oklch(0.205 0 0);
     --sidebar-primary-foreground: oklch(0.985 0 0);
@@ -80,6 +84,10 @@
     --sidebar-accent-foreground: oklch(0.205 0 0);
     --sidebar-border: oklch(0.922 0 0);
     --sidebar-ring: oklch(0.708 0 0);
+    --success: #087358;
+    --success-soft: #e6f8f1;
+    --warning: #995000;
+    --warning-soft: #fff6e1;
 }
 
 .dark {

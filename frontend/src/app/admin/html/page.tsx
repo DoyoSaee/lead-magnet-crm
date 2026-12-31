@@ -11,14 +11,14 @@ export default async function HtmlListPage() {
   return (
     <>
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-extrabold tracking-tight">내 신청 페이지</h1>
-        <Link href="/admin/html/new" className={cn(buttonVariants(), "h-11 px-4")}>
-          신청 페이지 올리기
+        <h1 className="text-2xl font-extrabold tracking-tight">페이지 보관함</h1>
+        <Link href="/admin/campaigns/new" className={cn(buttonVariants(), "h-11 px-4")}>
+          캠페인 만들기
         </Link>
       </div>
       {files.length === 0 ? (
         <p className="mt-6 text-muted-foreground">
-          아직 올린 신청 페이지가 없어요. AI로 만든 신청 페이지를 올려 주세요.
+          아직 올린 신청 페이지가 없어요. 캠페인을 만들 때 올린 페이지가 여기에 모여요.
         </p>
       ) : (
         <ul className="mt-5 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3">
