@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import type { Channel } from '../generated/prisma/enums';
 import type { HtmlField } from '../html-files/html-analyzer';
 import { PrismaService } from '../prisma/prisma.service';
 import type { SubmissionPageDto } from './submissions.dto';
@@ -9,7 +10,11 @@ const PAGE_SIZE = 50;
 export class SubmissionsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findPage(campaignId: string, page: number): Promise<SubmissionPageDto> {
+  async findPage(
+    campaignId: string,
+    page: number,
+    channel?: Channel,
+  ): Promise<SubmissionPageDto> {
     const form = await this.prisma.form.findUnique({
       where: { campaignId },
       select: { htmlFile: { select: { fields: true } } },
@@ -17,10 +22,14 @@ export class SubmissionsService {
     if (!form) throw new NotFoundException('캠페인을 찾을 수 없어요.');
     const fields = form.htmlFile.fields as unknown as HtmlField[];
 
+    const where = {
+      campaignId,
+      ...(channel && { visit: { channelLink: { channel } } }),
+    };
     const [total, submissions] = await this.prisma.$transaction([
-      this.prisma.submission.count({ where: { campaignId } }),
+      this.prisma.submission.count({ where }),
       this.prisma.submission.findMany({
-        where: { campaignId },
+        where,
         include: {
           visit: { select: { channelLink: { select: { channel: true } } } },
         },

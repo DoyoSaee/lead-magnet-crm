@@ -21,15 +21,16 @@ export class SubmissionsController {
   @Get()
   @ApiOperation({
     summary: '캠페인의 신청자 명단',
-    description: '최근 신청부터 50명씩 보여준다.',
+    description:
+      '최근 신청부터 50명씩 보여준다. 채널을 정하면 그 채널로 들어온 신청만 보여준다.',
   })
   @ApiOkResponse({ type: SubmissionPageDto })
-  @ApiBadRequestResponse({ description: '쪽 번호가 올바르지 않음' })
+  @ApiBadRequestResponse({ description: '쪽 번호나 채널이 올바르지 않음' })
   @ApiNotFoundResponse({ description: '캠페인이 없음' })
   findPage(
     @Param('id', ParseUUIDPipe) id: string,
-    @Query() { page }: SubmissionsQueryDto,
+    @Query() { page, channel }: SubmissionsQueryDto,
   ): Promise<SubmissionPageDto> {
-    return this.submissions.findPage(id, page);
+    return this.submissions.findPage(id, page, channel);
   }
 }

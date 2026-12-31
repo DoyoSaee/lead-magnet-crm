@@ -176,6 +176,26 @@ describe('명단과 성과', () => {
     ]);
   });
 
+  it('명단을 채널로 거르고, 없는 채널은 거부한다', async () => {
+    const visitor = await visitForm(app, slugs.X);
+    await submit(slugs.X, visitor, '010-1111-2222');
+    await submit(slugs.X, visitor, '010-3333-4444');
+    const other = await visitForm(app, slugs.YOUTUBE);
+    await submit(slugs.YOUTUBE, other, '010-5555-6666');
+
+    const from = (channel: string) =>
+      agent.get(`/api/campaigns/${id}/submissions?channel=${channel}`);
+    const x = await from('X').expect(200);
+    expect(x.body.total).toBe(2);
+    expect(x.body.items.map((s: { phone: string }) => s.phone)).toEqual([
+      '01033334444',
+      '01011112222',
+    ]);
+    const threads = await from('THREADS').expect(200);
+    expect(threads.body).toMatchObject({ total: 0, items: [] });
+    await from('TIKTOK').expect(400);
+  });
+
   it('명단을 50명씩 나눈다', async () => {
     const { visitId } = await visitForm(app, slugs.X);
     await app.get(PrismaService).submission.createMany({

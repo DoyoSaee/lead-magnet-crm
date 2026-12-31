@@ -1,7 +1,14 @@
 import Link from "next/link";
+import { ChannelLogo } from "@/components/channel-logo";
 import { buttonVariants } from "@/components/ui/button";
 import { getFromBackend } from "@/lib/backend";
-import { CHANNELS, type Submission, type SubmissionPage } from "@/lib/campaign";
+import {
+  CHANNELS,
+  type CampaignStats,
+  type Channel,
+  type Submission,
+  type SubmissionPage,
+} from "@/lib/campaign";
 import { formatCount, formatDate, formatPhone } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CampaignHeader } from "../campaign-header";
@@ -12,31 +19,47 @@ export default async function SubmissionsPage({
   searchParams,
 }: PageProps<"/admin/campaigns/[id]/submissions">) {
   const { id } = await params;
-  const requested = Number((await searchParams).page);
+  const query = await searchParams;
+  const requested = Number(query.page);
   const page = Number.isInteger(requested) && requested > 0 ? requested : 1;
-  const [campaign, result] = await Promise.all([
+  const channel = (Object.keys(CHANNELS) as Channel[]).find((key) => key === query.channel);
+  const [campaign, result, stats] = await Promise.all([
     getPublishedCampaign(id),
-    getFromBackend<SubmissionPage>(`/campaigns/${id}/submissions?page=${page}`),
+    getFromBackend<SubmissionPage>(`/campaigns/${id}/submissions${hrefOf(page, channel)}`),
+    getFromBackend<CampaignStats>(`/stats/campaigns/${id}`),
   ]);
   const lastPage = Math.max(1, Math.ceil(result.total / result.pageSize));
 
   return (
     <>
       <CampaignHeader campaign={campaign} tab="submissions" />
-      <div className="mt-6 flex items-baseline justify-between gap-3">
-        <h2 className="text-lg font-bold">
-          신청 <span className="text-primary tabular-nums">{formatCount(result.total)}건</span>
-        </h2>
-        <p className="text-sm text-muted-foreground">최근 신청 순</p>
-      </div>
+      {stats.total.submissions > 0 && (
+        <nav aria-label="들어온 채널" className="mt-5 flex flex-wrap gap-2">
+          <FilterLink selected={!channel} count={stats.total.submissions}>
+            전체
+          </FilterLink>
+          {stats.channels.map((item) => (
+            <FilterLink
+              key={item.channel}
+              channel={item.channel}
+              selected={item.channel === channel}
+              count={item.submissions}
+            >
+              {CHANNELS[item.channel].label}
+            </FilterLink>
+          ))}
+        </nav>
+      )}
       {result.items.length === 0 ? (
-        <p className="mt-3 text-sm text-muted-foreground">
-          {result.total === 0
-            ? "아직 신청이 없어요. 공유 링크를 채널에 올려 주세요."
-            : "이 쪽에는 신청이 없어요."}
+        <p className="mt-6 text-muted-foreground">
+          {result.total > 0
+            ? "이 쪽에는 신청이 없어요."
+            : channel
+              ? `${CHANNELS[channel].label}에서 들어온 신청은 아직 없어요.`
+              : "아직 신청이 없어요. 공유 링크를 채널에 올려 주세요."}
         </p>
       ) : (
-        <ul className="mt-3 divide-y border-y">
+        <ul className="mt-4 divide-y border-y">
           {result.items.map((submission) => (
             <SubmissionItem key={submission.id} submission={submission} />
           ))}
@@ -44,21 +67,50 @@ export default async function SubmissionsPage({
       )}
       {(lastPage > 1 || page > lastPage) && (
         <nav aria-label="쪽 이동" className="mt-4 flex items-center justify-center gap-4 text-sm">
-          {page > 1 && <PageLink page={Math.min(page - 1, lastPage)}>이전</PageLink>}
+          {page > 1 && (
+            <PageLink href={hrefOf(Math.min(page - 1, lastPage), channel)}>이전</PageLink>
+          )}
           {page} / {lastPage}
-          {page < lastPage && <PageLink page={page + 1}>다음</PageLink>}
+          {page < lastPage && <PageLink href={hrefOf(page + 1, channel)}>다음</PageLink>}
         </nav>
       )}
     </>
   );
 }
 
-function PageLink({ page, children }: { page: number; children: string }) {
+const hrefOf = (page: number, channel?: Channel) =>
+  `?${new URLSearchParams({ page: String(page), ...(channel && { channel }) })}`;
+
+function FilterLink({
+  channel,
+  selected,
+  count,
+  children,
+}: {
+  channel?: Channel;
+  selected: boolean;
+  count: number;
+  children: string;
+}) {
   return (
     <Link
-      href={`?page=${page}`}
-      className={cn(buttonVariants({ variant: "outline" }), "h-11 px-4")}
+      href={hrefOf(1, channel)}
+      aria-current={selected ? "page" : undefined}
+      className={cn(
+        "flex h-11 items-center gap-1.5 rounded-full bg-muted pr-3.5 text-sm font-bold tabular-nums",
+        channel ? "pl-2" : "pl-3.5",
+        selected && "bg-foreground text-background",
+      )}
     >
+      {channel && <ChannelLogo channel={channel} small />}
+      {children} {formatCount(count)}
+    </Link>
+  );
+}
+
+function PageLink({ href, children }: { href: string; children: string }) {
+  return (
+    <Link href={href} className={cn(buttonVariants({ variant: "outline" }), "h-11 px-4")}>
       {children}
     </Link>
   );
@@ -70,7 +122,8 @@ function SubmissionItem({ submission }: { submission: Submission }) {
     <li className="grid gap-2 py-4 text-sm">
       <div className="flex items-start justify-between gap-3">
         <p className="min-w-0 text-base font-bold break-words">{name ?? "이름 없음"}</p>
-        <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-xs font-bold text-muted-foreground">
+        <span className="flex shrink-0 items-center gap-1.5 font-bold">
+          <ChannelLogo channel={channel} small />
           {CHANNELS[channel].label}
         </span>
       </div>
