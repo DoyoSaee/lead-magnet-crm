@@ -12,6 +12,13 @@ test("비밀번호가 틀리면 이유를 알려주고 관리자 화면을 열�
   await expect(page).toHaveURL(/\/login$/);
 });
 
+test("데모 서버에서는 버튼 하나로 로그인하고, 데모용이라고 알려준다", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.getByText(/데모에만 넣은 버튼입니다/)).toBeVisible();
+  await page.getByRole("button", { name: "테스트 계정으로 둘러보기" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+});
+
 test.describe("로그인한 운영자", () => {
   test.use({ storageState: LOGIN_STATE });
 

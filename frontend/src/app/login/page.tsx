@@ -9,11 +9,17 @@ const DEV_ACCOUNT =
     ? { email: "admin@example.com", password: "change-me-1234" }
     : undefined;
 
+/** 과제 검토용 데모 서버에서만 정한다. 정하지 않으면 테스트 로그인 버튼이 없다. */
+function demoAccount() {
+  const { DEMO_EMAIL: email, DEMO_PASSWORD: password } = process.env;
+  return email && password ? { email, password } : undefined;
+}
+
 export default async function LoginPage() {
   if (await getOperator()) redirect("/admin");
   return (
     <main data-theme={await getTheme()} className="flex min-h-dvh items-center justify-center p-6">
-      <LoginForm defaults={DEV_ACCOUNT} />
+      <LoginForm defaults={DEV_ACCOUNT} demo={demoAccount()} />
     </main>
   );
 }

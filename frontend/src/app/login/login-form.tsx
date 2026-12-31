@@ -13,24 +13,27 @@ const ERRORS: Record<number, string> = {
   429: "로그인을 너무 많이 시도했어요. 1분 뒤에 다시 시도해 주세요.",
 };
 
-export function LoginForm({ defaults }: { defaults?: { email: string; password: string } }) {
+type Account = { email: string; password: string };
+
+export function LoginForm({ defaults, demo }: { defaults?: Account; demo?: Account }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    void login({ email: String(form.get("email")), password: String(form.get("password")) });
+  }
+
+  async function login(account: Account) {
     setPending(true);
     setError("");
     try {
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: form.get("email"),
-          password: form.get("password"),
-        }),
+        body: JSON.stringify(account),
       });
       if (response.ok) {
         router.replace("/admin");
@@ -84,6 +87,22 @@ export function LoginForm({ defaults }: { defaults?: { email: string; password: 
           {pending ? "로그인하는 중…" : "로그인"}
         </Button>
       </form>
+      {demo && (
+        <div className="mt-8 grid gap-3 border-t pt-8">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={pending}
+            onClick={() => login(demo)}
+            className="h-12 text-base"
+          >
+            테스트 계정으로 둘러보기
+          </Button>
+          <p className="text-center break-keep">
+            편하게 검토하실 수 있도록 데모에만 넣은 버튼입니다. 실제 운영에서는 보이지 않습니다.
+          </p>
+        </div>
+      )}
     </div>
   );
 }
