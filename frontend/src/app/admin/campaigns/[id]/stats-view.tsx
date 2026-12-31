@@ -1,7 +1,8 @@
 import { ChevronDown, Info } from "lucide-react";
 import Link from "next/link";
+import { ChannelLogo } from "@/components/channel-logo";
 import { buttonVariants } from "@/components/ui/button";
-import { type CampaignStats, CHANNELS } from "@/lib/campaign";
+import { type CampaignStats, CHANNELS, type Metrics } from "@/lib/campaign";
 import { formatCount, formatRate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -12,38 +13,38 @@ export function StatsView({
   campaignId: string;
   stats: CampaignStats;
 }) {
-  const converted = `${formatCount(total.visitors)}명 중 ${formatCount(total.convertedVisitors)}명이 신청했어요`;
   const most = Math.max(...channels.map((row) => row.submissions));
 
   return (
     <>
-      {/* 폰에서는 신청과 전환율을 크게, 방문 수를 작게 한 묶음으로 보여준다. */}
-      <dl className="mt-5 grid grid-cols-2 tabular-nums max-lg:gap-y-3 max-lg:rounded-2xl max-lg:bg-muted max-lg:p-4.5 lg:mt-7 lg:grid-cols-4 lg:gap-3">
-        <SmallTile label="방문" value={total.visits} unit="회" note="페이지를 연 횟수" />
-        <SmallTile label="방문자" value={total.visitors} unit="명" note="브라우저 기준" />
-        <div className="lg:rounded-2xl lg:bg-muted lg:p-5">
-          <dt className="text-sm font-medium lg:font-bold">신청</dt>
-          <dd className="text-[2rem]/10 font-extrabold tracking-tight">
-            {formatCount(total.submissions)}
-            <span className="ml-0.5 text-base font-bold lg:hidden">건</span>
-          </dd>
-          <dd className="hidden text-sm text-muted-foreground lg:block">명단에 저장한 건수</dd>
-        </div>
-        <div className="text-primary lg:rounded-2xl lg:bg-secondary lg:p-5 lg:text-secondary-foreground">
-          <dt className="text-sm font-medium lg:font-bold">전환율</dt>
-          <dd className="text-[2rem]/10 font-extrabold tracking-tight">
-            {formatRate(total.conversionRate)}
-          </dd>
-          <dd className="hidden text-sm lg:block">
-            {total.visitors > 0 ? converted : "방문자가 오면 계산해요"}
-          </dd>
-        </div>
-        {total.visitors > 0 && (
-          <div className="order-last col-span-2 text-sm text-muted-foreground lg:hidden">
-            <dt className="sr-only">신청한 방문자</dt>
-            <dd>방문자 {converted}.</dd>
-          </div>
-        )}
+      {total.visits > 0 && (
+        <p className="mt-6 text-xl font-bold tracking-tight md:text-2xl">{summarize(total)}</p>
+      )}
+      <dl className="mt-4 grid grid-cols-2 gap-2 tabular-nums lg:grid-cols-4 lg:gap-3">
+        <Tile
+          label="방문"
+          value={formatCount(total.visits)}
+          unit="번"
+          note="페이지를 열어 본 횟수"
+        />
+        <Tile
+          label="방문자"
+          value={formatCount(total.visitors)}
+          unit="명"
+          note="여러 번 와도 한 명"
+        />
+        <Tile
+          label="신청"
+          value={formatCount(total.submissions)}
+          unit="건"
+          note="명단에 저장된 신청"
+        />
+        <Tile
+          label="전환율"
+          value={formatRate(total.conversionRate)}
+          note="방문자 중 신청한 비율"
+          highlighted
+        />
       </dl>
 
       {total.visits === 0 && (
@@ -85,10 +86,13 @@ export function StatsView({
               {channels.map((row) => (
                 <tr key={row.channel}>
                   <th scope="row" className="py-4 text-left font-bold whitespace-nowrap lg:px-4">
-                    {CHANNELS[row.channel].label}
+                    <span className="flex items-center gap-2.5">
+                      <ChannelLogo channel={row.channel} small />
+                      {CHANNELS[row.channel].label}
+                    </span>
                   </th>
-                  <td className="py-4 pl-2 lg:px-4">{formatCount(row.visits)}</td>
-                  <td className="py-4 pl-2 lg:px-4">{formatCount(row.visitors)}</td>
+                  <td className="py-4 pl-2 lg:px-4">{formatCount(row.visits)}번</td>
+                  <td className="py-4 pl-2 lg:px-4">{formatCount(row.visitors)}명</td>
                   <td className="py-4 pl-2 lg:px-4">
                     <span className="flex items-center justify-end gap-3">
                       {/* 막대는 신청이 가장 많은 채널을 꽉 찬 길이로 둔다. */}
@@ -107,7 +111,7 @@ export function StatsView({
                           most > 0 && row.submissions === most && "font-bold text-primary",
                         )}
                       >
-                        {formatCount(row.submissions)}
+                        {formatCount(row.submissions)}건
                       </span>
                     </span>
                   </td>
@@ -117,6 +121,11 @@ export function StatsView({
             </tbody>
           </table>
         </div>
+        {channels.reduce((sum, row) => sum + row.visitors, 0) > total.visitors && (
+          <p className="mt-3 text-sm">
+            한 사람이 여러 채널로 들어오면 채널마다 한 명씩 세요. 그래서 더하면 전체보다 많아요.
+          </p>
+        )}
       </section>
 
       <details className="group/basis mt-3 text-sm text-muted-foreground">
@@ -129,36 +138,46 @@ export function StatsView({
           <li>방문은 신청 페이지가 열린 횟수예요. 새로 고침과 내가 연 것도 세요.</li>
           <li>방문자는 브라우저로 구분한 사람 수예요. 기기가 다르면 따로 세요.</li>
           <li>전환율은 신청한 방문자를 전체 방문자로 나눈 값이에요.</li>
-          <li>
-            한 사람이 여러 채널로 들어오면 채널마다 세지만 전체에서는 한 명이에요. 그래서 채널별
-            방문자의 합이 전체보다 클 수 있어요.
-          </li>
         </ul>
       </details>
     </>
   );
 }
 
-/** 폰에서는 한 줄로 작게, 넓은 화면에서는 다른 숫자와 같은 크기로 보인다. */
-function SmallTile({
+/** 숫자를 한 문장으로 풀어서 보여준다. */
+function summarize({ visits, visitors, convertedVisitors }: Metrics) {
+  const visited = `${formatCount(visitors)}명이 ${formatCount(visits)}번 열어 봤고,`;
+  return convertedVisitors > 0
+    ? `${visited} 그중 ${formatCount(convertedVisitors)}명이 신청했어요.`
+    : `${visited} 아직 신청은 없어요.`;
+}
+
+function Tile({
   label,
   value,
   unit,
   note,
+  highlighted = false,
 }: {
   label: string;
-  value: number;
-  unit: string;
+  value: string;
+  unit?: string;
   note: string;
+  highlighted?: boolean;
 }) {
   return (
-    <div className="max-lg:order-1 max-lg:flex max-lg:gap-2 max-lg:border-t max-lg:border-input/40 max-lg:pt-3 lg:rounded-2xl lg:bg-muted lg:p-5">
-      <dt className="text-sm font-medium lg:font-bold">{label}</dt>
-      <dd className="text-sm font-bold lg:text-[2rem]/10 lg:font-extrabold lg:tracking-tight">
-        {formatCount(value)}
-        <span className="lg:hidden">{unit}</span>
+    <div
+      className={cn(
+        "rounded-2xl bg-muted p-4 lg:p-5",
+        highlighted && "bg-secondary text-secondary-foreground",
+      )}
+    >
+      <dt className="font-bold">{label}</dt>
+      <dd className="mt-1 text-[2rem]/10 font-extrabold tracking-tight">
+        {value}
+        {unit && <span className="ml-0.5 text-lg font-bold">{unit}</span>}
       </dd>
-      <dd className="hidden text-sm text-muted-foreground lg:block">{note}</dd>
+      <dd className="mt-1 text-sm">{note}</dd>
     </div>
   );
 }

@@ -185,6 +185,12 @@ export class CampaignsService {
     return this.findOne(id);
   }
 
+  /** 링크, 방문, 신청자 명단까지 함께 지운다. 올린 HTML은 남긴다. */
+  async remove(id: string): Promise<void> {
+    const { count } = await this.prisma.campaign.deleteMany({ where: { id } });
+    if (!count) throw new NotFoundException('캠페인을 찾을 수 없어요.');
+  }
+
   private async initialForm(htmlFileId: string) {
     const htmlFile = await this.prisma.htmlFile.findUnique({
       where: { id: htmlFileId },

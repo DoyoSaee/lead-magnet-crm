@@ -21,14 +21,18 @@ const LOGOS: Record<Channel, { tile: string; path: string }> = {
   },
 };
 
-export function ChannelLogo({ channel }: { channel: Channel }) {
+export function ChannelLogo({ channel, small = false }: { channel: Channel; small?: boolean }) {
   const { tile, path } = LOGOS[channel];
   return (
     <span
       aria-hidden
-      className={cn("grid size-12 shrink-0 place-content-center rounded-[0.875rem]", tile)}
+      className={cn(
+        "grid shrink-0 place-content-center",
+        small ? "size-7 rounded-lg" : "size-12 rounded-[0.875rem]",
+        tile,
+      )}
     >
-      <svg viewBox="0 0 24 24" fill="currentColor" className="size-7">
+      <svg viewBox="0 0 24 24" fill="currentColor" className={small ? "size-4" : "size-7"}>
         <path d={path} />
       </svg>
     </span>

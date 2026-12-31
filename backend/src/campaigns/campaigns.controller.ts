@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
@@ -14,6 +15,7 @@ import {
   ApiConflictResponse,
   ApiCookieAuth,
   ApiCreatedResponse,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -157,5 +159,19 @@ export class CampaignsController {
   @ApiConflictResponse({ description: '이미 배포했거나 테스트 신청 전' })
   publish(@Param('id', ParseUUIDPipe) id: string): Promise<CampaignDto> {
     return this.campaigns.publish(id);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  @ApiTags('폼 관리 - 캠페인')
+  @ApiOperation({
+    summary: '캠페인 삭제',
+    description:
+      '배포 링크, 방문 기록, 신청자 명단도 함께 지운다. 등록한 HTML은 남는다.',
+  })
+  @ApiNoContentResponse({ description: '삭제함' })
+  @ApiNotFoundResponse({ description: '캠페인이 없음' })
+  remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    return this.campaigns.remove(id);
   }
 }

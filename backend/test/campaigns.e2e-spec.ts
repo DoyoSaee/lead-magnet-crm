@@ -200,11 +200,23 @@ describe('캠페인', () => {
     expect(page.text).toContain('lead-form:submit');
   });
 
+  it('작성 중인 캠페인을 지워도 올린 페이지는 남는다', async () => {
+    const { id } = await create();
+    await agent.delete(`/api/campaigns/${id}`).expect(204);
+    await agent.get(`/api/campaigns/${id}`).expect(404);
+    await agent.delete(`/api/campaigns/${id}`).expect(404);
+    await agent.get(`/api/html-files/${htmlFileId}`).expect(200);
+  });
+
   it('로그인하지 않으면 캠페인과 미리보기를 볼 수 없다', async () => {
     const { id } = await create();
     const server = app.getHttpServer();
     await request(server).get('/api/campaigns').expect(401);
     await request(server).get(`/api/campaigns/${id}/preview`).expect(401);
+    await request(server)
+      .delete(`/api/campaigns/${id}`)
+      .set('Origin', 'http://localhost:3000')
+      .expect(401);
   });
 
   it('형식이 틀린 요청은 400으로 거부한다', async () => {

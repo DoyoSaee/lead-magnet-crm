@@ -18,6 +18,7 @@ describe('공개 신청', () => {
   let app: NestExpressApplication;
   let prisma: PrismaService;
   let agent: Awaited<ReturnType<typeof loginAgent>>;
+  let id: string;
   let slugs: Record<string, string>;
 
   beforeAll(async () => {
@@ -27,7 +28,7 @@ describe('공개 신청', () => {
   });
   beforeEach(async () => {
     await resetData(app);
-    ({ slugs } = await publishCampaign(agent));
+    ({ id, slugs } = await publishCampaign(agent));
   });
   afterAll(() => app.close());
 
@@ -60,6 +61,20 @@ describe('공개 신청', () => {
       dedupKey: '01012345678',
       visit: { channelLink: { channel: 'YOUTUBE' } },
     });
+  });
+
+  it('캠페인을 지우면 링크가 닫히고 그 캠페인의 방문과 명단만 사라진다', async () => {
+    const other = await publishCampaign(agent);
+    await submit(slugs.X, await visit(slugs.X)).expect(204);
+    await submit(other.slugs.X, await visit(other.slugs.X)).expect(204);
+    await agent.delete(`/api/campaigns/${id}`).expect(204);
+
+    await request(app.getHttpServer())
+      .get(`/api/public/forms/${slugs.X}`)
+      .expect(404);
+    expect(await prisma.visit.count()).toBe(1);
+    const left = await prisma.submission.findMany();
+    expect(left.map((s) => s.campaignId)).toEqual([other.id]);
   });
 
   it('다시 방문하면 방문은 늘고 방문자는 그대로다', async () => {

@@ -7,6 +7,7 @@ import { getFromBackend } from "@/lib/backend";
 import type { CampaignSummary, Metrics } from "@/lib/campaign";
 import { formatCount, formatDay, formatRate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { DeleteCampaign } from "./delete-campaign";
 
 const FILTERS = [
   { key: undefined, label: "전체", matches: () => true },
@@ -89,7 +90,7 @@ export default async function CampaignListPage({ searchParams }: PageProps<"/adm
 function CampaignRow({ campaign, metrics }: { campaign: CampaignSummary; metrics?: Metrics }) {
   const { id, name, publishedAt, createdAt } = campaign;
   return (
-    <li>
+    <li className="relative">
       <Link
         href={`/admin/campaigns/${id}`}
         className="-mx-2 flex items-center gap-4 rounded-2xl px-2 py-4.5 hover:bg-muted active:bg-muted"
@@ -126,6 +127,12 @@ function CampaignRow({ campaign, metrics }: { campaign: CampaignSummary; metrics
           )}
         </span>
       </Link>
+      <DeleteCampaign
+        id={id}
+        name={name}
+        published={publishedAt !== null}
+        submissions={metrics?.submissions ?? 0}
+      />
     </li>
   );
 }
