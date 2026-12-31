@@ -1,2 +1,12 @@
 ASSIGNMENT.md
 HANDOFF.md
+
+node_modules/
+dist/
+coverage/
+.next/
+.env
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+backend/src/generated/

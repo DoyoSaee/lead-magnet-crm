@@ -1,0 +1,135 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Channel {
+  INSTAGRAM
+  X
+  YOUTUBE
+  THREADS
+}
+
+enum DedupField {
+  PHONE
+  EMAIL
+}
+
+/// 운영자
+model Operator {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  sessions     Session[]
+
+  @@map("operators")
+}
+
+/// 로그인 세션. 쿠키의 토큰은 해시로만 저장한다.
+model Session {
+  id         String   @id @default(uuid()) @db.Uuid
+  tokenHash  String   @unique @map("token_hash")
+  operatorId String   @map("operator_id") @db.Uuid
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  operator   Operator @relation(fields: [operatorId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+/// 운영자가 등록한 HTML
+model HtmlFile {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  content   String
+  /// 추출한 입력 필드
+  fields    Json
+  /// 등록할 때 찾은 주의 사항
+  warnings  Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  forms     Form[]
+
+  @@map("html_files")
+}
+
+model Campaign {
+  id          String        @id @default(uuid()) @db.Uuid
+  name        String
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  form        Form?
+  links       ChannelLink[]
+  submissions Submission[]
+
+  @@map("campaigns")
+}
+
+/// 캠페인의 신청 폼. publishedAt이 있으면 바꿀 수 없다.
+model Form {
+  id           String      @id @default(uuid()) @db.Uuid
+  campaignId   String      @unique @map("campaign_id") @db.Uuid
+  htmlFileId   String      @map("html_file_id") @db.Uuid
+  /// 입력 필드와 CRM 항목의 연결
+  fieldMapping Json        @default("[]") @map("field_mapping")
+  dedupField   DedupField? @map("dedup_field")
+  /// 테스트 신청에 성공한 시각. HTML이나 필드 연결을 바꾸면 비운다.
+  testedAt     DateTime?   @map("tested_at") @db.Timestamptz(3)
+  publishedAt  DateTime?   @map("published_at") @db.Timestamptz(3)
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  campaign     Campaign    @relation(fields: [campaignId], references: [id])
+  htmlFile     HtmlFile    @relation(fields: [htmlFileId], references: [id])
+
+  @@map("forms")
+}
+
+/// 채널별 배포 링크
+model ChannelLink {
+  id         String   @id @default(uuid()) @db.Uuid
+  campaignId String   @map("campaign_id") @db.Uuid
+  channel    Channel
+  slug       String   @unique
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  campaign   Campaign @relation(fields: [campaignId], references: [id])
+  visits     Visit[]
+
+  @@unique([campaignId, channel])
+  @@map("channel_links")
+}
+
+/// 공개 신청 페이지를 한 번 연 기록
+model Visit {
+  id            String       @id @db.Uuid
+  channelLinkId String       @map("channel_link_id") @db.Uuid
+  visitorId     String       @map("visitor_id") @db.Uuid
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  channelLink   ChannelLink  @relation(fields: [channelLinkId], references: [id])
+  submissions   Submission[]
+
+  @@index([channelLinkId, visitorId])
+  @@map("visits")
+}
+
+/// 신청(CRM 명단)
+model Submission {
+  id         String   @id @default(uuid()) @db.Uuid
+  campaignId String   @map("campaign_id") @db.Uuid
+  visitId    String   @map("visit_id") @db.Uuid
+  /// 정리한 연락처나 이메일
+  dedupKey   String   @map("dedup_key")
+  name       String?
+  phone      String?
+  email      String?
+  extra      Json     @default("{}")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  campaign   Campaign @relation(fields: [campaignId], references: [id])
+  visit      Visit    @relation(fields: [visitId], references: [id])
+
+  @@unique([campaignId, dedupKey])
+  @@index([visitId])
+  @@map("submissions")
+}
