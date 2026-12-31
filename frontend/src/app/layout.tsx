@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className="font-sans">
-      <body className="min-h-dvh">{children}</body>
+      <body className="min-h-dvh break-keep">{children}</body>
     </html>
   );
 }

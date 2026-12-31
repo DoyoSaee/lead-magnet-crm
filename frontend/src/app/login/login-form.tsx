@@ -79,7 +79,7 @@ export function LoginForm() {
               {error}
             </p>
           )}
-          <Button type="submit" disabled={pending}>
+          <Button type="submit" disabled={pending} className="h-11">
             {pending ? "로그인 중…" : "로그인"}
           </Button>
         </form>
