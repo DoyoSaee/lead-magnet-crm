@@ -14,6 +14,7 @@ export async function callApi<T>(
   } catch {
     throw new Error("서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
   }
+  if (response.status === 204) return undefined as T;
   if (response.ok) return response.json();
   if (response.status === 401) {
     // 새로 고치면 관리자 화면이 로그인 화면으로 보낸다.

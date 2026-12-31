@@ -19,7 +19,7 @@ const ERRORS: Record<number, string> = {
   429: "로그인을 너무 많이 시도했습니다. 1분 뒤에 다시 시도해 주세요.",
 };
 
-export function LoginForm() {
+export function LoginForm({ defaults }: { defaults?: { email: string; password: string } }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -62,7 +62,14 @@ export function LoginForm() {
         <form onSubmit={handleSubmit} className="grid gap-4">
           <div className="grid gap-2">
             <Label htmlFor="email">이메일</Label>
-            <Input id="email" name="email" type="email" autoComplete="username" required />
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="username"
+              defaultValue={defaults?.email}
+              required
+            />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="password">비밀번호</Label>
@@ -71,6 +78,7 @@ export function LoginForm() {
               name="password"
               type="password"
               autoComplete="current-password"
+              defaultValue={defaults?.password}
               required
             />
           </div>

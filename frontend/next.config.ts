@@ -14,6 +14,14 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // 등록한 HTML이 iframe 안에서 관리자 화면을 열지 못하게 한다.
+  async headers() {
+    const headers = [{ key: "X-Frame-Options", value: "DENY" }];
+    return [
+      { source: "/admin/:path*", headers },
+      { source: "/login", headers },
+    ];
+  },
   // 브라우저는 이 앱의 /api만 호출하고, 요청은 NestJS로 전달한다.
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${backendUrl}/api/:path*` }];
