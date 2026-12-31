@@ -24,21 +24,21 @@ docker compose up --build -d --wait
 
 ### 개발 서버로 실행
 
-Node.js 24가 필요합니다. 위에서 켠 앱이 있으면 `docker compose down`으로 먼저 끕니다.
+Node.js 24와 위에서 만든 `.env`가 필요합니다. 위에서 켠 앱이 있으면 `docker compose down`으로 먼저 끕니다.
 
 ```bash
 docker compose up -d --wait db
 
-# 터미널 1
+# 터미널 1 (lead-magnet-crm 폴더)
 cd backend && npm ci && npm run db:deploy && npm run start:dev
 
-# 터미널 2
+# 터미널 2 (lead-magnet-crm 폴더)
 cd frontend && npm ci && npm run dev
 ```
 
 ## 테스트 방법
 
-Node.js 24와 Docker가 필요합니다. 모든 테스트는 별도 DB를 쓰므로 실행 중인 앱의 데이터를 지우지 않습니다.
+Node.js 24, Docker, 위에서 만든 `.env`가 필요합니다. 모든 테스트는 별도 DB를 쓰므로 실행 중인 앱의 데이터를 지우지 않습니다.
 
 ### 단위 테스트와 API 통합 테스트
 
@@ -52,7 +52,7 @@ npm run test:e2e  # API 통합 테스트
 
 ### 브라우저 전체 흐름 테스트
 
-앱 전체를 3100번 포트에 따로 켜서 확인하고, 끝나면 지웁니다.
+`lead-magnet-crm` 폴더로 돌아와 실행합니다. 앱 전체를 3100번 포트에 따로 켜서 확인하고, 끝나면 지웁니다.
 
 ```bash
 cd e2e

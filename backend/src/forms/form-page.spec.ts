@@ -21,6 +21,25 @@ describe('renderFormPage', () => {
     ]);
   });
 
+  it('드롭다운의 겹치는 값도 구분하고 안내 문구는 그대로 둔다', () => {
+    const html =
+      '<form><select name="s"><option value="">골라 주세요</option><option value="x">가</option><option value="x">나</option></select><button>신청</button></form>';
+    expect(render(html)).toMatch(
+      /value="">골라 주세요.*value="가">가.*value="나">나/,
+    );
+    expect(analyzeHtml(html).fields[0].options).toEqual([
+      { value: '가', label: '가' },
+      { value: '나', label: '나' },
+    ]);
+  });
+
+  it('빈 값인 체크박스도 체크한 것을 알 수 있게 한다', () => {
+    const page = render(
+      '<form><input type="checkbox" name="agree" value="" required><button>신청</button></form>',
+    );
+    expect(page).toContain('value="on"');
+  });
+
   it('숨은 칸이 보이는 칸과 name이 같으면 보내지 않게 한다', () => {
     const page = render(
       '<form><input type="hidden" name="p" value="01000000000"><input type="hidden" name="ref" value="a"><input type="tel" name="p"><button>신청</button></form>',

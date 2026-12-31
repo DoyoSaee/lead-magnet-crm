@@ -3,6 +3,7 @@ import {
   OnApplicationBootstrap,
   UnauthorizedException,
 } from '@nestjs/common';
+import { isEmail } from 'class-validator';
 import { createHash, randomBytes } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SESSION_TTL_MS } from './auth.constants';
@@ -28,8 +29,13 @@ export class AuthService implements OnApplicationBootstrap {
       throw new Error('ADMIN_EMAIL과 ADMIN_PASSWORD를 설정해야 합니다.');
     }
     this.dummyHash = await hashPassword(randomBytes(16).toString('hex'));
-    const email = ADMIN_EMAIL.toLowerCase();
-    await this.prisma.operator.deleteMany({ where: { email: { not: email } } });
+    const email = ADMIN_EMAIL.trim().toLowerCase();
+    if (!isEmail(email)) {
+      throw new Error('ADMIN_EMAIL이 이메일 형식이 아닙니다.');
+    }
+    const removeOthers = this.prisma.operator.deleteMany({
+      where: { email: { not: email } },
+    });
     const operator = await this.prisma.operator.findUnique({
       where: { email },
     });
@@ -37,14 +43,19 @@ export class AuthService implements OnApplicationBootstrap {
       operator &&
       (await verifyPassword(ADMIN_PASSWORD, operator.passwordHash))
     ) {
+      await removeOthers;
       return;
     }
     const passwordHash = await hashPassword(ADMIN_PASSWORD);
-    await this.prisma.operator.upsert({
-      where: { email },
-      create: { email, passwordHash },
-      update: { passwordHash, sessions: { deleteMany: {} } },
-    });
+    // 새 계정을 만들지 못하면 이전 계정도 지우지 않는다.
+    await this.prisma.$transaction([
+      this.prisma.operator.upsert({
+        where: { email },
+        create: { email, passwordHash },
+        update: { passwordHash, sessions: { deleteMany: {} } },
+      }),
+      removeOthers,
+    ]);
   }
 
   async login(email: string, password: string) {

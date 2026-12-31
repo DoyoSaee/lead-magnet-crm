@@ -1,5 +1,5 @@
 import { analyzeHtml } from '../html-files/html-analyzer';
-import type { FieldMapping } from './field-mapping';
+import { defaultMapping, type FieldMapping } from './field-mapping';
 import { normalizePhone, parseSubmission } from './submission-parser';
 
 const { fields } = analyzeHtml(`<form>
@@ -55,6 +55,24 @@ describe('parseSubmission', () => {
     expect(() => parseSubmission(fields, mapping, 'EMAIL', valid)).toThrow(
       "'이메일'을(를) 입력해 주세요.",
     );
+  });
+
+  it('필수 동의가 선택 동의와 name을 함께 써도 필수 동의를 따로 확인한다', () => {
+    const { fields } = analyzeHtml(`<form><input type="tel" name="tel">
+      <label><input type="checkbox" name="q" value="p" required>개인정보 동의</label>
+      <label><input type="checkbox" name="q" value="m">광고 수신</label><button>신청</button></form>`);
+    const { mapping } = defaultMapping(fields);
+    const required = fields.find((f) => f.label === '개인정보 동의')!.key;
+    const values = { tel: ['01012345678'], q: ['m'] };
+    expect(() => parseSubmission(fields, mapping, 'PHONE', values)).toThrow(
+      "'개인정보 동의'에 체크해 주세요.",
+    );
+    expect(
+      parseSubmission(fields, mapping, 'PHONE', {
+        ...values,
+        [required]: ['p'],
+      }).phone,
+    ).toBe('01012345678');
   });
 
   it('저장하지 않는 동의라도 체크하지 않으면 거부한다', () => {

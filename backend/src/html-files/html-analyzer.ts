@@ -161,11 +161,19 @@ function suggest($: Doc, el: Element, label: string): CrmTarget | null {
   return null;
 }
 
+/** 드롭다운의 선택지. "골라 주세요"처럼 값이 빈 안내는 뺀다. */
+const optionsOf = ($: Doc, select: Element): Element[] =>
+  $(select)
+    .find('option')
+    .toArray()
+    .filter((o) => $(o).attr('value') !== '');
+
 /** 값이 없거나 겹치는 선택지는 화면에 보이는 글자를 값으로 써서 무엇을 골랐는지 구분한다. */
-function fixChoiceValues($: Doc, elements: Element[]) {
-  const values = elements.map((el) => $(el).attr('value') ?? 'on');
+function fixChoiceValues($: Doc, elements: Element[], labels: string[]) {
+  const values = elements.map(
+    (el) => $(el).attr('value') ?? clean($(el).text()),
+  );
   if (new Set(values).size === values.length) return;
-  const labels = elements.map((el) => ownLabel($, el));
   const usable =
     labels.every(Boolean) && new Set(labels).size === labels.length;
   elements.forEach((el, i) =>
@@ -191,8 +199,19 @@ export function collectFields($: Doc, form: Selection): Map<string, Element[]> {
     return `field_${count}`;
   };
 
+  const nameOf = (el: Element) => $(el).attr('name')?.trim();
+  // 필수 체크박스가 다른 칸과 name을 함께 쓰면 무엇에 동의했는지 알 수 없어 따로 떼어 낸다.
+  const needsOwnKey = new Set(
+    controls.filter(
+      (el) =>
+        typeOf($, el) === 'checkbox' &&
+        $(el).attr('required') !== undefined &&
+        controls.filter((other) => nameOf(other) === nameOf(el)).length > 1,
+    ),
+  );
+
   for (const el of controls) {
-    let key = $(el).attr('name')?.trim();
+    let key = needsOwnKey.has(el) ? undefined : nameOf(el);
     if (!key) {
       if (typeOf($, el) === 'radio') {
         // name이 없는 라디오 버튼은 같은 fieldset이나 form에 있으면 한 질문으로 본다.
@@ -207,8 +226,25 @@ export function collectFields($: Doc, form: Selection): Map<string, Element[]> {
     groups.set(key, [...(groups.get(key) ?? []), el]);
   }
   for (const elements of groups.values()) {
-    if (['radio', 'checkbox'].includes(typeOf($, elements[0]))) {
-      fixChoiceValues($, elements);
+    const [first] = elements;
+    const type = typeOf($, first);
+    if (type === 'select') {
+      const options = optionsOf($, first);
+      fixChoiceValues(
+        $,
+        options,
+        options.map((o) => clean($(o).text())),
+      );
+    } else if (['radio', 'checkbox'].includes(type)) {
+      // 빈 값은 고르지 않은 것과 구분되지 않는다.
+      elements
+        .filter((el) => !$(el).attr('value')?.trim())
+        .forEach((el) => $(el).attr('value', 'on'));
+      fixChoiceValues(
+        $,
+        elements,
+        elements.map((el) => ownLabel($, el)),
+      );
     }
   }
   // 숨은 칸이 보이는 칸과 name이 같으면 숨은 값이 대신 저장될 수 있다.
@@ -231,14 +267,10 @@ function toFields($: Doc, form: Selection): HtmlField[] {
 
     let options: FieldOption[] | undefined;
     if (type === 'select') {
-      options = $(first)
-        .find('option')
-        .toArray()
-        .filter((o) => $(o).attr('value') !== '')
-        .map((o) => {
-          const label = clean($(o).text());
-          return { value: $(o).attr('value') ?? label, label };
-        });
+      options = optionsOf($, first).map((o) => {
+        const label = clean($(o).text());
+        return { value: $(o).attr('value') ?? label, label };
+      });
     } else if (type === 'radio' || elements.length > 1) {
       options = elements.map((el) => {
         const value = $(el).attr('value') ?? 'on';
