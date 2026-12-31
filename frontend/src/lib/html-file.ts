@@ -15,7 +15,18 @@ export type HtmlIssue = { code: string; message: string; fix: string };
 
 export type HtmlFileSummary = { id: string; name: string; createdAt: string };
 
-export type HtmlFileListItem = HtmlFileSummary & { warningCount: number };
+export type HtmlFileListItem = HtmlFileSummary & {
+  warningCount: number;
+  /** 캠페인에서 쓰고 있거나 신청자가 봐서 지울 수 없다. */
+  inUse: boolean;
+};
+
+export type HtmlFilePage = {
+  total: number;
+  page: number;
+  pageSize: number;
+  items: HtmlFileListItem[];
+};
 
 export type HtmlFile = HtmlFileSummary & {
   fields: HtmlField[];

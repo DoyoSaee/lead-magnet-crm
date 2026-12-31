@@ -1,4 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  ArrayNotEmpty,
+  IsInt,
+  IsISO8601,
+  IsOptional,
+  IsUUID,
+  Length,
+  Max,
+  Min,
+} from 'class-validator';
 import type { CrmTarget } from './html-analyzer';
 
 export class FieldOptionDto {
@@ -61,6 +73,70 @@ export class HtmlFileSummaryDto {
 export class HtmlFileListItemDto extends HtmlFileSummaryDto {
   @ApiProperty({ example: 1, description: '등록할 때 찾은 주의 사항의 수' })
   warningCount: number;
+
+  @ApiProperty({
+    description: '캠페인에서 쓰고 있거나 신청자가 봐서 지울 수 없으면 true',
+  })
+  inUse: boolean;
+}
+
+export class HtmlFilesQueryDto {
+  @ApiPropertyOptional({ description: '쪽 번호', default: 1, minimum: 1 })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(1_000_000)
+  page = 1;
+
+  @ApiPropertyOptional({
+    format: 'date',
+    example: '2027-01-01',
+    description: '이날부터 등록한 HTML. 한국 시간',
+  })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  @Length(10, 10)
+  from?: string;
+
+  @ApiPropertyOptional({
+    format: 'date',
+    example: '2027-01-31',
+    description: '이날까지 등록한 HTML. 한국 시간',
+  })
+  @IsOptional()
+  @IsISO8601({ strict: true })
+  @Length(10, 10)
+  to?: string;
+}
+
+export class HtmlFilePageDto {
+  @ApiProperty({ description: '조건에 맞는 전체 수', example: 42 })
+  total: number;
+
+  @ApiProperty({ description: '쪽 번호', example: 1 })
+  page: number;
+
+  @ApiProperty({ description: '한 쪽에 보여주는 수', example: 20 })
+  pageSize: number;
+
+  @ApiProperty({ description: 'HTML 목록', type: [HtmlFileListItemDto] })
+  items: HtmlFileListItemDto[];
+}
+
+export class DeleteHtmlFilesDto {
+  @ApiProperty({ description: '지울 HTML의 ID', format: 'uuid', isArray: true })
+  @ArrayNotEmpty({ message: '지울 페이지를 골라 주세요.' })
+  @ArrayMaxSize(100)
+  @IsUUID(undefined, { each: true })
+  ids: string[];
+}
+
+export class DeletedCountDto {
+  @ApiProperty({
+    description: '지운 수. 그사이 캠페인에서 쓰기 시작한 HTML은 남긴다.',
+    example: 3,
+  })
+  deleted: number;
 }
 
 export class HtmlFileDto extends HtmlFileSummaryDto {

@@ -1,6 +1,6 @@
 import { getFromBackend } from "@/lib/backend";
 import type { Campaign, CampaignStats } from "@/lib/campaign";
-import type { HtmlFileListItem } from "@/lib/html-file";
+import type { HtmlFilePage } from "@/lib/html-file";
 import { FlowHeader, type Step } from "../flow-header";
 import { PageStep } from "../page-step";
 import { CampaignHeader } from "./campaign-header";
@@ -37,7 +37,7 @@ async function Draft({ campaign, requested }: { campaign: Campaign; requested: u
       <FlowHeader step={step} campaignId={campaign.id} />
       {step === "page" && (
         <PageStep
-          files={await getFromBackend<HtmlFileListItem[]>("/html-files")}
+          files={(await getFromBackend<HtmlFilePage>("/html-files")).items}
           initialFile={campaign.htmlFile}
           campaign={campaign}
         />

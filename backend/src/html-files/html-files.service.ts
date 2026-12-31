@@ -8,7 +8,16 @@ import {
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { analyzeHtml } from './html-analyzer';
-import { HtmlFileDto, HtmlFileListItemDto } from './html-files.dto';
+import { endOfDay, startOfDay } from '../forms/deadline';
+import {
+  HtmlFileDto,
+  HtmlFilePageDto,
+  HtmlFilesQueryDto,
+} from './html-files.dto';
+
+const PAGE_SIZE = 20;
+/** 캠페인에서 쓰지 않고 방문자가 본 적도 없는 HTML만 지울 수 있다. */
+const UNUSED = { forms: { none: {} }, visits: { none: {} } };
 
 const DETAIL = {
   id: true,
@@ -52,15 +61,44 @@ export class HtmlFilesService {
     return toHtmlFileDto(created);
   }
 
-  async findAll(): Promise<HtmlFileListItemDto[]> {
-    const files = await this.prisma.htmlFile.findMany({
-      select: { id: true, name: true, warnings: true, createdAt: true },
-      orderBy: { createdAt: 'desc' },
-    });
-    return files.map(({ warnings, ...file }) => ({
-      ...file,
-      warningCount: (warnings as unknown[]).length,
-    }));
+  async findPage({
+    page,
+    from,
+    to,
+  }: HtmlFilesQueryDto): Promise<HtmlFilePageDto> {
+    const where = {
+      createdAt: {
+        gte: from ? startOfDay(from) : undefined,
+        lt: to ? endOfDay(to) : undefined,
+      },
+    };
+    const [total, files] = await this.prisma.$transaction([
+      this.prisma.htmlFile.count({ where }),
+      this.prisma.htmlFile.findMany({
+        where,
+        select: {
+          id: true,
+          name: true,
+          warnings: true,
+          createdAt: true,
+          forms: { select: { id: true }, take: 1 },
+          visits: { select: { id: true }, take: 1 },
+        },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: (page - 1) * PAGE_SIZE,
+        take: PAGE_SIZE,
+      }),
+    ]);
+    return {
+      total,
+      page,
+      pageSize: PAGE_SIZE,
+      items: files.map(({ warnings, forms, visits, ...file }) => ({
+        ...file,
+        warningCount: (warnings as unknown[]).length,
+        inUse: forms.length + visits.length > 0,
+      })),
+    };
   }
 
   async findOne(id: string): Promise<HtmlFileDto> {
@@ -81,10 +119,17 @@ export class HtmlFilesService {
     return file.content;
   }
 
-  /** 캠페인에서 쓰지 않고 방문자가 본 적도 없는 HTML만 지운다. */
+  /** 고른 것 가운데 지울 수 있는 것만 지우고 그 수를 돌려준다. */
+  async removeMany(ids: string[]): Promise<number> {
+    const { count } = await this.prisma.htmlFile.deleteMany({
+      where: { id: { in: ids }, ...UNUSED },
+    });
+    return count;
+  }
+
   async remove(id: string): Promise<void> {
     const { count } = await this.prisma.htmlFile.deleteMany({
-      where: { id, forms: { none: {} }, visits: { none: {} } },
+      where: { id, ...UNUSED },
     });
     if (count) return;
     await this.findOne(id);

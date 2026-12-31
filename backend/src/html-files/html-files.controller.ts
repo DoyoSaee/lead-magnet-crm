@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  Body,
   Controller,
   Delete,
   Get,
@@ -36,9 +37,12 @@ import {
 import type { Response } from 'express';
 import { sendFormPage } from '../forms/form-page';
 import {
+  DeletedCountDto,
+  DeleteHtmlFilesDto,
   HtmlContentDto,
   HtmlFileDto,
-  HtmlFileListItemDto,
+  HtmlFilePageDto,
+  HtmlFilesQueryDto,
   HtmlRejectedDto,
 } from './html-files.dto';
 import { HtmlFilesService } from './html-files.service';
@@ -85,10 +89,31 @@ export class HtmlFilesController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'HTML 목록 조회' })
-  @ApiOkResponse({ description: '성공', type: [HtmlFileListItemDto] })
-  findAll(): Promise<HtmlFileListItemDto[]> {
-    return this.htmlFiles.findAll();
+  @ApiOperation({
+    summary: 'HTML 목록 조회',
+    description:
+      '최근에 등록한 것부터 20개씩 보여준다. 등록한 날짜로 좁힐 수 있다.',
+  })
+  @ApiOkResponse({ description: '성공', type: HtmlFilePageDto })
+  @ApiBadRequestResponse({ description: '쪽 번호나 날짜가 올바르지 않음' })
+  findPage(@Query() query: HtmlFilesQueryDto): Promise<HtmlFilePageDto> {
+    return this.htmlFiles.findPage(query);
+  }
+
+  @Post('bulk-delete')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'HTML 여러 개 삭제',
+    description:
+      '고른 HTML을 한 번에 지운다. 캠페인에서 쓰고 있거나 신청자가 본 HTML은 남긴다.',
+  })
+  @ApiBadRequestResponse({ description: '요청 형식이 틀림' })
+  @ApiForbiddenResponse({ description: '허용되지 않은 출처' })
+  @ApiOkResponse({ description: '성공', type: DeletedCountDto })
+  async removeMany(
+    @Body() { ids }: DeleteHtmlFilesDto,
+  ): Promise<DeletedCountDto> {
+    return { deleted: await this.htmlFiles.removeMany(ids) };
   }
 
   @Get(':id')

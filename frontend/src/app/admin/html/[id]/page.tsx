@@ -7,6 +7,7 @@ import { getFromBackend } from "@/lib/backend";
 import { type HtmlFile, TARGET_LABELS } from "@/lib/html-file";
 import { cn } from "@/lib/utils";
 import { DeleteButton } from "./delete-button";
+import { DownloadButton } from "./download-button";
 
 export default async function HtmlDetailPage({ params }: PageProps<"/admin/html/[id]">) {
   const { id } = await params;
@@ -21,12 +22,15 @@ export default async function HtmlDetailPage({ params }: PageProps<"/admin/html/
         className="mt-4 aspect-3/4 w-56"
       />
 
-      <Link
-        href={`/admin/campaigns/new?htmlFileId=${id}`}
-        className={cn(buttonVariants(), "mt-4 h-12 w-full text-base sm:w-fit sm:px-6")}
-      >
-        이 페이지로 캠페인 만들기
-      </Link>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Link
+          href={`/admin/campaigns/new?htmlFileId=${id}`}
+          className={cn(buttonVariants(), "h-12 w-full text-base sm:w-fit sm:px-6")}
+        >
+          이 페이지로 캠페인 만들기
+        </Link>
+        <DownloadButton id={id} name={file.name} />
+      </div>
 
       {file.warnings.length > 0 && (
         <div className="mt-6">

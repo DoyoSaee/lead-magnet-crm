@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ChannelLogo } from "@/components/channel-logo";
-import { buttonVariants } from "@/components/ui/button";
+import { PageNav } from "@/components/page-nav";
 import { getFromBackend } from "@/lib/backend";
 import {
   CHANNELS,
@@ -65,15 +65,7 @@ export default async function SubmissionsPage({
           ))}
         </ul>
       )}
-      {(lastPage > 1 || page > lastPage) && (
-        <nav aria-label="쪽 이동" className="mt-4 flex items-center justify-center gap-4 text-sm">
-          {page > 1 && (
-            <PageLink href={hrefOf(Math.min(page - 1, lastPage), channel)}>이전</PageLink>
-          )}
-          {page} / {lastPage}
-          {page < lastPage && <PageLink href={hrefOf(page + 1, channel)}>다음</PageLink>}
-        </nav>
-      )}
+      <PageNav page={page} lastPage={lastPage} hrefOf={(target) => hrefOf(target, channel)} />
     </>
   );
 }
@@ -104,14 +96,6 @@ function FilterLink({
     >
       {channel && <ChannelLogo channel={channel} small />}
       {children} {formatCount(count)}
-    </Link>
-  );
-}
-
-function PageLink({ href, children }: { href: string; children: string }) {
-  return (
-    <Link href={href} className={cn(buttonVariants({ variant: "outline" }), "h-11 px-4")}>
-      {children}
     </Link>
   );
 }

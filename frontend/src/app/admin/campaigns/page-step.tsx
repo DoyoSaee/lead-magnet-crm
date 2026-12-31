@@ -1,12 +1,13 @@
 "use client";
 
 import { Archive, ChevronDown, Sparkles, Upload } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ChangeEvent, type FormEvent, useState } from "react";
 import { PageThumbnail } from "@/components/page-thumbnail";
 import { UploadError } from "@/components/upload-error";
 import { WarningBox } from "@/components/warning-box";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { callApi, messageOf } from "@/lib/api-client";
@@ -182,33 +183,41 @@ export function PageStep({
               <Archive aria-hidden /> 보관함에서 고르기
             </Button>
             {showArchive && (
-              <ul className="mt-2 max-h-96 divide-y overflow-y-auto rounded-xl border">
-                {files.map((file) => (
-                  <li key={file.id}>
-                    <button
-                      type="button"
-                      disabled={pending !== null}
-                      onClick={() => handlePick(file.id)}
-                      className="flex w-full items-center gap-3 p-3 text-left hover:bg-muted"
-                    >
-                      <PageThumbnail
-                        src={`/api/html-files/${file.id}/preview`}
-                        scale={0.15}
-                        className="h-18 w-14 shrink-0"
-                      />
-                      <span className="min-w-0">
-                        <span className="line-clamp-2 font-bold break-words">{file.name}</span>
-                        <span className="block text-xs text-muted-foreground">
-                          {formatDate(file.createdAt)}
-                          {file.warningCount > 0 && (
-                            <span className="font-bold text-warning"> · 확인 필요</span>
-                          )}
+              <>
+                <ul className="mt-2 max-h-96 divide-y overflow-y-auto rounded-xl border">
+                  {files.map((file) => (
+                    <li key={file.id}>
+                      <button
+                        type="button"
+                        disabled={pending !== null}
+                        onClick={() => handlePick(file.id)}
+                        className="flex w-full items-center gap-3 p-3 text-left hover:bg-muted"
+                      >
+                        <PageThumbnail
+                          src={`/api/html-files/${file.id}/preview`}
+                          scale={0.15}
+                          className="h-18 w-14 shrink-0"
+                        />
+                        <span className="min-w-0">
+                          <span className="line-clamp-2 font-bold break-words">{file.name}</span>
+                          <span className="block text-xs text-muted-foreground">
+                            {formatDate(file.createdAt)}
+                            {file.warningCount > 0 && (
+                              <span className="font-bold text-warning"> · 확인 필요</span>
+                            )}
+                          </span>
                         </span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  href="/admin/html"
+                  className={cn(buttonVariants({ variant: "ghost" }), "mt-1 h-11 w-full")}
+                >
+                  보관함에서 모두 보기
+                </Link>
+              </>
             )}
           </div>
         )}

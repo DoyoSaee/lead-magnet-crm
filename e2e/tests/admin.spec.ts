@@ -251,6 +251,51 @@ test.describe("로그인한 운영자", () => {
     await expect(page.getByRole("row", { name: /X/ })).toContainText("100%");
   });
 
+  test("보관함에서 날짜로 찾고, 골라서 한 번에 내려받거나 지운다", async ({ page }) => {
+    const api = await adminApi();
+    await publish(api);
+    for (const title of ["지울 페이지 1", "지울 페이지 2"]) {
+      const file = htmlFile('<form><input name="tel" type="tel"><button>신청</button></form>');
+      file.buffer = Buffer.from(file.buffer.toString().replace("시험 페이지", title));
+      await api.post("/api/html-files", { multipart: { file } });
+    }
+    await page.goto("/admin/html");
+    const row = (name: string) => page.getByRole("listitem").filter({ hasText: name });
+    // 캠페인에서 쓰는 페이지는 내려받을 수만 있다.
+    const used = row("캠페인에서 쓰는 중").first().getByRole("checkbox");
+    const remove = page.getByRole("button", { name: "삭제", exact: true });
+    const download = page.getByRole("button", { name: "다운로드" });
+    const downloaded = async () => {
+      const [file] = await Promise.all([page.waitForEvent("download"), download.click()]);
+      return { name: file.suggestedFilename(), data: readFileSync(await file.path()) };
+    };
+    await used.check();
+    await expect(remove).toBeDisabled();
+    const single = await downloaded();
+    expect(single.name).toMatch(/\.html$/);
+    expect(single.data.toString()).toMatch(/^<!doctype html>/i);
+    await used.uncheck();
+
+    await page.getByLabel("지울 페이지 1 선택").check();
+    await page.getByLabel("지울 페이지 2 선택").check();
+    await expect(page.getByText("2개 선택")).toBeVisible();
+    const zip = await downloaded();
+    expect(zip.name).toBe("신청 페이지.zip");
+    expect(zip.data.toString("utf8")).toContain("지울 페이지 1.html");
+    expect(zip.data.toString("utf8")).toContain("지울 페이지 2.html");
+    page.on("dialog", (dialog) => dialog.accept());
+    await remove.click();
+    await expect(page.getByText("2개를 삭제했어요.")).toBeVisible();
+    await expect(row("지울 페이지")).toHaveCount(0);
+
+    await page.getByLabel("만든 날짜 끝").fill("2020-01-01");
+    await page.getByRole("button", { name: "찾기" }).click();
+    await expect(page.getByText("이 기간에 만든 페이지가 없어요.")).toBeVisible();
+    await page.getByRole("link", { name: "전체 보기" }).click();
+    await expect(page.getByLabel("만든 날짜 끝")).toHaveValue("");
+    await expect(row("캠페인에서 쓰는 중").first()).toBeVisible();
+  });
+
   test("링크를 복사하고, 복사하지 못하면 알려준다", async ({ page, context }) => {
     const { id, urls } = await publish(await adminApi());
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);

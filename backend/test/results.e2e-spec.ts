@@ -129,7 +129,7 @@ describe('명단과 성과', () => {
     const files = await agent.get('/api/html-files').expect(200);
     const draft = await agent
       .post('/api/campaigns')
-      .send({ name: '작성 중', htmlFileId: files.body[0].id })
+      .send({ name: '작성 중', htmlFileId: files.body.items[0].id })
       .expect(201);
 
     const { body } = await agent.get('/api/stats/campaigns').expect(200);

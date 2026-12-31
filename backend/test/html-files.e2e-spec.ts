@@ -1,5 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
+import { PrismaService } from '../src/prisma/prisma.service';
 import { createApp, loginAgent, ORIGIN, resetData } from './helpers';
 
 const SAMPLE = '../samples/diet-plan.html';
@@ -25,7 +26,7 @@ describe('HTML 등록', () => {
     expect(created.body).not.toHaveProperty('content');
 
     const list = await agent.get('/api/html-files').expect(200);
-    expect(list.body).toEqual([
+    expect(list.body.items).toEqual([
       expect.objectContaining({
         id: created.body.id,
         name: '4주 다이어트 식단표 무료 배포',
@@ -56,7 +57,7 @@ describe('HTML 등록', () => {
     expect(response.body.errors).toEqual([
       { code: 'NO_FORM', message: expect.any(String), fix: expect.any(String) },
     ]);
-    expect((await agent.get('/api/html-files')).body).toEqual([]);
+    expect((await agent.get('/api/html-files')).body.items).toEqual([]);
   });
 
   it('HTML이 아닌 파일, 깨진 글자, 큰 파일, 빈 요청을 거부한다', async () => {
@@ -74,9 +75,9 @@ describe('HTML 등록', () => {
       .attach('file', '../samples/minimal.html')
       .expect(201);
     const list = await agent.get('/api/html-files').expect(200);
-    expect(list.body[0].warningCount).toBe(1);
+    expect(list.body.items[0]).toMatchObject({ warningCount: 1, inUse: false });
     await agent.delete(`/api/html-files/${body.id}`).expect(204);
-    expect((await agent.get('/api/html-files')).body).toEqual([]);
+    expect((await agent.get('/api/html-files')).body.items).toEqual([]);
     await agent.delete(`/api/html-files/${body.id}`).expect(404);
   });
 
@@ -91,6 +92,53 @@ describe('HTML 등록', () => {
       .expect(201);
     await agent.delete(`/api/html-files/${body.id}`).expect(409);
     await agent.get(`/api/html-files/${body.id}`).expect(200);
+  });
+
+  it('등록한 날짜로 좁히고 20개씩 나눠 보여준다', async () => {
+    const prisma = app.get(PrismaService);
+    const add = (count: number, createdAt: string) =>
+      prisma.htmlFile.createMany({
+        data: Array.from({ length: count }, (_, i) => ({
+          name: `${createdAt} ${i}`,
+          content: '',
+          fields: [],
+          warnings: [],
+          createdAt: new Date(createdAt),
+        })),
+      });
+    // 한국 시간으로 1월 1일 0시 직전과 직후
+    await add(1, '2026-12-31T14:59:59Z');
+    await add(21, '2026-12-31T15:00:00Z');
+    const get = async (query: string) =>
+      (await agent.get(`/api/html-files?${query}`).expect(200)).body;
+
+    expect(await get('')).toMatchObject({ total: 22, pageSize: 20 });
+    expect((await get('page=2')).items).toHaveLength(2);
+    expect((await get('from=2027-01-01')).total).toBe(21);
+    expect((await get('to=2026-12-31')).total).toBe(1);
+    expect((await get('from=2027-01-01&to=2027-01-01')).total).toBe(21);
+    await agent.get('/api/html-files?from=2027-13-01').expect(400);
+    await agent.get('/api/html-files?page=0').expect(400);
+  });
+
+  it('여러 개를 한 번에 지우되, 캠페인에서 쓰는 것은 남긴다', async () => {
+    const upload = async () =>
+      (await agent.post('/api/html-files').attach('file', SAMPLE).expect(201))
+        .body.id as string;
+    const [used, ...unused] = [await upload(), await upload(), await upload()];
+    await agent
+      .post('/api/campaigns')
+      .send({ name: '식단표', htmlFileId: used })
+      .expect(201);
+    const remove = (ids: unknown) =>
+      agent.post('/api/html-files/bulk-delete').send({ ids });
+
+    const { body } = await remove([used, ...unused]).expect(200);
+    expect(body).toEqual({ deleted: 2 });
+    const list = await agent.get('/api/html-files').expect(200);
+    expect(list.body.items).toMatchObject([{ id: used, inUse: true }]);
+    await remove([]).expect(400);
+    await remove(['1']).expect(400);
   });
 
   it('미리보기를 격리해서 보낸다', async () => {
