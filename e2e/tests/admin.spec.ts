@@ -228,6 +228,29 @@ test.describe("로그인한 운영자", () => {
     await expect(page.getByText("1998-03-02")).toBeVisible();
   });
 
+  test("한 기기에서 여러 명이 신청하면 모두 저장하고, 방문자가 1명인 이유를 알려준다", async ({
+    page,
+    browser,
+  }) => {
+    const { id, urls } = await publish(await adminApi());
+    const shared = await (await browser.newContext()).newPage();
+    await openForm(shared, urls.X);
+    await apply(shared, "김지우", "01012345678");
+    await expect(shared.getByRole("heading", { name: "신청이 완료되었어요" })).toBeVisible();
+    await page.goto(`/admin/campaigns/${id}`);
+    const reason = page.getByText("한 기기에서 여러 번 신청하면");
+    await expect(page.getByText(/그중 1명이 신청했어요/)).toBeVisible();
+    await expect(reason).toHaveCount(0);
+
+    await openForm(shared, urls.X);
+    await apply(shared, "이서준", "01098765432");
+    await expect(shared.getByRole("heading", { name: "신청이 완료되었어요" })).toBeVisible();
+    await page.reload();
+    await expect(reason).toBeVisible();
+    await expect(page.getByRole("row", { name: /X/ })).toContainText("2건");
+    await expect(page.getByRole("row", { name: /X/ })).toContainText("100%");
+  });
+
   test("링크를 복사하고, 복사하지 못하면 알려준다", async ({ page, context }) => {
     const { id, urls } = await publish(await adminApi());
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);

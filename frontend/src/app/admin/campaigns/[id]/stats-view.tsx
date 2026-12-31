@@ -43,6 +43,9 @@ export function StatsView({
           highlighted
         />
       </dl>
+      {total.submissions > total.convertedVisitors && (
+        <p className="mt-3">한 기기에서 여러 번 신청하면 방문자는 1명, 신청은 여러 건으로 세요.</p>
+      )}
       {pageChangedAt && total.visits > 0 && (
         <p className="mt-3">
           {formatDay(pageChangedAt)}에 페이지를 고쳤어요. 성과는 고치기 전과 후를 합친 숫자예요.
