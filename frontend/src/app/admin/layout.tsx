@@ -19,7 +19,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           <Logo />
         </Link>
         <AdminNav />
-        <div className="flex items-center text-sm text-muted-foreground md:mt-auto md:block">
+        <div className="flex items-center text-sm md:mt-auto md:block">
           <details className="md:hidden">
             <summary
               aria-label="테마 바꾸기"
@@ -32,10 +32,11 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             </div>
           </details>
           <div className="mb-4 hidden md:block">
-            <p className="mb-1 px-3 text-xs font-bold">테마</p>
             <ThemePicker theme={theme} />
           </div>
-          <p className="hidden truncate border-t px-3 pt-4 md:block">{operator.email}</p>
+          <p className="hidden truncate border-t px-1.5 pt-4 pb-2 font-medium md:block">
+            {operator.email}
+          </p>
           <LogoutButton />
         </div>
       </header>

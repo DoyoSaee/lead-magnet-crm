@@ -21,24 +21,33 @@ export function ThemePicker({ theme }: { theme: Theme }) {
   }
 
   return (
-    <div role="group" aria-label="테마" className="grid grid-cols-5">
-      {THEMES.map(({ key, label }) => (
-        <button
-          key={key}
-          type="button"
-          aria-pressed={key === theme}
-          onClick={(event) => handleClick(event, key)}
-          className="group/swatch grid min-h-14 cursor-pointer place-content-center justify-items-center gap-1 rounded-lg text-xs whitespace-nowrap text-muted-foreground hover:bg-muted aria-pressed:font-bold aria-pressed:text-foreground"
-        >
-          <span
-            data-theme={key}
-            className="grid size-6 place-content-center rounded-full bg-primary text-primary-foreground"
+    <div role="group" aria-label="테마">
+      <p className="flex justify-between px-1.5 font-bold text-foreground">
+        테마 <span>{THEMES.find(({ key }) => key === theme)?.label}</span>
+      </p>
+      <div className="mt-1 grid grid-cols-5">
+        {THEMES.map(({ key, label }) => (
+          <button
+            key={key}
+            type="button"
+            aria-label={label}
+            aria-pressed={key === theme}
+            title={label}
+            onClick={(event) => handleClick(event, key)}
+            className="group/swatch grid h-11 cursor-pointer place-content-center rounded-lg"
           >
-            <Check className="invisible size-4 group-aria-pressed/swatch:visible" aria-hidden />
-          </span>
-          {label}
-        </button>
-      ))}
+            <span
+              data-theme={key}
+              className="grid size-7.5 place-content-center rounded-full bg-primary text-primary-foreground ring-offset-2 group-hover/swatch:ring-2 group-hover/swatch:ring-border group-aria-pressed/swatch:ring-2 group-aria-pressed/swatch:ring-primary"
+            >
+              <Check
+                className="invisible size-5 stroke-3 group-aria-pressed/swatch:visible"
+                aria-hidden
+              />
+            </span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
