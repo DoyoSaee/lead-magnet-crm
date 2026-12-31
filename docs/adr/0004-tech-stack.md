@@ -10,6 +10,7 @@
 - DB: PostgreSQL
 - 테스트: Jest, Playwright
 - 실행: Docker Compose
+- 화면은 스마트폰 너비를 먼저 맞춘다. 배포 링크가 SNS에 게시되어 대부분 스마트폰에서 열린다고 가정한다.
 
 ## 이유
 
