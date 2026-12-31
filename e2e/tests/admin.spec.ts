@@ -144,9 +144,10 @@ test.describe("로그인한 운영자", () => {
     await page.getByRole("button", { name: "다음" }).click();
     await page.getByRole("link", { name: "질문·글·마감일 수정하기" }).click();
 
-    await page.getByLabel("질문 빼기").check();
-    await expect(page.getByLabel("휴대폰 번호")).toHaveCount(0);
-    await page.getByLabel("목표 체중(kg)").check();
+    await expect(page.getByRole("button", { name: "휴대폰 번호 빼기" })).toHaveCount(0);
+    await page.getByRole("button", { name: "운동 경험 빼기" }).click();
+    await page.getByRole("button", { name: "운동 경험 되돌리기" }).click();
+    await page.getByRole("button", { name: "목표 체중(kg) 빼기" }).click();
     await page.getByRole("button", { name: "요청문 복사" }).click();
     await page
       .locator('input[type="file"]')
@@ -172,19 +173,21 @@ test.describe("로그인한 운영자", () => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto(`/admin/campaigns/${id}`);
     await page.getByRole("link", { name: "수정하기" }).click();
-    await expect(page.getByLabel("질문 빼기")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /빼기$/ })).toHaveCount(0);
+    const more = page.getByRole("button", { name: "질문 추가" });
+    await more.click();
     await page.getByLabel("추가할 질문").fill("생년월일");
     await page.getByLabel("날짜", { exact: true }).check();
-    // 여러 개를 한 번에 부탁한다. 잘못 늘린 줄은 지울 수 있다.
-    const more = page.getByRole("button", { name: "고칠 것 추가" });
+    // 새로 추가하면 앞의 질문은 한 줄로 접힌다.
     await more.click();
-    await more.click();
-    await page.getByRole("button", { name: "고칠 것 3 지우기" }).click();
-    const second = page.getByRole("region", { name: "고칠 것 2" });
-    await second.getByLabel("추가할 질문").fill("사는 곳");
-    await second.getByLabel("하나 고르기", { exact: true }).check();
+    await expect(page.getByText("날짜, 필수")).toBeVisible();
+    await expect(page.getByLabel("추가할 질문")).toHaveCount(1);
+    await page.getByLabel("추가할 질문").fill("사는 곳");
+    await page.getByLabel("하나 고르기", { exact: true }).check();
     await expect(page.getByRole("button", { name: "요청문 복사" })).toBeDisabled();
-    await second.getByLabel(/선택지/).fill("서울\n그 밖");
+    await page.getByLabel(/선택지/).fill("서울\n그 밖");
+    await more.click();
+    await page.getByRole("button", { name: "새 질문 빼기" }).click();
     await page.getByRole("button", { name: "요청문 복사" }).click();
     const prompt = () => page.evaluate(() => navigator.clipboard.readText());
     await expect.poll(prompt).toContain('<input type="date" name="question_1" required>');

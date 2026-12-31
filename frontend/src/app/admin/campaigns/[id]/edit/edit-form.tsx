@@ -22,8 +22,11 @@ import {
 import { formatDay, lastDayOf } from "@/lib/format";
 import type { HtmlFile } from "@/lib/html-file";
 import { type UploadProblem, uploadHtml } from "@/lib/upload-html";
+import { cn } from "@/lib/utils";
 import { SubmissionCheck } from "../submission-check";
 import { RequestBuilder } from "./request-builder";
+
+const CARD = "grid gap-5 rounded-2xl border p-4 sm:p-5";
 
 export function EditForm({ campaign, html }: { campaign: Campaign; html: string | null }) {
   const router = useRouter();
@@ -43,7 +46,10 @@ export function EditForm({ campaign, html }: { campaign: Campaign; html: string 
   const failed = uploaded?.checks.some(({ ok }) => !ok) ?? false;
   // 연락할 방법이 없어지면 안 되므로 연락처는 뺄 수 없다. 공개한 뒤에는 어떤 질문도 뺄 수 없다.
   const contact = campaign.mapping.find(({ target }) => target === campaign.dedupField)?.key;
-  const removable = published ? [] : questionsOf(before).filter(({ key }) => key !== contact);
+  const questions = questionsOf(before);
+  const removable = published
+    ? []
+    : questions.map(({ key }) => key).filter((key) => key !== contact);
 
   const finish = useCallback(() => {
     router.push(published ? `/admin/campaigns/${id}` : `/admin/campaigns/${id}?step=test`);
@@ -101,32 +107,34 @@ export function EditForm({ campaign, html }: { campaign: Campaign; html: string 
     <form onSubmit={handleSubmit}>
       <h1 className="text-[1.625rem] leading-tight font-extrabold tracking-tight">캠페인 수정</h1>
 
-      <div className="mt-6 grid gap-2">
-        <Label htmlFor="name">캠페인 이름</Label>
-        <Input
-          id="name"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          maxLength={100}
-          required
-          className="h-12"
-        />
-      </div>
-      <div className="mt-5 grid gap-2">
-        <Label htmlFor="deadline">모집 마감일 (선택)</Label>
-        <Input
-          id="deadline"
-          type="date"
-          value={deadline}
-          onChange={(event) => setDeadline(event.target.value)}
-          className="h-12"
-        />
-        {page.deadline && page.deadline !== deadline && (
-          <p role="status" className="font-bold text-warning">
-            신청 페이지에는 {formatDay(page.deadline)}까지라고 적혀 있어요. 아래 요청문에 바꿔
-            달라고 넣어 둘게요.
-          </p>
-        )}
+      <div className={cn(CARD, "mt-6")}>
+        <div className="grid gap-2">
+          <Label htmlFor="name">캠페인 이름</Label>
+          <Input
+            id="name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            maxLength={100}
+            required
+            className="h-12"
+          />
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="deadline">모집 마감일 (선택)</Label>
+          <Input
+            id="deadline"
+            type="date"
+            value={deadline}
+            onChange={(event) => setDeadline(event.target.value)}
+            className="h-12"
+          />
+          {page.deadline && page.deadline !== deadline && (
+            <p role="status" className="font-bold text-warning">
+              신청 페이지에는 {formatDay(page.deadline)}까지라고 적혀 있어요. 아래 요청문에 바꿔
+              달라고 넣어 둘게요.
+            </p>
+          )}
+        </div>
       </div>
 
       <section className="mt-10">
@@ -145,6 +153,7 @@ export function EditForm({ campaign, html }: { campaign: Campaign; html: string 
             page={before}
             html={html}
             deadline={deadline || null}
+            questions={questions}
             removable={removable}
             onCopy={(requests, prompt) => setAsked({ requests, prompt })}
           />
@@ -214,7 +223,7 @@ export function EditForm({ campaign, html }: { campaign: Campaign; html: string 
       <Button
         type="submit"
         disabled={pending !== null || (published && failed)}
-        className="mt-10 h-14 w-full text-lg"
+        className="mt-6 h-14 w-full text-lg"
       >
         {pending === "save" ? "저장하는 중…" : "저장하기"}
       </Button>
@@ -224,7 +233,7 @@ export function EditForm({ campaign, html }: { campaign: Campaign; html: string 
 
 function Step({ number, title, children }: { number: number; title: string; children: ReactNode }) {
   return (
-    <div className="mt-7 grid gap-4">
+    <div className={cn(CARD, "mt-4")}>
       <h3 className="flex items-center gap-2.5 text-lg font-bold">
         <span className="grid size-7 place-content-center rounded-full bg-primary text-sm text-primary-foreground">
           {number}
