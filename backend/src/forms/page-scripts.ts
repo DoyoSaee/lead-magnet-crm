@@ -21,29 +21,49 @@ addEventListener('submit', function (event) {
 HTMLFormElement.prototype.submit = function () { this.requestSubmit(); };
 `;
 
-/** 휴대폰 번호 칸에 숫자만 적어도 하이픈을 넣는다. */
+/** 휴대폰 번호 칸에 숫자만 적어도 하이픈을 넣고, 틀린 번호는 알아보기 쉽게 알려준다. */
 export const phoneScript = (keys: string[]) => `
 (function () {
   var keys = ${JSON.stringify(keys).replace(/</g, '\\u003c')};
-  function accepts(el) {
+  var message = '휴대폰 번호를 확인해 주세요. (예: 010-1234-5678)';
+  function isPhone(el) {
+    return keys.indexOf(el.name) >= 0 && /^(text|tel|search)$/.test(el.type);
+  }
+  function acceptsHyphen(el) {
     if (el.maxLength > 0 && el.maxLength < 13) return false;
     if (!el.pattern) return true;
     try { return new RegExp('^(?:' + el.pattern + ')$').test('010-1234-5678'); } catch (e) { return false; }
   }
-  addEventListener('input', function (event) {
-    var el = event.target;
-    if (keys.indexOf(el.name) < 0 || !/^(text|tel|search)$/.test(el.type) || !accepts(el)) return;
-    // 중간을 고치는 동안에는 커서가 튀지 않게 그대로 둔다.
-    if (el.selectionStart !== el.value.length) return;
-    // 지역 번호 02와 해외 번호는 자릿수가 달라서 건드리지 않는다.
-    if (!/^[\\d\\s-]+$/.test(el.value)) return;
+  function format(el, deleting) {
     var digits = el.value.replace(/\\D/g, '');
-    if (/^02/.test(digits)) return;
+    // 지역 번호 02와 국가 번호 82는 자릿수가 달라서 건드리지 않는다.
+    if (/^(02|82)/.test(digits)) return;
+    // 중간을 고치는 동안에는 커서가 튀지 않게 그대로 둔다.
+    if (el.selectionStart !== el.value.length && digits.length <= 11) return;
+    digits = digits.slice(0, 11);
+    if (!acceptsHyphen(el)) {
+      if (el.value !== digits) el.value = digits;
+      return;
+    }
     var middle = /^010/.test(digits) || digits.length > 10 ? 7 : 6;
     var parts = [digits.slice(0, 3), digits.slice(3, middle), digits.slice(middle)].filter(Boolean);
-    var deleting = /^delete/.test(event.inputType || '');
     var full = digits.length === 3 || (digits.length === 7 && middle === 7);
     el.value = parts.join('-') + (full && !deleting ? '-' : '');
+  }
+  addEventListener('input', function (event) {
+    var el = event.target;
+    if (!isPhone(el)) return;
+    el.setCustomValidity('');
+    if (!/^[\\d\\s-]+$/.test(el.value)) return;
+    format(el, /^delete/.test(event.inputType || ''));
+    if (!/^0\\d{8,10}$/.test(el.value.replace(/\\D/g, ''))) el.setCustomValidity(message);
+  }, true);
+  // 페이지가 정한 형식에 맞지 않을 때도 같은 말로 알려준다. 다시 입력하면 위에서 지운다.
+  addEventListener('invalid', function (event) {
+    var el = event.target;
+    if (!isPhone(el) || !el.value) return;
+    el.removeAttribute('title');
+    el.setCustomValidity(message);
   }, true);
 })();
 `;
@@ -71,7 +91,7 @@ addEventListener('DOMContentLoaded', function () {
       if (!/^(date|datetime-local|month|week|time)$/.test(el.type)) candidates = [samples[el.name], el.min].concat(guesses);
       candidates.filter(Boolean).some(function (value) {
         el.value = value;
-        return el.value && el.checkValidity();
+        return el.value && el.validity.valid;
       });
     }
     notify(el);

@@ -126,7 +126,7 @@ export function StatsView({
           <ChevronDown className="size-4 group-open/basis:rotate-180" aria-hidden />
         </summary>
         <ul className="grid list-disc gap-1 pl-5">
-          <li>방문은 신청 페이지가 열린 횟수예요. 새로 고침도 세요.</li>
+          <li>방문은 신청 페이지가 열린 횟수예요. 새로 고침과 내가 연 것도 세요.</li>
           <li>방문자는 브라우저로 구분한 사람 수예요. 기기가 다르면 따로 세요.</li>
           <li>전환율은 신청한 방문자를 전체 방문자로 나눈 값이에요.</li>
           <li>

@@ -29,11 +29,43 @@ export type TestResult = {
   extra: Record<string, string | string[]>;
 };
 
-export const CHANNELS: Record<Channel, { label: string; guide: string }> = {
-  INSTAGRAM: { label: "인스타그램", guide: "프로필의 링크나 스토리 링크 스티커에 넣어 주세요." },
-  X: { label: "X", guide: "게시물이나 프로필의 웹사이트에 넣어 주세요." },
-  YOUTUBE: { label: "유튜브", guide: "영상 설명란이나 채널 링크에 넣어 주세요." },
-  THREADS: { label: "스레드", guide: "게시물이나 프로필의 링크에 넣어 주세요." },
+type ChannelInfo = {
+  label: string;
+  guide: string;
+  /** 올릴 곳의 주소. 글쓰기 창에 글과 링크를 미리 채울 수 있는 채널은 채워서 연다. */
+  postUrl: (text: string, url: string) => string;
+  /** 글쓰기 창에 링크를 채울 수 없어서 복사해 두고 연다. */
+  needsCopy: boolean;
+};
+
+const withPost = (base: string) => (text: string, url: string) =>
+  `${base}?${new URLSearchParams({ text, url })}`.replaceAll("+", "%20");
+
+export const CHANNELS: Record<Channel, ChannelInfo> = {
+  INSTAGRAM: {
+    label: "인스타그램",
+    guide: "링크가 복사돼요. 프로필 링크나 스토리 링크 스티커에 붙여 넣어 주세요.",
+    postUrl: () => "https://www.instagram.com/",
+    needsCopy: true,
+  },
+  X: {
+    label: "X",
+    guide: "링크가 들어간 글쓰기 창이 열려요.",
+    postUrl: withPost("https://x.com/intent/tweet"),
+    needsCopy: false,
+  },
+  YOUTUBE: {
+    label: "유튜브",
+    guide: "링크가 복사돼요. 영상 설명란에 붙여 넣어 주세요.",
+    postUrl: () => "https://studio.youtube.com/",
+    needsCopy: true,
+  },
+  THREADS: {
+    label: "스레드",
+    guide: "링크가 들어간 글쓰기 창이 열려요.",
+    postUrl: withPost("https://www.threads.com/intent/post"),
+    needsCopy: false,
+  },
 };
 
 export type Metrics = {
