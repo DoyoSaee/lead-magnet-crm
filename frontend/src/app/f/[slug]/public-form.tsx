@@ -6,6 +6,7 @@ import { FormFrame } from "@/components/form-frame";
 import { Button } from "@/components/ui/button";
 import { callApi, messageOf } from "@/lib/api-client";
 import type { SubmittedValues } from "@/lib/campaign";
+import { forgetVisit, openVisit } from "@/lib/visit";
 
 type Status = "ready" | "sending" | "done";
 
@@ -18,11 +19,13 @@ export function PublicForm({ slug }: { slug: string }) {
 
   /** 방문을 한 번 기록한다. 실패하면 다음에 같은 방문 ID로 다시 보낸다. */
   const recordVisit = useCallback(() => {
-    visitId.current ??= crypto.randomUUID();
+    visitId.current ??= openVisit(slug);
     visit.current ??= callApi<void>(`/public/forms/${slug}/visits`, "POST", {
       visitId: visitId.current,
     }).catch((reason) => {
       visit.current = null;
+      // 쿠키만 지워져 방문자가 달라졌을 수 있다. 새로 고치면 새 방문으로 시작한다.
+      forgetVisit(slug);
       throw reason;
     });
     return visit.current;

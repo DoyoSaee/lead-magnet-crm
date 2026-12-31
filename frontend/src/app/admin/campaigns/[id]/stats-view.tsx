@@ -25,7 +25,7 @@ export function StatsView({
           label="방문"
           value={formatCount(total.visits)}
           unit="번"
-          note="페이지를 열어 본 횟수"
+          note="링크로 찾아온 횟수"
         />
         <Tile
           label="방문자"
@@ -135,7 +135,10 @@ export function StatsView({
           <ChevronDown className="size-4 group-open/basis:rotate-180" aria-hidden />
         </summary>
         <ul className="grid list-disc gap-1 pl-5">
-          <li>방문은 신청 페이지가 열린 횟수예요. 새로 고침과 내가 연 것도 세요.</li>
+          <li>
+            방문은 신청 페이지를 찾아온 횟수예요. 30분 안에 다시 열거나 새로 고치면 한 번으로 세요.
+            내가 연 것도 세요.
+          </li>
           <li>방문자는 브라우저로 구분한 사람 수예요. 기기가 다르면 따로 세요.</li>
           <li>전환율은 신청한 방문자를 전체 방문자로 나눈 값이에요.</li>
         </ul>
@@ -146,7 +149,7 @@ export function StatsView({
 
 /** 숫자를 한 문장으로 풀어서 보여준다. */
 function summarize({ visits, visitors, convertedVisitors }: Metrics) {
-  const visited = `${formatCount(visitors)}명이 ${formatCount(visits)}번 열어 봤고,`;
+  const visited = `${formatCount(visitors)}명이 ${formatCount(visits)}번 찾아왔고,`;
   return convertedVisitors > 0
     ? `${visited} 그중 ${formatCount(convertedVisitors)}명이 신청했어요.`
     : `${visited} 아직 신청은 없어요.`;
