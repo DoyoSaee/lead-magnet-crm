@@ -32,8 +32,9 @@ export function PageStep({
 }) {
   const router = useRouter();
   const [selected, setSelected] = useState<Selected | null>(initialFile);
-  const [name, setName] = useState(campaign?.name ?? initialFile?.name ?? "");
-  const [nameEdited, setNameEdited] = useState(Boolean(campaign));
+  // 직접 적은 이름이 없으면 고른 페이지의 이름을 쓴다.
+  const [typedName, setTypedName] = useState(campaign?.name ?? null);
+  const name = typedName ?? selected?.name ?? "";
   const [showArchive, setShowArchive] = useState(false);
   const [error, setError] = useState("");
   const [issues, setIssues] = useState<HtmlIssue[]>([]);
@@ -41,8 +42,6 @@ export function PageStep({
 
   function choose(file: Selected) {
     setSelected(file);
-    // 직접 적은 이름은 덮어쓰지 않는다.
-    if (!nameEdited) setName(file.name);
     setShowArchive(false);
   }
 
@@ -242,10 +241,7 @@ export function PageStep({
         <Input
           id="name"
           value={name}
-          onChange={(event) => {
-            setName(event.target.value);
-            setNameEdited(true);
-          }}
+          onChange={(event) => setTypedName(event.target.value)}
           placeholder="예: 1월 식단표 이벤트"
           maxLength={100}
           required

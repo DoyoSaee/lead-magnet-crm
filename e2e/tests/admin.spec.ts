@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { LOGIN_STATE } from "../stack";
-import { adminApi, apply, formOf, htmlFile, openForm, publish } from "./helpers";
+import { adminApi, apply, formOf, htmlFile, openForm, publish, SAMPLE } from "./helpers";
 
 test("비밀번호가 틀리면 이유를 알려주고 관리자 화면을 열지 않는다", async ({ page }) => {
   await page.goto("/login");
@@ -21,6 +21,21 @@ test.describe("로그인한 운영자", () => {
     await expect(page.getByText("입력칸과 신청 버튼을 묶은 신청서가 없어요.")).toBeVisible();
     await expect(page.getByRole("button", { name: /복사/ }).last()).toBeVisible();
     await expect(page.getByRole("button", { name: "다음" })).toBeDisabled();
+  });
+
+  test("페이지가 올라가는 동안 적은 캠페인 이름을 지우지 않는다", async ({ page }) => {
+    let finishUpload = () => {};
+    const uploading = new Promise<void>((resolve) => (finishUpload = resolve));
+    await page.route("**/api/html-files", async (route) => {
+      await uploading;
+      await route.continue();
+    });
+    await page.goto("/admin/campaigns/new");
+    await page.locator('input[type="file"]').setInputFiles(SAMPLE);
+    await page.getByLabel("캠페인 이름").fill("내가 적은 이름");
+    finishUpload();
+    await expect(page.getByRole("button", { name: "다음" })).toBeEnabled();
+    await expect(page.getByLabel("캠페인 이름")).toHaveValue("내가 적은 이름");
   });
 
   test("신청이 들어오지 않는 페이지는 공개하지 못하고 직접 확인하게 한다", async ({ page }) => {
