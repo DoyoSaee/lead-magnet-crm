@@ -4,6 +4,7 @@ import { AuthModule } from './auth/auth.module';
 import { CampaignsModule } from './campaigns/campaigns.module';
 import { HtmlFilesModule } from './html-files/html-files.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { PublicFormsModule } from './public-forms/public-forms.module';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { PrismaModule } from './prisma/prisma.module';
     AuthModule,
     HtmlFilesModule,
     CampaignsModule,
+    PublicFormsModule,
   ],
 })
 export class AppModule {}

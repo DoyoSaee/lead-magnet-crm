@@ -42,3 +42,30 @@ export async function resetData(app: NestExpressApplication) {
   await app.get(PrismaService)
     .$executeRaw`TRUNCATE html_files, campaigns CASCADE`;
 }
+
+/** HTML을 등록하고 테스트 신청을 거쳐 배포한다. 채널별 slug를 돌려준다. */
+export async function publishCampaign(
+  agent: Awaited<ReturnType<typeof loginAgent>>,
+) {
+  const html = await agent
+    .post('/api/html-files')
+    .attach('file', '../samples/diet-plan.html')
+    .expect(201);
+  const { id } = (
+    await agent
+      .post('/api/campaigns')
+      .send({ name: '1월 식단표', htmlFileId: html.body.id })
+      .expect(201)
+  ).body as { id: string };
+  await agent
+    .post(`/api/campaigns/${id}/test-submission`)
+    .send({ values: { user_nm: ['테스트'], tel: ['01000000000'] } })
+    .expect(200);
+  const { links } = (
+    await agent.post(`/api/campaigns/${id}/publish`).expect(200)
+  ).body as { links: { channel: string; url: string }[] };
+  const slugs = Object.fromEntries(
+    links.map((link) => [link.channel, link.url.split('/').pop()!]),
+  );
+  return { id, slugs };
+}

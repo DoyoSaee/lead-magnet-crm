@@ -1,0 +1,210 @@
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { randomUUID } from 'node:crypto';
+import request from 'supertest';
+import { PrismaService } from '../src/prisma/prisma.service';
+import {
+  cookieOf,
+  createApp,
+  loginAgent,
+  ORIGIN,
+  publishCampaign,
+  resetData,
+} from './helpers';
+
+const VALUES = { user_nm: ['김지우'], tel: ['010-1234-5678'] };
+
+describe('공개 신청', () => {
+  let app: NestExpressApplication;
+  let prisma: PrismaService;
+  let agent: Awaited<ReturnType<typeof loginAgent>>;
+  let slugs: Record<string, string>;
+
+  beforeAll(async () => {
+    app = await createApp();
+    prisma = app.get(PrismaService);
+    agent = await loginAgent(app);
+  });
+  beforeEach(async () => {
+    await resetData(app);
+    ({ slugs } = await publishCampaign(agent));
+  });
+  afterAll(() => app.close());
+
+  const post = (path: string, body: object, cookie = '') =>
+    request(app.getHttpServer())
+      .post(`/api/public/forms/${path}`)
+      .set('Origin', ORIGIN)
+      .set('Cookie', cookie)
+      .send(body);
+
+  /** 처음 온 방문자처럼 페이지를 연다. */
+  async function visit(slug: string, cookie = '') {
+    const visitId = randomUUID();
+    const response = await post(`${slug}/visits`, { visitId }, cookie).expect(
+      204,
+    );
+    return { visitId, cookie: cookieOf(response).split(';')[0] };
+  }
+
+  const submit = (
+    slug: string,
+    { visitId, cookie }: { visitId: string; cookie: string },
+    values: object = VALUES,
+  ) => post(`${slug}/submissions`, { visitId, values }, cookie);
+
+  it('로그인 없이 방문하고 신청하면 채널과 함께 명단에 저장한다', async () => {
+    const visitor = await visit(slugs.YOUTUBE);
+    await submit(slugs.YOUTUBE, visitor).expect(204);
+
+    const saved = await prisma.submission.findMany({
+      include: { visit: { include: { channelLink: true } } },
+    });
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({
+      name: '김지우',
+      phone: '01012345678',
+      dedupKey: '01012345678',
+      visit: { channelLink: { channel: 'YOUTUBE' } },
+    });
+  });
+
+  it('다시 방문하면 방문은 늘고 방문자는 그대로다', async () => {
+    const { cookie } = await visit(slugs.INSTAGRAM);
+    await visit(slugs.INSTAGRAM, cookie);
+    await visit(slugs.YOUTUBE, cookie);
+    await visit(slugs.INSTAGRAM);
+
+    const visits = await prisma.visit.findMany();
+    expect(visits).toHaveLength(4);
+    expect(new Set(visits.map((v) => v.visitorId)).size).toBe(2);
+  });
+
+  it('같은 방문을 동시에 두 번 보내도 한 번만 세고 신청할 수 있다', async () => {
+    const visitId = randomUUID();
+    const responses = await Promise.all([
+      post(`${slugs.X}/visits`, { visitId }).expect(204),
+      post(`${slugs.X}/visits`, { visitId }).expect(204),
+    ]);
+    const cookies = responses.map((r) => cookieOf(r).split(';')[0]);
+    expect(cookies[0]).toBe(cookies[1]);
+    expect(await prisma.visit.count()).toBe(1);
+    await submit(slugs.X, { visitId, cookie: cookies[1] }).expect(204);
+  });
+
+  it('같은 연락처로 다시 신청하면 처음 신청과 채널을 유지하고 같은 응답을 보낸다', async () => {
+    const first = await visit(slugs.INSTAGRAM);
+    const second = await visit(slugs.YOUTUBE);
+    const a = await submit(slugs.INSTAGRAM, first).expect(204);
+    const b = await submit(slugs.YOUTUBE, second, {
+      user_nm: ['다른 이름'],
+      tel: ['01012345678'],
+    }).expect(204);
+    expect(b.text).toBe(a.text);
+
+    const saved = await prisma.submission.findMany();
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ name: '김지우', visitId: first.visitId });
+  });
+
+  it('같은 연락처를 동시에 신청해도 한 건만 저장한다', async () => {
+    const visitors = await Promise.all(
+      [1, 2, 3, 4, 5].map(() => visit(slugs.THREADS)),
+    );
+    await Promise.all(
+      visitors.map((v) => submit(slugs.THREADS, v).expect(204)),
+    );
+    expect(await prisma.submission.count()).toBe(1);
+  });
+
+  it('다른 캠페인에는 같은 연락처로 신청할 수 있다', async () => {
+    const other = await publishCampaign(agent);
+    await submit(slugs.X, await visit(slugs.X)).expect(204);
+    await submit(other.slugs.X, await visit(other.slugs.X)).expect(204);
+    expect(await prisma.submission.count()).toBe(2);
+  });
+
+  it('쿠키가 막힌 방문자도 신청할 수 있다', async () => {
+    const { visitId } = await visit(slugs.X);
+    await submit(slugs.X, { visitId, cookie: '' }).expect(204);
+  });
+
+  it('방문 기록이 없거나 다른 링크, 다른 방문자의 방문이면 거부한다', async () => {
+    const mine = await visit(slugs.INSTAGRAM);
+    const other = await visit(slugs.INSTAGRAM);
+    await submit(slugs.INSTAGRAM, {
+      visitId: randomUUID(),
+      cookie: mine.cookie,
+    }).expect(409);
+    await submit(slugs.YOUTUBE, mine).expect(409);
+    await submit(slugs.INSTAGRAM, {
+      visitId: mine.visitId,
+      cookie: other.cookie,
+    }).expect(409);
+    await post(
+      `${slugs.YOUTUBE}/visits`,
+      { visitId: mine.visitId },
+      mine.cookie,
+    ).expect(409);
+    expect(await prisma.submission.count()).toBe(0);
+  });
+
+  it('필수 항목이 없거나 연락처가 틀리면 이유를 알려준다', async () => {
+    const visitor = await visit(slugs.X);
+    const missing = await submit(slugs.X, visitor, { tel: VALUES.tel });
+    expect(missing.status).toBe(422);
+    expect(missing.body.message).toContain('성함');
+    await submit(slugs.X, visitor, { ...VALUES, tel: ['없음'] }).expect(422);
+    await submit(slugs.X, visitor, { tel: '문자열' }).expect(400);
+    expect(await prisma.submission.count()).toBe(0);
+  });
+
+  it('연결하지 않은 입력값은 저장하지 않는다', async () => {
+    const visitor = await visit(slugs.X);
+    await submit(slugs.X, visitor, {
+      ...VALUES,
+      goal_weight: ['55'],
+      injected: ['x'],
+    }).expect(204);
+    const saved = await prisma.submission.findFirstOrThrow();
+    expect(saved.extra).toEqual({});
+  });
+
+  it('한 방문에서 1분에 10번 넘게 신청하면 막는다', async () => {
+    const visitor = await visit(slugs.X);
+    for (let i = 0; i < 10; i++) {
+      await submit(slugs.X, visitor, {}).expect(422);
+    }
+    await submit(slugs.X, visitor).expect(429);
+  });
+
+  it('다른 사이트에서 보낸 신청은 거부한다', async () => {
+    const visitor = await visit(slugs.X);
+    await submit(slugs.X, visitor)
+      .set('Origin', 'https://evil.example.com')
+      .expect(403);
+    await submit(slugs.X, visitor).set('Origin', 'null').expect(403);
+  });
+
+  it('폼 HTML은 격리해서 보내고 방문으로 세지 않는다', async () => {
+    const page = await request(app.getHttpServer())
+      .get(`/api/public/forms/${slugs.X}/page`)
+      .expect(200);
+    expect(page.headers['content-security-policy']).toContain(
+      'sandbox allow-scripts allow-forms;',
+    );
+    const info = await request(app.getHttpServer())
+      .get(`/api/public/forms/${slugs.X}`)
+      .expect(200);
+    expect(info.body).toEqual({ title: '4주 다이어트 식단표 무료 배포' });
+    expect(await prisma.visit.count()).toBe(0);
+  });
+
+  it('없는 링크는 404로 응답한다', async () => {
+    const server = app.getHttpServer();
+    await request(server).get('/api/public/forms/none').expect(404);
+    await request(server).get('/api/public/forms/none/page').expect(404);
+    const visitId = randomUUID();
+    await post('none/visits', { visitId }).expect(404);
+    await post('none/submissions', { visitId, values: {} }).expect(404);
+  });
+});

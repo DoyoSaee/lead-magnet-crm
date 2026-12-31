@@ -1,0 +1,128 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiConflictResponse,
+  ApiForbiddenResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiProduces,
+  ApiTags,
+  ApiTooManyRequestsResponse,
+  ApiUnprocessableEntityResponse,
+} from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { isUUID } from 'class-validator';
+import type { Request, Response } from 'express';
+import { Public } from '../auth/public.decorator';
+import { sendFormPage } from '../forms/form-page';
+import { PublicFormDto, SubmissionDto, VisitDto } from './public-forms.dto';
+import { PublicFormsService } from './public-forms.service';
+import { SubmissionThrottlerGuard } from './submission-throttler.guard';
+
+const VISITOR_COOKIE = 'visitor';
+const VISITOR_TTL_MS = 365 * 24 * 60 * 60 * 1000;
+
+const visitorOf = (request: Request): string | null => {
+  const value: unknown = request.cookies?.[VISITOR_COOKIE];
+  return isUUID(value) ? (value as string) : null;
+};
+
+@Public()
+@ApiTags('공개 폼 제출')
+@ApiNotFoundResponse({ description: '배포 링크가 없음' })
+@Controller('public/forms/:slug')
+export class PublicFormsController {
+  constructor(private readonly publicForms: PublicFormsService) {}
+
+  @Get()
+  @ApiOperation({ summary: '공개 신청 페이지 정보' })
+  @ApiOkResponse({ type: PublicFormDto })
+  async findOne(@Param('slug') slug: string): Promise<PublicFormDto> {
+    return { title: await this.publicForms.getTitle(slug) };
+  }
+
+  @Get('page')
+  @ApiOperation({
+    summary: '신청 폼 HTML',
+    description: 'sandbox와 CSP로 격리한 문서를 보낸다. 방문으로 세지 않는다.',
+  })
+  @ApiProduces('text/html')
+  @ApiOkResponse({ schema: { type: 'string' } })
+  async page(
+    @Param('slug') slug: string,
+    @Res() response: Response,
+  ): Promise<void> {
+    sendFormPage(response, await this.publicForms.getHtml(slug));
+  }
+
+  @Post('visits')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: '방문 기록',
+    description:
+      '채널은 배포 링크로 정한다. visitor 쿠키로 같은 방문자를 구분하고, 같은 방문 ID는 한 번만 센다.',
+  })
+  @ApiNoContentResponse({ description: '기록함' })
+  @ApiBadRequestResponse({ description: '방문 ID 형식이 틀림' })
+  @ApiForbiddenResponse({ description: '허용되지 않은 출처' })
+  @ApiConflictResponse({ description: '다른 링크나 방문자의 방문 ID' })
+  async recordVisit(
+    @Param('slug') slug: string,
+    @Body() dto: VisitDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    const visitorId = await this.publicForms.recordVisit(
+      slug,
+      dto.visitId,
+      visitorOf(request),
+    );
+    response.cookie(VISITOR_COOKIE, visitorId, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.APP_ORIGIN?.startsWith('https://'),
+      path: '/api/public',
+      maxAge: VISITOR_TTL_MS,
+    });
+  }
+
+  @Post('submissions')
+  @HttpCode(204)
+  @UseGuards(SubmissionThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({
+    summary: '신청',
+    description:
+      '연결한 입력칸만 저장한다. 이미 신청한 연락처여도 같은 응답을 보낸다. 방문마다 1분에 10번까지 보낼 수 있다.',
+  })
+  @ApiNoContentResponse({ description: '신청함' })
+  @ApiBadRequestResponse({ description: '요청 형식이 틀림' })
+  @ApiForbiddenResponse({ description: '허용되지 않은 출처' })
+  @ApiConflictResponse({ description: '기록한 방문과 맞지 않음' })
+  @ApiUnprocessableEntityResponse({ description: '입력값이 올바르지 않음' })
+  @ApiTooManyRequestsResponse({ description: '요청 횟수 초과' })
+  async submit(
+    @Param('slug') slug: string,
+    @Body() dto: SubmissionDto,
+    @Req() request: Request,
+  ): Promise<void> {
+    await this.publicForms.submit(
+      slug,
+      dto.visitId,
+      visitorOf(request),
+      dto.values,
+    );
+  }
+}
