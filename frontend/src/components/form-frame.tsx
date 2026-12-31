@@ -1,0 +1,52 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import type { SubmittedValues } from "@/lib/campaign";
+
+const MAX_MESSAGE_LENGTH = 100_000;
+
+function readValues(data: unknown): SubmittedValues | null {
+  if (typeof data !== "object" || data === null) return null;
+  const { type, values } = data as { type?: unknown; values?: unknown };
+  if (type !== "lead-form:submit" || typeof values !== "object" || values === null) return null;
+  const valid = Object.values(values).every(
+    (list) => Array.isArray(list) && list.every((item) => typeof item === "string"),
+  );
+  if (!valid || JSON.stringify(values).length > MAX_MESSAGE_LENGTH) return null;
+  return values as SubmittedValues;
+}
+
+/** 등록한 HTML을 격리해서 띄우고, 제출한 입력값만 받는다. */
+export function FormFrame({
+  src,
+  className,
+  onSubmit,
+}: {
+  src: string;
+  className?: string;
+  onSubmit: (values: SubmittedValues) => void;
+}) {
+  const frame = useRef<HTMLIFrameElement>(null);
+
+  useEffect(() => {
+    function handleMessage(event: MessageEvent) {
+      // 격리된 문서의 출처는 "null"이라, 보낸 창이 이 iframe인지도 함께 확인한다.
+      if (event.source !== frame.current?.contentWindow || event.origin !== "null") return;
+      const values = readValues(event.data);
+      if (values) onSubmit(values);
+    }
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, [onSubmit]);
+
+  return (
+    <iframe
+      ref={frame}
+      src={src}
+      title="신청 폼"
+      sandbox="allow-scripts allow-forms"
+      referrerPolicy="no-referrer"
+      className={className}
+    />
+  );
+}

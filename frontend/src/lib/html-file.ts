@@ -3,7 +3,7 @@ export type HtmlField = {
   label: string;
   type: string;
   required: boolean;
-  options?: string[];
+  options?: { value: string; label: string }[];
   suggestion: "NAME" | "PHONE" | "EMAIL" | null;
 };
 

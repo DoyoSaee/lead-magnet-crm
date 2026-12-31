@@ -39,7 +39,7 @@ export default async function HtmlDetailPage({ params }: PageProps<"/admin/html/
                 </p>
                 {field.options && (
                   <p className="text-sm break-words text-muted-foreground">
-                    {field.options.join(", ")}
+                    {field.options.map((option) => option.label).join(", ")}
                   </p>
                 )}
               </div>

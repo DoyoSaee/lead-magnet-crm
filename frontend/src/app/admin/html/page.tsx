@@ -1,15 +1,9 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { getFromBackend } from "@/lib/backend";
+import { formatDate } from "@/lib/format";
 import type { HtmlFileSummary } from "@/lib/html-file";
 import { cn } from "@/lib/utils";
-
-const formatDate = (value: string) =>
-  new Date(value).toLocaleString("ko-KR", {
-    timeZone: "Asia/Seoul",
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
 
 export default async function HtmlListPage() {
   const files = await getFromBackend<HtmlFileSummary[]>("/html-files");
