@@ -8,6 +8,10 @@ export const formatDate = (value: string) =>
 export const formatDay = (value: string) =>
   new Date(value).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium" });
 
+/** 모집이 끝나는 시각 → 신청을 받는 마지막 날(YYYY-MM-DD). 밤 12시에 끝나면 그 전날이다. */
+export const lastDayOf = (closedAt: string) =>
+  new Date(Date.parse(closedAt) - 1).toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+
 export const formatCount = (value: number) => value.toLocaleString("ko-KR");
 
 export const formatRate = (value: number | null) =>

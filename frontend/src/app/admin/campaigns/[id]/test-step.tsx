@@ -6,12 +6,11 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CopyPrompt } from "@/components/copy-prompt";
 import { FormFrame } from "@/components/form-frame";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { callApi, messageOf } from "@/lib/api-client";
-import type { Campaign, SubmittedValues, TestResult } from "@/lib/campaign";
-import { formatPhone } from "@/lib/format";
+import type { Campaign, SubmittedValues } from "@/lib/campaign";
+import { formatDay, lastDayOf } from "@/lib/format";
 import { buildFixPrompt } from "@/lib/prompt";
-import { cn } from "@/lib/utils";
 import { StepTitle } from "../flow-header";
 
 const NO_RESPONSE_FIX = buildFixPrompt([
@@ -25,12 +24,11 @@ const NO_RESPONSE_FIX = buildFixPrompt([
 /** 이 시간 안에 신청이 들어오지 않으면 운영자가 직접 신청해 보게 한다. */
 const CHECK_TIMEOUT = 8000;
 
-/** 2단계: 앱이 예시 값으로 신청해 보고, 저장될 내용을 보여준 뒤 공개한다. */
+/** 2단계: 앱이 예시 값으로 신청해 보고, 성공하면 공개하게 한다. */
 export function TestStep({ campaign }: { campaign: Campaign }) {
   const router = useRouter();
   const { id } = campaign;
   const [mode, setMode] = useState<"checking" | "manual" | "passed">("checking");
-  const [result, setResult] = useState<TestResult | null>(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const received = useRef(false);
@@ -49,8 +47,7 @@ export function TestStep({ campaign }: { campaign: Campaign }) {
 
   const submitTest = useCallback(
     (values: SubmittedValues) =>
-      callApi<TestResult>(`/campaigns/${id}/test-submission`, "POST", { values }).then((saved) => {
-        setResult(saved);
+      callApi(`/campaigns/${id}/test-submission`, "POST", { values }).then(() => {
         setMode("passed");
         window.scrollTo({ top: 0 });
       }),
@@ -146,44 +143,38 @@ export function TestStep({ campaign }: { campaign: Campaign }) {
           <Check className="size-9" strokeWidth={3} aria-hidden />
         </span>
         <h1 className="mt-4 text-[1.625rem] leading-tight font-extrabold tracking-tight">
-          신청이 잘 들어와요
+          공개할 준비가 됐어요
         </h1>
-        <p className="mt-2">
-          {result ? "예시로 신청해 보니 이렇게 저장됐어요." : "이제 공개할 수 있어요."}
-        </p>
       </div>
-      {result && <ResultCard campaign={campaign} result={result} />}
-      <div className="mt-2 flex justify-center gap-2">
-        <Button
-          type="button"
-          variant="ghost"
-          disabled={pending}
-          className="h-11 px-3 underline underline-offset-4"
-          onClick={() => {
-            setMode("manual");
-            setResult(null);
-            setError("");
-          }}
-        >
-          직접 신청해 보기
-        </Button>
-        <Link
-          href={`/admin/campaigns/${id}?step=fields`}
-          className={cn(
-            buttonVariants({ variant: "ghost" }),
-            "h-11 px-3 underline underline-offset-4",
-          )}
-        >
-          저장 내용 바꾸기
-        </Link>
-      </div>
-
-      <div className="mt-6 border-t pt-6 text-center">
-        <p className="text-lg font-bold">공개하면 수정할 수 없어요</p>
-        <p className="mt-1 break-words">
-          <b>{campaign.htmlFile.name}</b> 페이지가 공개되고 채널별 링크가 생겨요.
-        </p>
-      </div>
+      <dl className="mt-6 grid gap-5 rounded-2xl bg-muted p-5">
+        <div>
+          <dt className="flex items-center justify-between gap-4">
+            신청자에게 받는 정보
+            <Link
+              href={`/admin/campaigns/${id}?step=fields`}
+              className="-my-3 -mr-2 grid h-11 place-content-center px-2 font-bold underline underline-offset-4"
+            >
+              바꾸기
+            </Link>
+          </dt>
+          <dd className="mt-2">
+            <ul className="grid gap-1 text-lg font-bold [overflow-wrap:anywhere]">
+              {campaign.mapping.map(({ key }) => (
+                <li key={key}>
+                  {campaign.htmlFile.fields.find((field) => field.key === key)?.label}
+                </li>
+              ))}
+            </ul>
+          </dd>
+        </div>
+        {campaign.closedAt && (
+          <div>
+            <dt>모집 마감일</dt>
+            <dd className="mt-2 text-lg font-bold">{formatDay(lastDayOf(campaign.closedAt))}</dd>
+          </div>
+        )}
+      </dl>
+      <p className="mt-6 text-center font-bold">공개한 뒤에는 페이지를 바꿀 수 없어요.</p>
       {error && (
         <p role="alert" className="mt-4 text-sm font-medium text-destructive">
           {error}
@@ -199,30 +190,5 @@ export function TestStep({ campaign }: { campaign: Campaign }) {
         <Link2 className="size-5" aria-hidden />
       </Button>
     </div>
-  );
-}
-
-function ResultCard({ campaign, result }: { campaign: Campaign; result: TestResult }) {
-  const labelOf = (key: string) =>
-    campaign.htmlFile.fields.find((field) => field.key === key)?.label ?? key;
-  const rows = [
-    ["이름", result.name],
-    ["연락처", result.phone && formatPhone(result.phone)],
-    ["이메일", result.email],
-    ...Object.entries(result.extra).map(([key, value]) => [
-      labelOf(key),
-      [value].flat().join(", "),
-    ]),
-  ].filter(([, value]) => value);
-
-  return (
-    <dl className="mt-5 grid gap-4 rounded-2xl bg-muted p-5">
-      {rows.map(([label, value], index) => (
-        <div key={index} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-4">
-          <dt className="line-clamp-2">{label}</dt>
-          <dd className="text-lg/6 font-bold [overflow-wrap:anywhere]">{value}</dd>
-        </div>
-      ))}
-    </dl>
   );
 }

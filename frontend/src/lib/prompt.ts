@@ -8,13 +8,14 @@ export const BLANKS = [
   { key: "art", label: "맨 위 그림", placeholder: "예: 딸기 음료가 담긴 유리컵" },
 ] as const;
 
-export type PromptAnswers = Record<(typeof BLANKS)[number]["key"], string>;
+export type PromptAnswers = Record<(typeof BLANKS)[number]["key"] | "deadline", string>;
 
 export const INITIAL_ANSWERS: PromptAnswers = {
   topic: "",
   fields: "이름, 휴대폰 번호",
   mood: "깔끔한 느낌",
   art: "주제에 어울리는 그림",
+  deadline: "",
 };
 
 export const PROMPT_START = `신청 페이지를 HTML 파일 하나로 만들어줘.
@@ -42,12 +43,20 @@ export const PROMPT_END = `[그림]
 - 파일 첨부와 비밀번호 입력칸은 넣지 않기
 - 내가 말하지 않은 후기, 숫자, 혜택은 지어내지 않기`;
 
+/** 마감일은 페이지에 보여주면서, 앱이 읽을 수 있게 head에도 적게 한다. */
+function deadlineLine(date: string): string {
+  if (!date) return "- 마감일: 없음. 마감일이나 기간을 지어내지 마";
+  const [year, month, day] = date.split("-").map(Number);
+  return `- 마감일: ${year}년 ${month}월 ${day}일까지. 페이지에 잘 보이게 적고, <head>에 <meta name="deadline" content="${date}">도 그대로 넣기`;
+}
+
 /** 비운 칸은 AI가 먼저 물어보게 해서 언제든 복사할 수 있다. */
 export function buildCreatePrompt(answers: PromptAnswers): string {
   const lines = BLANKS.map(({ key, label }) => {
     const answer = answers[key].trim().replace(/\s+/g, " ");
     return `- ${label}: ${answer || "정하지 않았으니 만들기 전에 나에게 물어봐줘"}`;
   });
+  lines.push(deadlineLine(answers.deadline));
   return `${PROMPT_START}\n${lines.join("\n")}\n\n${PROMPT_END}`;
 }
 

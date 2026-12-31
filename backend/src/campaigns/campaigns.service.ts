@@ -1,10 +1,12 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
+import { endOfDay, isClosed } from '../forms/deadline';
 import {
   defaultMapping,
   type FieldMapping,
@@ -17,7 +19,7 @@ import {
 import type { Prisma } from '../generated/prisma/client';
 import { Channel } from '../generated/prisma/enums';
 import type { HtmlField } from '../html-files/html-analyzer';
-import type { HtmlFileDto } from '../html-files/html-files.dto';
+import { toHtmlFileDto } from '../html-files/html-files.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
   CampaignBasicsDto,
@@ -30,14 +32,28 @@ import type {
 const CHANNEL_ORDER = Object.values(Channel);
 const LOCKED = '배포한 캠페인은 바꿀 수 없어요.';
 
+function closingTime(deadline?: string | null): Date | null {
+  if (!deadline) return null;
+  const closedAt = endOfDay(deadline);
+  if (isClosed({ closedAt })) {
+    throw new BadRequestException('마감일은 오늘이나 그 뒤로 정해 주세요.');
+  }
+  return closedAt;
+}
+
 @Injectable()
 export class CampaignsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create({ name, htmlFileId }: CampaignBasicsDto): Promise<CampaignDto> {
+  async create({
+    name,
+    htmlFileId,
+    deadline,
+  }: CampaignBasicsDto): Promise<CampaignDto> {
+    const closedAt = closingTime(deadline);
     const form = await this.initialForm(htmlFileId);
     const { id } = await this.prisma.campaign.create({
-      data: { name, form: { create: { htmlFileId, ...form } } },
+      data: { name, form: { create: { htmlFileId, closedAt, ...form } } },
     });
     return this.findOne(id);
   }
@@ -49,7 +65,7 @@ export class CampaignsService {
     });
     // 읽는 사이에 지워진 캠페인은 폼이 비어 있으므로 뺀다.
     return campaigns.flatMap(({ id, name, createdAt, form }) =>
-      form ? [{ id, name, createdAt, ...form }] : [],
+      form ? [{ id, name, createdAt, ...form, closed: isClosed(form) }] : [],
     );
   }
 
@@ -61,7 +77,8 @@ export class CampaignsService {
       createdAt: campaign.createdAt,
       publishedAt: form.publishedAt,
       closedAt: form.closedAt,
-      htmlFile: form.htmlFile as unknown as HtmlFileDto,
+      closed: isClosed(form),
+      htmlFile: toHtmlFileDto(form.htmlFile),
       mapping: form.fieldMapping as unknown as FieldMapping[],
       dedupField: form.dedupField,
       testedAt: form.testedAt,
@@ -77,18 +94,19 @@ export class CampaignsService {
     };
   }
 
-  /** 이름과 HTML을 바꾼다. HTML이 바뀌면 입력칸 연결도 새로 만든다. */
+  /** 이름, HTML, 마감일을 바꾼다. HTML이 바뀌면 입력칸 연결도 새로 만든다. */
   async updateBasics(
     id: string,
-    { name, htmlFileId }: CampaignBasicsDto,
+    { name, htmlFileId, deadline }: CampaignBasicsDto,
   ): Promise<CampaignDto> {
+    const closedAt = closingTime(deadline);
     const { form } = await this.load(id);
     const data =
       form.htmlFile.id === htmlFileId
         ? {}
         : { htmlFileId, ...(await this.initialForm(htmlFileId)) };
     await this.prisma.$transaction(async (tx) => {
-      await this.updateDraft(tx, id, data);
+      await this.updateDraft(tx, id, { closedAt, ...data });
       await tx.campaign.update({ where: { id }, data: { name } });
     });
     return this.findOne(id);
@@ -160,6 +178,9 @@ export class CampaignsService {
   async publish(id: string): Promise<CampaignDto> {
     const { form } = await this.load(id);
     if (form.publishedAt) throw new ConflictException(LOCKED);
+    if (isClosed(form)) {
+      throw new ConflictException('마감일이 지났어요. 마감일을 바꿔 주세요.');
+    }
     await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.form.updateMany({
         where: {

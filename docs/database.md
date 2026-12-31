@@ -21,7 +21,7 @@ erDiagram
 |---|---|---|
 | `operators` 운영자 | `email`, `password_hash` | `email` 유일 |
 | `sessions` 로그인 | `token_hash`, `operator_id`, `expires_at` | `token_hash` 유일 |
-| `html_files` 등록한 HTML | `name`, `content`, `fields`(JSONB), `warnings`(JSONB) | |
+| `html_files` 등록한 HTML | `name`, `content`, `fields`(JSONB), `warnings`(JSONB), `deadline`(DATE) | |
 | `campaigns` 캠페인 | `name` | |
 | `forms` 신청 폼 | `campaign_id`, `html_file_id`, `field_mapping`(JSONB), `dedup_field`, `tested_at`, `published_at`, `closed_at` | `campaign_id` 유일 |
 | `channel_links` 배포 링크 | `campaign_id`, `channel`, `slug` | (`campaign_id`, `channel`) 유일, `slug` 유일 |
@@ -34,7 +34,8 @@ erDiagram
 - `dedup_field`: `PHONE`, `EMAIL`
 - `tested_at`: 테스트 신청에 성공한 시각. HTML이나 필드 연결을 바꾸면 비웁니다.
 - `published_at`: 배포한 시각. 값이 있으면 폼을 바꿀 수 없습니다.
-- `closed_at`: 모집을 끝낸 시각. 값이 있으면 새 방문과 신청을 받지 않습니다. 다시 모집하면 비웁니다.
+- `closed_at`: 모집이 끝나는 시각. 이 시각이 지나면 새 방문과 신청을 받지 않습니다. 마감일을 정하면 그날 밤 12시(한국 시간)를, 모집 끝내기를 누르면 그 순간을 넣습니다. 다시 모집하면 비웁니다.
+- `deadline`: HTML에 적힌 마감일. 캠페인을 만들 때 마감일을 미리 채우는 데 씁니다.
 
 ## 설계 이유
 

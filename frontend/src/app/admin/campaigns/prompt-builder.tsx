@@ -29,6 +29,15 @@ export function PromptBuilder() {
             />
           </label>
         ))}
+        <label className="grid grid-cols-[5.25rem_minmax(0,1fr)] items-center gap-2">
+          <span className="font-bold">마감일</span>
+          <input
+            type="date"
+            value={answers.deadline}
+            onChange={(event) => setAnswers({ ...answers, deadline: event.target.value })}
+            className="h-11 w-full rounded-lg border border-primary bg-secondary px-3 text-base font-bold text-secondary-foreground"
+          />
+        </label>
       </div>
       <p className="mt-4 whitespace-pre-wrap text-muted-foreground">{PROMPT_END}</p>
       {/* 요청문이 길어도 복사 버튼이 늘 보이게 한다. */}

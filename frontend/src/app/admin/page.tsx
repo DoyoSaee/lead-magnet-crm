@@ -5,7 +5,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { getFromBackend } from "@/lib/backend";
 import { type CampaignSummary, type Metrics, statusOf } from "@/lib/campaign";
-import { formatCount, formatDay, formatRate } from "@/lib/format";
+import { formatCount, formatDay, formatRate, lastDayOf } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ClosedButton } from "./campaigns/[id]/closed-button";
 import { DeleteCampaign } from "./delete-campaign";
@@ -96,7 +96,7 @@ export default async function CampaignListPage({ searchParams }: PageProps<"/adm
 }
 
 function CampaignRow({ campaign, metrics }: { campaign: CampaignSummary; metrics?: Metrics }) {
-  const { id, name, publishedAt, closedAt, createdAt } = campaign;
+  const { id, name, publishedAt, closedAt, closed, createdAt } = campaign;
   return (
     <li className="rounded-2xl border has-[a:hover]:bg-muted md:flex md:items-center">
       <Link
@@ -112,7 +112,11 @@ function CampaignRow({ campaign, metrics }: { campaign: CampaignSummary; metrics
           <span className="flex items-center gap-2">
             <StatusBadge status={statusOf(campaign)} />
             <span className="text-xs text-muted-foreground tabular-nums">
-              {publishedAt ? `${formatDay(publishedAt)} 공개` : `${formatDay(createdAt)} 생성`}
+              {!publishedAt
+                ? `${formatDay(createdAt)} 생성`
+                : closedAt
+                  ? `${formatDay(lastDayOf(closedAt))}${closed ? " 끝남" : "까지"}`
+                  : `${formatDay(publishedAt)} 공개`}
             </span>
           </span>
           <span className="line-clamp-2 font-bold break-words">{name}</span>
@@ -136,7 +140,7 @@ function CampaignRow({ campaign, metrics }: { campaign: CampaignSummary; metrics
         </span>
       </Link>
       <div className="flex flex-wrap gap-2 px-4 pb-4 md:py-4 [&>button]:flex-1 md:[&>button]:flex-none [&>p]:basis-full">
-        {publishedAt && <ClosedButton id={id} name={name} closed={closedAt !== null} />}
+        {publishedAt && <ClosedButton id={id} name={name} closed={closed} />}
         <DeleteCampaign
           id={id}
           name={name}

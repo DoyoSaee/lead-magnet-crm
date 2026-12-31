@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BackLink } from "@/components/back-link";
 import { StatusBadge } from "@/components/status-badge";
 import { type Campaign, statusOf } from "@/lib/campaign";
-import { formatDay } from "@/lib/format";
+import { formatDay, lastDayOf } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ClosedButton } from "./closed-button";
 
@@ -31,13 +31,13 @@ export function CampaignHeader({
           <StatusBadge status={statusOf(campaign)} />
           <span className="flex-1 text-sm text-muted-foreground tabular-nums">
             {campaign.closedAt
-              ? `${formatDay(campaign.closedAt)} 끝남`
+              ? `${formatDay(lastDayOf(campaign.closedAt))}${campaign.closed ? " 끝남" : "까지"}`
               : campaign.publishedAt && `${formatDay(campaign.publishedAt)} 공개`}
           </span>
-          <ClosedButton id={campaign.id} closed={campaign.closedAt !== null} />
+          <ClosedButton id={campaign.id} closed={campaign.closed} />
         </div>
       </div>
-      {campaign.closedAt && (
+      {campaign.closed && (
         <p role="status" className="mt-4 rounded-2xl bg-muted p-4 font-bold">
           새 신청을 받지 않아요. 명단과 성과는 그대로 남아 있어요.
         </p>

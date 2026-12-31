@@ -201,6 +201,37 @@ describe('캠페인', () => {
     expect(page.text).toContain('lead-form:submit');
   });
 
+  it('마감일을 정하면 한국 시간으로 그날 밤 12시에 끝난다', async () => {
+    const send = (deadline: unknown) =>
+      agent
+        .post('/api/campaigns')
+        .send({ name: '1월 식단표', htmlFileId, deadline });
+    const { body } = await send('2099-01-10').expect(201);
+    expect(body).toMatchObject({
+      closedAt: '2099-01-10T15:00:00.000Z',
+      closed: false,
+    });
+    const cleared = await agent
+      .put(`/api/campaigns/${body.id}`)
+      .send({ name: '1월 식단표', htmlFileId, deadline: null })
+      .expect(200);
+    expect(cleared.body.closedAt).toBeNull();
+
+    await send('2020-01-10').expect(400);
+    await send('2099-02-30').expect(400);
+    await send('2099-01-10T00:00:00Z').expect(400);
+  });
+
+  it('작성하는 사이에 마감일이 지나면 공개하지 않는다', async () => {
+    const { id } = await create();
+    await test(id).expect(200);
+    await app
+      .get(PrismaService)
+      .form.updateMany({ data: { closedAt: new Date(Date.now() - 1000) } });
+    const { body } = await publish(id).expect(409);
+    expect(body.message).toContain('마감일');
+  });
+
   it('공개하지 않은 캠페인은 모집을 끝낼 수 없다', async () => {
     const { id } = await create();
     await agent

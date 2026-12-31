@@ -20,6 +20,8 @@ export type HtmlFileListItem = HtmlFileSummary & { warningCount: number };
 export type HtmlFile = HtmlFileSummary & {
   fields: HtmlField[];
   warnings: HtmlIssue[];
+  /** 페이지에 적힌 모집 마감일(YYYY-MM-DD) */
+  deadline: string | null;
 };
 
 export const TARGET_LABELS = { NAME: "이름", PHONE: "연락처", EMAIL: "이메일" };

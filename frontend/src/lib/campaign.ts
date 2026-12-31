@@ -9,14 +9,16 @@ export type CampaignSummary = {
   id: string;
   name: string;
   publishedAt: string | null;
+  /** 모집이 끝나는 시각. 앞으로 끝날 시각일 수도 있다. */
   closedAt: string | null;
+  closed: boolean;
   createdAt: string;
 };
 
 export type Status = "draft" | "published" | "closed";
 
-export const statusOf = ({ publishedAt, closedAt }: CampaignSummary): Status =>
-  !publishedAt ? "draft" : closedAt ? "closed" : "published";
+export const statusOf = ({ publishedAt, closed }: CampaignSummary): Status =>
+  !publishedAt ? "draft" : closed ? "closed" : "published";
 
 export type Campaign = CampaignSummary & {
   htmlFile: HtmlFile;
@@ -27,13 +29,6 @@ export type Campaign = CampaignSummary & {
 };
 
 export type SubmittedValues = Record<string, string[]>;
-
-export type TestResult = {
-  name: string | null;
-  phone: string | null;
-  email: string | null;
-  extra: Record<string, string | string[]>;
-};
 
 type ChannelInfo = {
   label: string;

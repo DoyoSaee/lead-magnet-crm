@@ -45,6 +45,39 @@ test.describe("로그인한 운영자", () => {
     await expect(page.getByLabel("캠페인 이름")).toHaveValue("내가 적은 이름");
   });
 
+  test("AI 요청문에 적은 마감일을 페이지에서 읽어 채우고, 다르면 알려준다", async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/admin/campaigns/new");
+    await page.getByText("AI에게 부탁하기").click();
+    await page.getByLabel("마감일", { exact: true }).fill("2099-01-10");
+    await page.getByRole("button", { name: /복사/ }).click();
+    const tag = '<meta name="deadline" content="2099-01-10">';
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toContain(`2099년 1월 10일까지. 페이지에 잘 보이게 적고, <head>에 ${tag}`);
+
+    await page.locator('input[type="file"]').setInputFiles(
+      htmlFile(`${tag}<form><input type="tel" name="tel" aria-label="연락처" required>
+          <button>신청</button></form>`),
+    );
+    const deadline = page.getByLabel("모집 마감일");
+    await expect(deadline).toHaveValue("2099-01-10");
+    await deadline.fill("2099-01-12");
+    await expect(page.getByText("신청 페이지에는 2099. 1. 10.까지라고 적혀 있어요.")).toBeVisible();
+    await page.getByLabel("캠페인 이름").fill("마감일 시험");
+    await page.getByRole("button", { name: "다음" }).click();
+    await expect(page.getByText("2099. 1. 12.")).toBeVisible();
+    await page.getByRole("button", { name: "공개하고 링크 만들기" }).click();
+    await expect(page.getByText("신청 페이지를 공개했어요.")).toBeVisible();
+    await page.goto("/admin");
+    const card = page.getByRole("listitem").filter({ hasText: "마감일 시험" });
+    await expect(card).toContainText("2099. 1. 12.까지");
+    await expect(card).toContainText("공개 중");
+  });
+
   test("신청이 들어오지 않는 페이지는 공개하지 못하고 직접 확인하게 한다", async ({ page }) => {
     await page.goto("/admin/campaigns/new");
     await page.locator('input[type="file"]').setInputFiles(

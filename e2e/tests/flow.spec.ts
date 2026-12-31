@@ -22,8 +22,8 @@ test("로그인하고 페이지를 올려 공개하면, 채널 링크로 받은 
   await page.getByRole("button", { name: "다음" }).click();
 
   // 앱이 예시 값으로 스스로 신청해 본다.
-  await expect(page.getByRole("heading", { name: "신청이 잘 들어와요" })).toBeVisible();
-  await expect(page.getByText("홍길동")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "공개할 준비가 됐어요" })).toBeVisible();
+  await expect(page.getByText("목표 체중(kg)")).toBeVisible();
   await page.getByRole("button", { name: "공개하고 링크 만들기" }).click();
   await expect(page.getByText("신청 페이지를 공개했어요.")).toBeVisible();
   const links = page.getByRole("link", { name: /\/f\// });

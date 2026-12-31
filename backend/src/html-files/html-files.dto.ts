@@ -69,6 +69,14 @@ export class HtmlFileDto extends HtmlFileSummaryDto {
 
   @ApiProperty({ description: '주의할 점', type: [HtmlIssueDto] })
   warnings: HtmlIssueDto[];
+
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description: '페이지에 적힌 모집 마감일. 찾지 못하면 null',
+  })
+  deadline: string | null;
 }
 
 export class HtmlRejectedDto {

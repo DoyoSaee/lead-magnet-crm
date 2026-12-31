@@ -5,9 +5,12 @@ import {
   IsArray,
   IsBoolean,
   IsIn,
+  IsISO8601,
   IsNotEmpty,
+  IsOptional,
   IsString,
   IsUUID,
+  Length,
   MaxLength,
   ValidateIf,
   ValidateNested,
@@ -29,6 +32,18 @@ export class CampaignBasicsDto {
   @ApiProperty({ format: 'uuid', description: '등록한 HTML' })
   @IsUUID(undefined, { message: '신청 페이지를 골라 주세요.' })
   htmlFileId: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date',
+    nullable: true,
+    example: '2027-01-10',
+    description: '모집 마감일. 한국 시간으로 그날 밤 12시까지 신청을 받는다.',
+  })
+  @IsOptional()
+  @IsISO8601({ strict: true }, { message: '마감일을 확인해 주세요.' })
+  @Length(10, 10, { message: '마감일을 확인해 주세요.' })
+  deadline?: string | null;
 }
 
 export class FieldMappingDto {
@@ -97,9 +112,12 @@ export class CampaignSummaryDto {
   @ApiProperty({
     type: Date,
     nullable: true,
-    description: '모집을 끝낸 시각. null이면 신청을 받는 중이거나 작성 중',
+    description: '모집이 끝나는 시각. 정하지 않았으면 null',
   })
   closedAt: Date | null;
+
+  @ApiProperty({ description: '모집이 끝나 새 신청을 받지 않으면 true' })
+  closed: boolean;
 
   @ApiProperty({ description: '만든 시각' })
   createdAt: Date;

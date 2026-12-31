@@ -12,13 +12,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { callApi, messageOf } from "@/lib/api-client";
 import type { Campaign } from "@/lib/campaign";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatDay, lastDayOf } from "@/lib/format";
 import type { HtmlFile, HtmlFileListItem, HtmlIssue } from "@/lib/html-file";
 import { buildFixPrompt } from "@/lib/prompt";
 import { cn } from "@/lib/utils";
 import { PromptBuilder } from "./prompt-builder";
 
-type Selected = Pick<HtmlFile, "id" | "name" | "warnings">;
+type Selected = Pick<HtmlFile, "id" | "name" | "warnings" | "deadline">;
 
 /** 1단계: 신청 페이지와 캠페인 이름. campaign이 있으면 고치고 없으면 새로 만든다. */
 export function PageStep({
@@ -35,6 +35,9 @@ export function PageStep({
   // 직접 적은 이름이 없으면 고른 페이지의 이름을 쓴다.
   const [typedName, setTypedName] = useState(campaign?.name ?? null);
   const name = typedName ?? selected?.name ?? "";
+  const savedDeadline = campaign?.closedAt ? lastDayOf(campaign.closedAt) : "";
+  const [typedDeadline, setTypedDeadline] = useState(campaign ? savedDeadline : null);
+  const deadline = typedDeadline ?? selected?.deadline ?? "";
   const [showArchive, setShowArchive] = useState(false);
   const [error, setError] = useState("");
   const [issues, setIssues] = useState<HtmlIssue[]>([]);
@@ -96,9 +99,12 @@ export function PageStep({
     event.preventDefault();
     if (!selected) return;
     start("save");
-    const body = { name: name.trim(), htmlFileId: selected.id };
+    const body = { name: name.trim(), htmlFileId: selected.id, deadline: deadline || null };
     try {
-      const unchanged = campaign?.name === body.name && campaign.htmlFile.id === body.htmlFileId;
+      const unchanged =
+        campaign?.name === body.name &&
+        campaign.htmlFile.id === body.htmlFileId &&
+        savedDeadline === deadline;
       const { id } = unchanged
         ? campaign
         : campaign
@@ -250,6 +256,22 @@ export function PageStep({
         <p className="text-sm text-muted-foreground">
           목록에서 알아보기 쉬운 이름을 써 주세요. 방문자에게는 보이지 않아요.
         </p>
+      </div>
+
+      <div className="mt-6 grid gap-2">
+        <Label htmlFor="deadline">모집 마감일 (선택)</Label>
+        <Input
+          id="deadline"
+          type="date"
+          value={deadline}
+          onChange={(event) => setTypedDeadline(event.target.value)}
+          className="h-12"
+        />
+        {selected?.deadline && selected.deadline !== deadline && (
+          <p role="status" className="font-bold text-warning">
+            신청 페이지에는 {formatDay(selected.deadline)}까지라고 적혀 있어요.
+          </p>
+        )}
       </div>
 
       <div className="mt-8 grid gap-2">

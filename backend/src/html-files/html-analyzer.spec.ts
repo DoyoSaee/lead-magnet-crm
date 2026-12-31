@@ -154,4 +154,14 @@ describe('analyzeHtml', () => {
     );
     expect(warnings).toEqual([]);
   });
+
+  it.each([
+    ['2027-01-10', '2027-01-10'],
+    ['2027-02-30', null],
+    ['1월 10일', null],
+    ['2027-01-10T00:00:00Z', null],
+  ])('마감일 표시가 %s이면 %s로 읽는다', (content, expected) => {
+    const page = `<head><meta name="deadline" content="${content}"></head>${form(PHONE + CONSENT + SUBMIT)}`;
+    expect(analyzeHtml(page).deadline).toBe(expected);
+  });
 });

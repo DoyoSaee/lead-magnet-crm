@@ -101,6 +101,29 @@ describe('공개 신청', () => {
     await setClosed('yes').expect(400);
   });
 
+  it('마감일 전에는 신청을 받고, 지나면 스스로 멈춘다', async () => {
+    const open = await visit(slugs.X);
+    const closeIn = (ms: number) =>
+      prisma.form.updateMany({
+        where: { campaignId: id },
+        data: { closedAt: new Date(Date.now() + ms) },
+      });
+    const isClosed = async () =>
+      (await request(app.getHttpServer()).get(`/api/public/forms/${slugs.X}`))
+        .body.closed as boolean;
+
+    await closeIn(60_000);
+    expect(await isClosed()).toBe(false);
+    await submit(slugs.X, open).expect(204);
+
+    await closeIn(-1);
+    expect(await isClosed()).toBe(true);
+    await submit(slugs.X, open, { ...VALUES, tel: ['01099998888'] }).expect(
+      410,
+    );
+    await post(`${slugs.X}/visits`, { visitId: randomUUID() }).expect(410);
+  });
+
   it('다시 방문하면 방문은 늘고 방문자는 그대로다', async () => {
     const { cookie } = await visit(slugs.INSTAGRAM);
     await visit(slugs.INSTAGRAM, cookie);

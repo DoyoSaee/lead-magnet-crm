@@ -1,4 +1,5 @@
 import * as cheerio from 'cheerio';
+import { isISO8601 } from 'class-validator';
 
 export type CrmTarget = 'NAME' | 'PHONE' | 'EMAIL';
 
@@ -32,6 +33,8 @@ export interface HtmlIssue {
 export interface HtmlAnalysis {
   /** <title>의 글자. 없으면 빈 문자열 */
   title: string;
+  /** <meta name="deadline">에 적힌 마감일(YYYY-MM-DD) */
+  deadline: string | null;
   fields: HtmlField[];
   /** 하나라도 있으면 등록할 수 없다. */
   errors: HtmlIssue[];
@@ -445,12 +448,21 @@ function findWarnings($: Doc, fields: HtmlField[]): HtmlIssue[] {
   return warnings;
 }
 
+/** 본문의 "10일까지" 같은 글은 뜻이 분명하지 않아 추측하지 않는다. */
+function findDeadline($: Doc): string | null {
+  const date = $('meta[name="deadline"]').attr('content')?.trim() ?? '';
+  return isISO8601(date, { strict: true }) && date.length === 10 ? date : null;
+}
+
 export function analyzeHtml(html: string): HtmlAnalysis {
   const $ = cheerio.load(html);
   const forms = $('form');
   const errors = findErrors($, forms);
   const title = clean($('head > title').first().text());
-  if (errors.length) return { title, fields: [], errors, warnings: [] };
+  const deadline = findDeadline($);
+  if (errors.length) {
+    return { title, deadline, fields: [], errors, warnings: [] };
+  }
   const fields = toFields($, forms.first() as Selection);
-  return { title, fields, errors, warnings: findWarnings($, fields) };
+  return { title, deadline, fields, errors, warnings: findWarnings($, fields) };
 }

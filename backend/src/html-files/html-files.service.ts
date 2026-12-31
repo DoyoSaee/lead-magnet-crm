@@ -15,6 +15,7 @@ const DETAIL = {
   name: true,
   fields: true,
   warnings: true,
+  deadline: true,
   createdAt: true,
 } satisfies Prisma.HtmlFileSelect;
 
@@ -29,7 +30,7 @@ export class HtmlFilesService {
       );
     }
     const content = decodeUtf8(data);
-    const { title, fields, errors, warnings } = analyzeHtml(content);
+    const { title, deadline, fields, errors, warnings } = analyzeHtml(content);
     if (errors.length) {
       throw new UnprocessableEntityException({
         statusCode: 422,
@@ -44,10 +45,11 @@ export class HtmlFilesService {
         content,
         fields: fields as unknown as Prisma.InputJsonValue,
         warnings: warnings as unknown as Prisma.InputJsonValue,
+        deadline: deadline && new Date(deadline),
       },
       select: DETAIL,
     });
-    return created as unknown as HtmlFileDto;
+    return toHtmlFileDto(created);
   }
 
   async findAll(): Promise<HtmlFileListItemDto[]> {
@@ -67,7 +69,7 @@ export class HtmlFilesService {
       select: DETAIL,
     });
     if (!file) throw new NotFoundException('신청 페이지를 찾을 수 없어요.');
-    return file as unknown as HtmlFileDto;
+    return toHtmlFileDto(file);
   }
 
   async getContent(id: string): Promise<string> {
@@ -91,6 +93,13 @@ export class HtmlFilesService {
     );
   }
 }
+
+/** DB의 날짜를 YYYY-MM-DD로 바꾼다. */
+export const toHtmlFileDto = (file: { deadline: Date | null }) =>
+  ({
+    ...file,
+    deadline: file.deadline?.toISOString().slice(0, 10) ?? null,
+  }) as unknown as HtmlFileDto;
 
 function decodeUtf8(data: Buffer): string {
   try {

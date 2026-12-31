@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import * as cheerio from 'cheerio';
 import { randomUUID } from 'node:crypto';
+import { isClosed } from '../forms/deadline';
 import type { FieldMapping } from '../forms/field-mapping';
 import {
   parseSubmission,
@@ -48,7 +49,7 @@ export class PublicFormsService {
     });
     return {
       title: $('head > title').first().text().trim() || '신청하기',
-      closed: Boolean(link?.campaign.form?.closedAt),
+      closed: Boolean(link?.campaign.form && isClosed(link.campaign.form)),
     };
   }
 
@@ -66,7 +67,7 @@ export class PublicFormsService {
       },
     });
     if (!link) throw this.notFound();
-    if (link.campaign.form?.closedAt) throw this.closed();
+    if (link.campaign.form && isClosed(link.campaign.form)) throw this.closed();
 
     await this.prisma.visit.createMany({
       data: {
@@ -116,7 +117,7 @@ export class PublicFormsService {
     });
     const form = link?.campaign.form;
     if (!link || !form?.dedupField) throw this.notFound();
-    if (form.closedAt) throw this.closed();
+    if (isClosed(form)) throw this.closed();
 
     const visit = await this.prisma.visit.findUnique({
       where: { id: visitId },
