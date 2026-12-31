@@ -5,7 +5,8 @@ import { createApp } from './helpers';
 
 const GROUPS = [
   '인증',
-  '폼 관리',
+  '폼 관리 - HTML',
+  '폼 관리 - 캠페인',
   '배포 링크',
   '공개 폼 제출',
   'CRM 명단',

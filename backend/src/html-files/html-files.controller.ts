@@ -42,7 +42,7 @@ import { HtmlFilesService } from './html-files.service';
 
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
 
-@ApiTags('폼 관리')
+@ApiTags('폼 관리 - HTML')
 @ApiCookieAuth()
 @ApiUnauthorizedResponse({ description: '로그인하지 않음' })
 @Controller('html-files')

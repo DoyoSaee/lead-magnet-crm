@@ -47,7 +47,7 @@ export class CampaignsController {
   constructor(private readonly campaigns: CampaignsService) {}
 
   @Post()
-  @ApiTags('폼 관리')
+  @ApiTags('폼 관리 - 캠페인')
   @ApiOperation({
     summary: '캠페인 생성',
     description: '등록한 HTML로 신청 폼을 만들고 입력칸을 미리 연결한다.',
@@ -61,7 +61,7 @@ export class CampaignsController {
   }
 
   @Get()
-  @ApiTags('폼 관리')
+  @ApiTags('폼 관리 - 캠페인')
   @ApiOperation({ summary: '캠페인 목록 조회' })
   @ApiOkResponse({ description: '성공', type: [CampaignSummaryDto] })
   findAll(): Promise<CampaignSummaryDto[]> {
@@ -69,7 +69,7 @@ export class CampaignsController {
   }
 
   @Get(':id')
-  @ApiTags('폼 관리')
+  @ApiTags('폼 관리 - 캠페인')
   @ApiOperation({
     summary: '캠페인 조회',
     description: '배포 링크를 포함한다.',
@@ -83,7 +83,7 @@ export class CampaignsController {
   }
 
   @Put(':id')
-  @ApiTags('폼 관리')
+  @ApiTags('폼 관리 - 캠페인')
   @ApiOperation({
     summary: '캠페인 수정',
     description:
@@ -103,7 +103,7 @@ export class CampaignsController {
   }
 
   @Put(':id/mapping')
-  @ApiTags('폼 관리')
+  @ApiTags('폼 관리 - 캠페인')
   @ApiOperation({
     summary: '입력칸 연결 수정',
     description:
@@ -124,7 +124,7 @@ export class CampaignsController {
   }
 
   @Get(':id/preview')
-  @ApiTags('폼 관리')
+  @ApiTags('폼 관리 - 캠페인')
   @ApiOperation({
     summary: '캠페인 신청 폼 미리보기',
     description:
@@ -155,7 +155,7 @@ export class CampaignsController {
 
   @Post(':id/test-submission')
   @HttpCode(200)
-  @ApiTags('폼 관리')
+  @ApiTags('폼 관리 - 캠페인')
   @ApiOperation({
     summary: '테스트 신청',
     description:
@@ -195,7 +195,7 @@ export class CampaignsController {
 
   @Delete(':id')
   @HttpCode(204)
-  @ApiTags('폼 관리')
+  @ApiTags('폼 관리 - 캠페인')
   @ApiOperation({
     summary: '캠페인 삭제',
     description:
