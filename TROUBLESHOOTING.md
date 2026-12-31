@@ -26,4 +26,20 @@
 
 ## 구현 단계
 
-아직 없다.
+### 16. 테스트 DB가 없는데 "서버에 연결할 수 없다"고 나옴
+
+- **증상:** 개발 DB 마이그레이션은 성공했는데 e2e 테스트에서 Prisma가 `P1001: Can't reach database server`로 실패했다.
+- **원인:** PostgreSQL 로그에는 `database "crm_test" does not exist`가 남았다. 서버가 아니라 테스트 전용 DB가 없는 문제였다.
+- **해결:** 테스트를 준비할 때 DB가 없으면 만들고 마이그레이션을 적용한다. (`backend/test/global-setup.ts`)
+
+### 17. Jest가 Prisma 생성 코드를 불러오지 못함
+
+- **증상:** 빌드는 성공하지만 e2e 테스트에서 `Cannot find module './internal/class.js'`가 발생했다.
+- **원인:** Prisma가 생성한 TypeScript 코드는 `.js` 경로로 서로를 불러오는데, 테스트할 때는 `.ts` 파일만 있다.
+- **해결:** Jest 설정에서 상대 경로의 `.js`를 `.ts`로 먼저 찾게 했다. (`backend/test/jest-e2e.json`)
+
+### 18. 접속 주소 헤더를 꾸며 로그인 횟수 제한을 피할 수 있음
+
+- **증상:** 요청마다 `X-Forwarded-For` 값을 바꾸면 로그인을 12번 시도해도 막히지 않았다.
+- **원인:** Next.js의 rewrite가 방문자가 보낸 `X-Forwarded-For`를 그대로 NestJS에 전달했다. NestJS는 이 값을 접속 주소로 믿었다.
+- **해결:** 접속 주소 대신 로그인하려는 이메일을 기준으로 제한한다. 같은 요청이 11번째부터 막히는 것을 확인하고 테스트를 추가했다. (`backend/src/auth/login-throttler.guard.ts`)
