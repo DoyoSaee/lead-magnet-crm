@@ -9,6 +9,7 @@ import {
   ORIGIN,
   publishCampaign,
   resetData,
+  visitForm,
 } from './helpers';
 
 const VALUES = { user_nm: ['김지우'], tel: ['010-1234-5678'] };
@@ -37,14 +38,7 @@ describe('공개 신청', () => {
       .set('Cookie', cookie)
       .send(body);
 
-  /** 처음 온 방문자처럼 페이지를 연다. */
-  async function visit(slug: string, cookie = '') {
-    const visitId = randomUUID();
-    const response = await post(`${slug}/visits`, { visitId }, cookie).expect(
-      204,
-    );
-    return { visitId, cookie: cookieOf(response).split(';')[0] };
-  }
+  const visit = (slug: string, cookie?: string) => visitForm(app, slug, cookie);
 
   const submit = (
     slug: string,

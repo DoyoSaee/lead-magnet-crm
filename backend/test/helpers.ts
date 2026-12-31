@@ -1,5 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { setupApp } from '../src/app.setup';
@@ -58,6 +59,17 @@ export async function publishCampaign(
       .expect(201)
   ).body as { id: string };
   await agent
+    .put(`/api/campaigns/${id}/mapping`)
+    .send({
+      mapping: [
+        { key: 'user_nm', target: 'NAME' },
+        { key: 'tel', target: 'PHONE' },
+        { key: 'exercise', target: 'EXTRA' },
+      ],
+      dedupField: 'PHONE',
+    })
+    .expect(200);
+  await agent
     .post(`/api/campaigns/${id}/test-submission`)
     .send({ values: { user_nm: ['테스트'], tel: ['01000000000'] } })
     .expect(200);
@@ -68,4 +80,20 @@ export async function publishCampaign(
     links.map((link) => [link.channel, link.url.split('/').pop()!]),
   );
   return { id, slugs };
+}
+
+/** 처음 온 방문자처럼 공개 페이지를 연다. 쿠키를 넘기면 다시 온 방문자가 된다. */
+export async function visitForm(
+  app: NestExpressApplication,
+  slug: string,
+  cookie = '',
+) {
+  const visitId = randomUUID();
+  const response = await request(app.getHttpServer())
+    .post(`/api/public/forms/${slug}/visits`)
+    .set('Origin', ORIGIN)
+    .set('Cookie', cookie)
+    .send({ visitId })
+    .expect(204);
+  return { visitId, cookie: cookieOf(response).split(';')[0] };
 }
