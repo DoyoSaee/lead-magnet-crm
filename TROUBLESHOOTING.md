@@ -43,3 +43,9 @@
 - **증상:** 요청마다 `X-Forwarded-For` 값을 바꾸면 로그인을 12번 시도해도 막히지 않았다.
 - **원인:** Next.js의 rewrite가 방문자가 보낸 `X-Forwarded-For`를 그대로 NestJS에 전달했다. NestJS는 이 값을 접속 주소로 믿었다.
 - **해결:** 접속 주소 대신 로그인하려는 이메일을 기준으로 제한한다. 같은 요청이 11번째부터 막히는 것을 확인하고 테스트를 추가했다. (`backend/src/auth/login-throttler.guard.ts`)
+
+### 19. 고른 항목이 명단에 HTML 내부 값으로 저장됨
+
+- **증상:** 방문자가 운동 경험에서 "가끔"을 골랐는데 저장될 값이 `some`으로 나왔다.
+- **원인:** 브라우저는 라디오 버튼과 선택 상자의 화면 글자가 아니라 `value`를 보낸다. AI가 만든 HTML은 `value`를 영어로 쓰는 경우가 많다.
+- **해결:** HTML을 등록할 때 선택지의 `value`와 화면 글자를 함께 저장하고, 신청을 처리할 때 화면 글자로 바꾼다. (`backend/src/forms/submission-parser.ts`)
