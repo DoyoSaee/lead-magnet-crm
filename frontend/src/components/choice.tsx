@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 /** 눌러서 고르는 넓은 라디오 버튼 */
 export function Choice({
   name,
@@ -6,7 +8,7 @@ export function Choice({
   onChange,
 }: {
   name: string;
-  label: string;
+  label: ReactNode;
   checked: boolean;
   onChange: () => void;
 }) {

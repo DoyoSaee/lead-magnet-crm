@@ -32,7 +32,7 @@ export function EditForm({ campaign, html }: { campaign: Campaign; html: string 
   const savedDeadline = campaign.closedAt ? lastDayOf(campaign.closedAt) : "";
   const [name, setName] = useState(campaign.name);
   const [deadline, setDeadline] = useState(savedDeadline);
-  const [asked, setAsked] = useState<{ request: EditRequest | null; prompt: string } | null>(null);
+  const [asked, setAsked] = useState<{ requests: EditRequest[]; prompt: string } | null>(null);
   const [uploaded, setUploaded] = useState<{ file: HtmlFile; checks: EditCheck[] } | null>(null);
   const [problem, setProblem] = useState<UploadProblem | null>(null);
   const [error, setError] = useState("");
@@ -65,7 +65,7 @@ export function EditForm({ campaign, html }: { campaign: Campaign; html: string 
     setUploaded(null);
     const result = await uploadHtml(file);
     if ("id" in result) {
-      setUploaded({ file: result, checks: checkEdit(before, result, asked?.request ?? null) });
+      setUploaded({ file: result, checks: checkEdit(before, result, asked?.requests ?? []) });
     } else setProblem(result);
     // 고친 파일의 이름이 같아도 다시 고를 수 있게 비운다.
     input.value = "";
@@ -146,7 +146,7 @@ export function EditForm({ campaign, html }: { campaign: Campaign; html: string 
             html={html}
             deadline={deadline || null}
             removable={removable}
-            onCopy={(request, prompt) => setAsked({ request, prompt })}
+            onCopy={(requests, prompt) => setAsked({ requests, prompt })}
           />
         </Step>
 

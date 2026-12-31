@@ -27,31 +27,37 @@ export const questionsOf = (page: Page) => page.fields.filter((field) => !isRequ
 /** 바꿀 것, 그대로 둘 것, 지금 HTML을 한 글에 담는다. 새 대화나 다른 AI에 붙여도 된다. */
 export function buildEditPrompt({
   page,
-  request,
+  requests,
   deadline,
   html,
 }: {
   page: Page;
-  request: EditRequest | null;
+  requests: EditRequest[];
   /** 앱에서 정한 마감일. 페이지와 다르면 함께 고친다. */
   deadline: string | null;
   /** 너무 길어서 넣지 못하면 null */
   html: string | null;
 }): string {
-  const removed = request?.kind === "REMOVE" ? request.key : null;
-  const kept = questionsOf(page).filter(({ key }) => key !== removed);
+  const removed = removedKeys(requests);
+  const kept = questionsOf(page).filter(({ key }) => !removed.has(key));
+  const newKey = keyMaker(page.fields);
   const sameDeadline = page.deadline === deadline;
   return `아래 신청 페이지 HTML을 고쳐줘.
 
 [고칠 것]
-${[...changesOf(page, request), ...(sameDeadline ? [] : deadlineChange(deadline))].join("\n")}
+${[
+  ...requests.flatMap((request) => changesOf(page, request, newKey)),
+  ...(sameDeadline ? [] : deadlineChange(deadline)),
+].join("\n")}
 
 [그대로 둘 것]
 - 아래 입력칸의 name과 질문 글자
 ${kept.map(({ key, label }) => `  - ${label}: name="${key}"`).join("\n")}
 - 개인정보 동의 문구와 필수 체크박스. 받는 정보가 바뀌면 문구의 "받는 정보"만 맞춰줘
 ${sameDeadline && deadline ? `- 마감일과 <meta name="deadline" content="${deadline}">\n` : ""}- ${
-    request?.kind === "STYLE" ? "위에서 말하지 않은 글과 디자인" : "나머지 글과 디자인"
+    requests.some(({ kind }) => kind === "STYLE")
+      ? "위에서 말하지 않은 글과 디자인"
+      : "나머지 글과 디자인"
   }
 
 [결과]
@@ -63,8 +69,10 @@ ${sameDeadline && deadline ? `- 마감일과 <meta name="deadline" content="${de
 ${html ?? "함께 첨부한 HTML 파일을 봐줘."}`;
 }
 
-function changesOf(page: Page, request: EditRequest | null): string[] {
-  if (!request) return [];
+const removedKeys = (requests: EditRequest[]) =>
+  new Set(requests.flatMap((request) => (request.kind === "REMOVE" ? [request.key] : [])));
+
+function changesOf(page: Page, request: EditRequest, newKey: () => string): string[] {
   if (request.kind === "STYLE") return [`- ${request.text.trim()}`];
   if (request.kind === "REMOVE") {
     const label = page.fields.find(({ key }) => key === request.key)?.label;
@@ -73,7 +81,7 @@ function changesOf(page: Page, request: EditRequest | null): string[] {
   const label = request.label.trim();
   return [
     `- 질문 추가: "${label}"`,
-    `  - 입력칸: ${inputOf(request, newKey(page.fields))}`,
+    `  - 입력칸: ${inputOf(request, newKey())}`,
     "  - 위치: 마지막 질문 다음, 개인정보 동의 앞",
     "  - 모양: 다른 질문과 똑같이. 질문 글자는 그대로 쓰고 입력칸과 <label>로 이어줘",
     `  - ${request.required ? "꼭 답해야 하는 질문" : "답하지 않아도 되는 질문"}`,
@@ -89,11 +97,14 @@ function inputOf({ answer, choices, required }: EditRequest & { kind: "ADD" }, k
   return `<input type="${type}" value="선택지 글자" ${end} 선택지는 ${choices.join(" / ")}`;
 }
 
-/** 이미 있는 칸과 겹치지 않는 이름 */
-function newKey(fields: HtmlField[]): string {
-  let n = 1;
-  while (fields.some(({ key }) => key === `question_${n}`)) n += 1;
-  return `question_${n}`;
+/** 부를 때마다 이미 있는 칸과 겹치지 않는 이름을 하나씩 준다. */
+function keyMaker(fields: HtmlField[]) {
+  let n = 0;
+  return () => {
+    do n += 1;
+    while (fields.some(({ key }) => key === `question_${n}`));
+    return `question_${n}`;
+  };
 }
 
 function deadlineChange(date: string | null): string[] {
@@ -107,28 +118,27 @@ function deadlineChange(date: string | null): string[] {
 export type Check = { ok: boolean; text: string };
 
 /** AI가 준 새 페이지가 부탁한 대로인지, 나머지 질문이 그대로인지 확인한다. */
-export function checkEdit(before: Page, after: Page, request: EditRequest | null): Check[] {
-  const checks: Check[] = [];
-  if (request?.kind === "ADD") {
+export function checkEdit(before: Page, after: Page, requests: EditRequest[]): Check[] {
+  const known = new Set(before.fields.map(({ key }) => key));
+  const removed = removedKeys(requests);
+  const checks = requests.flatMap((request): Check[] => {
+    // 글과 디자인은 부탁한 대로 됐는지 앱이 판단할 수 없다.
+    if (request.kind === "STYLE") return [];
+    if (request.kind === "REMOVE") {
+      const label = before.fields.find(({ key }) => key === request.key)?.label;
+      return after.fields.some(({ key }) => key === request.key)
+        ? [{ ok: false, text: `'${label}' 질문이 아직 있어요` }]
+        : [{ ok: true, text: `'${label}' 질문을 뺐어요` }];
+    }
     const label = request.label.trim();
-    const known = new Set(before.fields.map(({ key }) => key));
     const added = after.fields.find((f) => !known.has(f.key) && same(f.label, label));
-    if (!added) checks.push({ ok: false, text: `'${label}' 질문이 추가되지 않았어요` });
-    else if (!TYPES[request.answer].includes(added.type)) {
-      checks.push({ ok: false, text: `'${label}' 질문의 답하는 방법이 부탁한 것과 달라요` });
-    } else checks.push({ ok: true, text: `'${label}' 질문이 추가됐어요` });
-  }
-  const removed = request?.kind === "REMOVE" ? request.key : null;
-  if (removed) {
-    const label = before.fields.find(({ key }) => key === removed)?.label;
-    const gone = !after.fields.some(({ key }) => key === removed);
-    checks.push({
-      ok: gone,
-      text: gone ? `'${label}' 질문을 뺐어요` : `'${label}' 질문이 아직 있어요`,
-    });
-  }
+    if (!added) return [{ ok: false, text: `'${label}' 질문이 추가되지 않았어요` }];
+    return TYPES[request.answer].includes(added.type)
+      ? [{ ok: true, text: `'${label}' 질문이 추가됐어요` }]
+      : [{ ok: false, text: `'${label}' 질문의 답하는 방법이 부탁한 것과 달라요` }];
+  });
 
-  const kept = questionsOf(before).filter(({ key }) => key !== removed);
+  const kept = questionsOf(before).filter(({ key }) => !removed.has(key));
   const broken = kept.flatMap((old): Check[] => {
     const now = after.fields.find(({ key }) => key === old.key);
     if (!now) return [{ ok: false, text: `'${old.label}' 질문이 없어졌어요` }];

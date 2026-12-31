@@ -175,9 +175,20 @@ test.describe("로그인한 운영자", () => {
     await expect(page.getByLabel("질문 빼기")).toHaveCount(0);
     await page.getByLabel("추가할 질문").fill("생년월일");
     await page.getByLabel("날짜", { exact: true }).check();
+    // 여러 개를 한 번에 부탁한다. 잘못 늘린 줄은 지울 수 있다.
+    const more = page.getByRole("button", { name: "고칠 것 추가" });
+    await more.click();
+    await more.click();
+    await page.getByRole("button", { name: "고칠 것 3 지우기" }).click();
+    const second = page.getByRole("region", { name: "고칠 것 2" });
+    await second.getByLabel("추가할 질문").fill("사는 곳");
+    await second.getByLabel("하나 고르기", { exact: true }).check();
+    await expect(page.getByRole("button", { name: "요청문 복사" })).toBeDisabled();
+    await second.getByLabel(/선택지/).fill("서울\n그 밖");
     await page.getByRole("button", { name: "요청문 복사" }).click();
     const prompt = () => page.evaluate(() => navigator.clipboard.readText());
     await expect.poll(prompt).toContain('<input type="date" name="question_1" required>');
+    expect(await prompt()).toContain('name="question_2" required> 선택지는 서울 / 그 밖');
     expect(await prompt()).toContain('휴대폰 번호: name="tel"');
     expect(await prompt()).toContain("<title>4주 다이어트 식단표 무료 배포</title>");
 
@@ -192,9 +203,13 @@ test.describe("로그인한 운영자", () => {
     ).toBeVisible();
     await expect(save).toBeDisabled();
 
-    const added = '<label>생년월일 <input type="date" name="question_1" required></label>';
+    const added = `<label>생년월일 <input type="date" name="question_1" required></label>
+      <fieldset><legend>사는 곳</legend>
+        <label><input type="radio" name="question_2" value="서울" required> 서울</label>
+        <label><input type="radio" name="question_2" value="그 밖"> 그 밖</label></fieldset>`;
     await file.setInputFiles(edited((html) => html.replace("<button", `${added}<button`)));
     await expect(page.getByText("'생년월일' 질문이 추가됐어요")).toBeVisible();
+    await expect(page.getByText("'사는 곳' 질문이 추가됐어요")).toBeVisible();
     await expect(page.getByText("원래 있던 질문 4개가 그대로예요")).toBeVisible();
     await save.click();
     await expect(page.getByText(/에 페이지를 고쳤어요/)).toBeVisible();
@@ -202,6 +217,7 @@ test.describe("로그인한 운영자", () => {
     const late = await (await browser.newContext()).newPage();
     await openForm(late, urls.X);
     await formOf(late).getByLabel("생년월일").fill("1998-03-02");
+    await formOf(late).getByLabel("서울").check();
     await apply(late, "나중신청", "01098765432");
     await expect(late.getByRole("heading", { name: "신청이 완료되었어요" })).toBeVisible();
     await page.getByRole("link", { name: "신청자", exact: true }).click();
