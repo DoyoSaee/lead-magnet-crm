@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getOperator } from "@/lib/session";
+import { getTheme } from "@/lib/theme-server";
 import { LoginForm } from "./login-form";
 
 // 개발할 때만 .env.example의 계정을 미리 채운다. 배포한 화면에는 넣지 않는다.
@@ -11,7 +12,7 @@ const DEV_ACCOUNT =
 export default async function LoginPage() {
   if (await getOperator()) redirect("/admin");
   return (
-    <main className="flex min-h-dvh items-center justify-center p-6">
+    <main data-theme={await getTheme()} className="flex min-h-dvh items-center justify-center p-6">
       <LoginForm defaults={DEV_ACCOUNT} />
     </main>
   );

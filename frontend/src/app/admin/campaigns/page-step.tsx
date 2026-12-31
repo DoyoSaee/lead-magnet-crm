@@ -122,7 +122,7 @@ export function PageStep({
       <div className="mt-6 grid gap-3">
         <label
           className={cn(
-            "flex cursor-pointer items-center gap-4 rounded-2xl border border-dashed border-primary bg-secondary/40 p-4 focus-within:ring-3 focus-within:ring-ring/50 hover:bg-secondary",
+            "flex cursor-pointer items-center gap-4 rounded-2xl border border-dashed border-primary bg-secondary/40 p-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring hover:bg-secondary",
             !selected && "min-h-32 flex-col justify-center gap-1.5 text-center",
           )}
         >

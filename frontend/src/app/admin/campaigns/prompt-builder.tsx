@@ -178,7 +178,7 @@ function Chip({
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "h-11 rounded-full border border-input px-4 text-sm font-medium focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+        "h-11 rounded-full border border-input px-4 text-sm font-medium",
         selected && "border-foreground bg-foreground font-bold text-background",
       )}
     >

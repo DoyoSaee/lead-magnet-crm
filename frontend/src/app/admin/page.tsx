@@ -1,76 +1,131 @@
+import { Archive, ArrowRight, ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { PageThumbnail } from "@/components/page-thumbnail";
+import { StatusBadge } from "@/components/status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { getFromBackend } from "@/lib/backend";
 import type { CampaignSummary, Metrics } from "@/lib/campaign";
-import { formatCount, formatDate, formatRate } from "@/lib/format";
+import { formatCount, formatDay, formatRate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-export default async function CampaignListPage() {
+const FILTERS = [
+  { key: undefined, label: "전체", matches: () => true },
+  { key: "published", label: "공개 중", matches: (c: CampaignSummary) => c.publishedAt !== null },
+  { key: "draft", label: "작성 중", matches: (c: CampaignSummary) => c.publishedAt === null },
+];
+
+export default async function CampaignListPage({ searchParams }: PageProps<"/admin">) {
+  const { status } = await searchParams;
   const [campaigns, stats] = await Promise.all([
     getFromBackend<CampaignSummary[]>("/campaigns"),
     getFromBackend<(Metrics & { campaignId: string })[]>("/stats/campaigns"),
   ]);
-  const metricsOf = (id: string) => stats.find((row) => row.campaignId === id);
+  const filter = FILTERS.find(({ key }) => key === status) ?? FILTERS[0];
+  const shown = campaigns.filter(filter.matches);
+
   return (
     <>
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-extrabold tracking-tight">캠페인</h1>
+        <h1 className="text-[1.625rem] leading-tight font-extrabold tracking-tight md:text-[1.75rem]">
+          캠페인
+        </h1>
         <Link href="/admin/campaigns/new" className={cn(buttonVariants(), "h-11 px-4")}>
+          <Plus aria-hidden />
           캠페인 만들기
         </Link>
       </div>
+
       {campaigns.length === 0 ? (
-        <p className="mt-6 text-sm text-muted-foreground">
-          아직 만든 캠페인이 없어요. AI가 만든 파일 하나로 신청을 받아 보세요.
-        </p>
+        <p className="mt-6 text-muted-foreground">AI가 만든 파일 하나로 신청을 받아 보세요.</p>
       ) : (
-        <ul className="mt-5 grid gap-6">
-          {campaigns.map((campaign) => (
-            <li key={campaign.id}>
-              <Link href={`/admin/campaigns/${campaign.id}`} className="group flex gap-4">
-                <PageThumbnail
-                  src={`/api/campaigns/${campaign.id}/preview`}
-                  scale={0.25}
-                  className="h-32 w-24 shrink-0 group-hover:border-primary"
-                />
-                <span className="min-w-0 flex-1">
-                  <span
-                    className={cn(
-                      "inline-block rounded-md px-2 py-0.5 text-xs font-bold",
-                      campaign.publishedAt
-                        ? "bg-secondary text-secondary-foreground"
-                        : "bg-muted text-muted-foreground",
-                    )}
-                  >
-                    {campaign.publishedAt ? "공개 중" : "작성 중"}
-                  </span>
-                  <span className="mt-1 line-clamp-2 font-bold break-words">{campaign.name}</span>
-                  <span className="block text-xs text-muted-foreground">
-                    {formatDate(campaign.createdAt)}
-                  </span>
-                  <CampaignMetrics metrics={metricsOf(campaign.id)} />
-                </span>
+        <>
+          <nav aria-label="캠페인 상태" className="mt-4 flex gap-2">
+            {FILTERS.map(({ key, label, matches }) => (
+              <Link
+                key={label}
+                href={key ? `/admin?status=${key}` : "/admin"}
+                aria-current={key === filter.key ? "page" : undefined}
+                className={cn(
+                  "grid h-11 place-content-center rounded-full bg-muted px-3.5 text-sm font-bold tabular-nums",
+                  key === filter.key && "bg-foreground text-background",
+                )}
+              >
+                {label} {campaigns.filter(matches).length}
               </Link>
-            </li>
-          ))}
-        </ul>
+            ))}
+          </nav>
+          {shown.length === 0 && (
+            <p className="mt-6 text-muted-foreground">{filter.label}인 캠페인이 없어요.</p>
+          )}
+          <ul className="mt-2 divide-y">
+            {shown.map((campaign) => (
+              <CampaignRow
+                key={campaign.id}
+                campaign={campaign}
+                metrics={stats.find((row) => row.campaignId === campaign.id)}
+              />
+            ))}
+          </ul>
+        </>
       )}
+
+      <Link
+        href="/admin/html"
+        className="mt-6 flex items-center gap-3 rounded-2xl bg-muted p-4 md:hidden"
+      >
+        <Archive className="size-6" aria-hidden />
+        <span className="flex-1">
+          <span className="block text-sm font-bold">페이지 보관함</span>
+          <span className="block text-sm text-muted-foreground">
+            올려 둔 신청 페이지를 다시 써요.
+          </span>
+        </span>
+        <ChevronRight className="size-5" aria-hidden />
+      </Link>
     </>
   );
 }
 
-function CampaignMetrics({ metrics }: { metrics?: Metrics }) {
-  if (!metrics) return null;
+function CampaignRow({ campaign, metrics }: { campaign: CampaignSummary; metrics?: Metrics }) {
+  const { id, name, publishedAt, createdAt } = campaign;
   return (
-    <span className="mt-2 block text-sm">
-      <span className="text-lg font-extrabold text-primary tabular-nums">
-        전환율 {formatRate(metrics.conversionRate)}
-      </span>
-      <span className="block text-muted-foreground tabular-nums">
-        방문 {formatCount(metrics.visits)} · 방문자 {formatCount(metrics.visitors)} · 신청{" "}
-        {formatCount(metrics.submissions)}
-      </span>
-    </span>
+    <li>
+      <Link
+        href={`/admin/campaigns/${id}`}
+        className="-mx-2 flex items-center gap-4 rounded-2xl px-2 py-4.5 hover:bg-muted active:bg-muted"
+      >
+        <PageThumbnail
+          src={`/api/campaigns/${id}/preview`}
+          scale={0.22}
+          className="h-26.5 w-21 shrink-0"
+        />
+        <span className="grid min-w-0 flex-1 gap-1.5">
+          <span className="flex items-center justify-between gap-2">
+            <StatusBadge published={publishedAt !== null} />
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {publishedAt ? `${formatDay(publishedAt)} 공개` : `${formatDay(createdAt)} 생성`}
+            </span>
+          </span>
+          <span className="line-clamp-2 font-bold break-words">{name}</span>
+          {publishedAt ? (
+            <>
+              {metrics && (
+                <span className="flex flex-wrap gap-x-3 text-sm font-bold tabular-nums">
+                  <span>신청 {formatCount(metrics.submissions)}건</span>
+                  <span className="text-primary">전환율 {formatRate(metrics.conversionRate)}</span>
+                </span>
+              )}
+              <span className="flex items-center gap-1 text-sm text-muted-foreground">
+                성과 보기 <ChevronRight className="size-4" aria-hidden />
+              </span>
+            </>
+          ) : (
+            <span className="flex items-center gap-1.5 text-sm font-bold text-primary">
+              이어서 만들기 <ArrowRight className="size-4" aria-hidden />
+            </span>
+          )}
+        </span>
+      </Link>
+    </li>
   );
 }

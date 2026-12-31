@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { PageThumbnail } from "@/components/page-thumbnail";
 import { buttonVariants } from "@/components/ui/button";
 import { getFromBackend } from "@/lib/backend";
@@ -10,8 +11,13 @@ export default async function HtmlListPage() {
   const files = await getFromBackend<HtmlFileListItem[]>("/html-files");
   return (
     <>
+      <div className="md:hidden">
+        <BackLink href="/admin">캠페인 목록</BackLink>
+      </div>
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-extrabold tracking-tight">페이지 보관함</h1>
+        <h1 className="text-[1.625rem] leading-tight font-extrabold tracking-tight md:text-[1.75rem]">
+          페이지 보관함
+        </h1>
         <Link href="/admin/campaigns/new" className={cn(buttonVariants(), "h-11 px-4")}>
           캠페인 만들기
         </Link>
@@ -21,7 +27,7 @@ export default async function HtmlListPage() {
           아직 올린 신청 페이지가 없어요. 캠페인을 만들 때 올린 페이지가 여기에 모여요.
         </p>
       ) : (
-        <ul className="mt-5 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3">
+        <ul className="mt-6 grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4">
           {files.map((file) => (
             <li key={file.id}>
               <Link href={`/admin/html/${file.id}`} className="group block">
@@ -35,7 +41,7 @@ export default async function HtmlListPage() {
                   {formatDate(file.createdAt)}
                 </span>
                 {file.warningCount > 0 && (
-                  <span className="mt-1.5 inline-block rounded-md bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">
+                  <span className="mt-1.5 inline-block rounded-md bg-warning-soft px-2 py-0.5 text-xs font-bold text-warning">
                     확인 필요 {file.warningCount}
                   </span>
                 )}

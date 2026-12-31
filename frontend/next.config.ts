@@ -5,6 +5,8 @@ const backendUrl = process.env.BACKEND_URL ?? "http://localhost:4000";
 const nextConfig: NextConfig = {
   output: "standalone",
   agentRules: false,
+  // 개발용 표시가 왼쪽 메뉴의 로그아웃을 가린다. 오류는 꺼도 보인다.
+  devIndicators: false,
   experimental: { agentUpgrade: false },
   turbopack: {
     rules: {

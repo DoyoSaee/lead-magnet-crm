@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
+import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -45,7 +46,9 @@ export function LoginForm({ defaults }: { defaults?: { email: string; password: 
 
   return (
     <div className="w-full max-w-sm">
-      <h1 className="text-4xl font-black tracking-tight text-primary">리드마그넷</h1>
+      <h1 className="text-3xl">
+        <Logo />
+      </h1>
       <p className="mt-2 mb-8 text-muted-foreground">신청 페이지부터 채널별 성과까지 한곳에서</p>
       <form onSubmit={handleSubmit} className="grid gap-4">
         <div className="grid gap-2">

@@ -58,36 +58,75 @@
     --card-foreground: #1c1922;
     --popover: oklch(1 0 0);
     --popover-foreground: #1c1922;
-    --primary: #d71653;
     --primary-foreground: #ffffff;
-    --secondary: #fff0f4;
-    --secondary-foreground: #b70e43;
     --muted: #f7f6f8;
     --muted-foreground: #696570;
-    --accent: #fff0f4;
-    --accent-foreground: #b70e43;
     --destructive: #b82822;
     --border: #eceaf0;
     --input: #8e8894;
-    --ring: #b70e43;
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.5rem;
+    --chart-2: #087358;
+    --chart-3: #995000;
+    --chart-4: #696570;
+    --chart-5: #1c1922;
+    --radius: 0.625rem;
     --sidebar: #faf9fb;
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    --sidebar-foreground: #1c1922;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-border: #eceaf0;
     --success: #087358;
     --success-soft: #e6f8f1;
     --warning: #995000;
     --warning-soft: #fff6e1;
+}
+
+/*
+ * 테마마다 색 세 개만 다르다. 순서대로 주요 색, 연한 면, 연한 면 위의 글자다.
+ * 흰 글자와 연한 면 모두에서 명암비 4.5 대 1을 넘는 색으로 골랐다.
+ */
+:root,
+[data-theme="strawberry"] {
+    --theme: #d71653;
+    --theme-soft: #fff0f4;
+    --theme-strong: #b70e43;
+}
+
+[data-theme="sky"] {
+    --theme: #086fb8;
+    --theme-soft: #e6f4ff;
+    --theme-strong: #07588f;
+}
+
+[data-theme="navy"] {
+    --theme: #26377a;
+    --theme-soft: #edf0fb;
+    --theme-strong: #1a2760;
+}
+
+[data-theme="black"] {
+    --theme: #2a2731;
+    --theme-soft: #f0eff2;
+    --theme-strong: #0f0d14;
+}
+
+[data-theme="chocolate"] {
+    --theme: #7a4429;
+    --theme-soft: #f8efe8;
+    --theme-strong: #5a2f1a;
+}
+
+:root,
+[data-theme] {
+    --primary: var(--theme);
+    --secondary: var(--theme-soft);
+    --secondary-foreground: var(--theme-strong);
+    --accent: var(--theme-soft);
+    --accent-foreground: var(--theme-strong);
+    --ring: var(--theme-strong);
+    --chart-1: var(--theme);
+    --sidebar-primary: var(--theme);
+    --sidebar-accent: var(--theme-soft);
+    --sidebar-accent-foreground: var(--theme-strong);
+    --sidebar-ring: var(--theme-strong);
 }
 
 .dark {
@@ -128,10 +167,23 @@
   * {
     @apply border-border outline-ring/50;
     }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    }
   body {
     @apply bg-background text-foreground;
     }
   html {
     @apply font-sans;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
     }
 }

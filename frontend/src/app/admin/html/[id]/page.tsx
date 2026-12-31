@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { PageThumbnail } from "@/components/page-thumbnail";
 import { buttonVariants } from "@/components/ui/button";
 import { WarningBox } from "@/components/warning-box";
@@ -12,10 +13,8 @@ export default async function HtmlDetailPage({ params }: PageProps<"/admin/html/
   const file = await getFromBackend<HtmlFile>(`/html-files/${id}`);
   return (
     <>
-      <Link href="/admin/html" className="text-sm text-muted-foreground underline">
-        페이지 보관함
-      </Link>
-      <h1 className="mt-2 text-2xl font-extrabold tracking-tight break-words">{file.name}</h1>
+      <BackLink href="/admin/html">페이지 보관함</BackLink>
+      <h1 className="text-2xl font-extrabold tracking-tight break-words">{file.name}</h1>
       <PageThumbnail
         src={`/api/html-files/${id}/preview`}
         scale={0.6}
@@ -37,9 +36,9 @@ export default async function HtmlDetailPage({ params }: PageProps<"/admin/html/
 
       <section className="mt-6">
         <h2 className="text-lg font-bold">찾은 입력칸 {file.fields.length}개</h2>
-        <ul className="mt-3 divide-y rounded-xl border">
+        <ul className="mt-3 divide-y border-y">
           {file.fields.map((field) => (
-            <li key={field.key} className="flex items-start justify-between gap-3 p-4">
+            <li key={field.key} className="flex items-start justify-between gap-3 py-4">
               <div className="min-w-0">
                 <p className="font-medium break-words">
                   {field.label}
@@ -52,7 +51,7 @@ export default async function HtmlDetailPage({ params }: PageProps<"/admin/html/
                 )}
               </div>
               {field.suggestion && (
-                <span className="shrink-0 rounded-full bg-secondary px-2.5 py-1 text-xs font-medium">
+                <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-xs font-bold text-muted-foreground">
                   {TARGET_LABELS[field.suggestion]}
                 </span>
               )}

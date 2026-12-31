@@ -19,7 +19,7 @@ export function AiExamples({ onUse }: { onUse: () => void }) {
         “{EXAMPLE_ANSWERS.mood} 느낌으로 <b>{EXAMPLE_ANSWERS.topic}</b> 신청 페이지를 만들어줘. 맨
         위에는 {EXAMPLE_ANSWERS.artDetail}를 그려줘.”
       </p>
-      <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2">
+      <ul className="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-2">
         {EXAMPLES.map(({ ai, src }) => (
           <li key={ai} className="w-40 shrink-0 snap-center sm:flex-1">
             <a href={src} target="_blank" rel="noreferrer" className="block">

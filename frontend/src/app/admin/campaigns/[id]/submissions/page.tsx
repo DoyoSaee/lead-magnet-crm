@@ -23,15 +23,20 @@ export default async function SubmissionsPage({
   return (
     <>
       <CampaignHeader campaign={campaign} tab="submissions" />
-      <h2 className="mt-6 font-semibold">신청자 {formatCount(result.total)}명</h2>
+      <div className="mt-6 flex items-baseline justify-between gap-3">
+        <h2 className="text-lg font-bold">
+          신청 <span className="text-primary tabular-nums">{formatCount(result.total)}건</span>
+        </h2>
+        <p className="text-sm text-muted-foreground">최근 신청 순</p>
+      </div>
       {result.items.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">
           {result.total === 0
-            ? "아직 신청자가 없어요. 공유 링크를 채널에 올려 주세요."
-            : "이 쪽에는 신청자가 없어요."}
+            ? "아직 신청이 없어요. 공유 링크를 채널에 올려 주세요."
+            : "이 쪽에는 신청이 없어요."}
         </p>
       ) : (
-        <ul className="mt-3 divide-y rounded-xl border">
+        <ul className="mt-3 divide-y border-y">
           {result.items.map((submission) => (
             <SubmissionItem key={submission.id} submission={submission} />
           ))}
@@ -62,10 +67,10 @@ function PageLink({ page, children }: { page: number; children: string }) {
 function SubmissionItem({ submission }: { submission: Submission }) {
   const { name, phone, email, extra, channel, createdAt } = submission;
   return (
-    <li className="grid gap-2 p-4 text-sm">
+    <li className="grid gap-2 py-4 text-sm">
       <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 text-base font-medium break-words">{name ?? "이름 없음"}</p>
-        <span className="shrink-0 rounded-full bg-secondary px-2.5 py-1 text-xs font-medium">
+        <p className="min-w-0 text-base font-bold break-words">{name ?? "이름 없음"}</p>
+        <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-xs font-bold text-muted-foreground">
           {CHANNELS[channel].label}
         </span>
       </div>

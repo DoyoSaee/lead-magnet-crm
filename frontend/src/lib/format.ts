@@ -5,6 +5,9 @@ export const formatDate = (value: string) =>
     timeStyle: "short",
   });
 
+export const formatDay = (value: string) =>
+  new Date(value).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium" });
+
 export const formatCount = (value: number) => value.toLocaleString("ko-KR");
 
 export const formatRate = (value: number | null) =>

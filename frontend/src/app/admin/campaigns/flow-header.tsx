@@ -17,7 +17,7 @@ export function FlowHeader({ step, campaignId }: { step: Step; campaignId?: stri
 
   return (
     <div data-flow>
-      <div className="relative flex h-11 items-center max-md:-mt-4 max-md:justify-center">
+      <div className="relative flex h-11 items-center max-md:-mt-3 max-md:justify-center">
         <Link
           href={current === 0 ? "/admin" : hrefOf(current - 1)}
           aria-label={current === 0 ? "캠페인 목록으로" : "이전 단계로"}

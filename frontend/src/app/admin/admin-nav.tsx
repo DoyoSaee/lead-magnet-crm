@@ -10,15 +10,12 @@ const MENUS = [
   { href: "/admin/html", label: "페이지 보관함", Icon: Archive },
 ];
 
-/** 스마트폰에서는 화면 아래 탭, 넓은 화면에서는 왼쪽 메뉴로 보인다. */
+/** 넓은 화면의 왼쪽 메뉴. 폰에서는 캠페인 목록 아래의 링크로 보관함에 간다. */
 export function AdminNav() {
   const isHtml = usePathname().startsWith("/admin/html");
 
   return (
-    <nav
-      aria-label="주 메뉴"
-      className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-2 border-t bg-background pb-[env(safe-area-inset-bottom)] md:static md:grid-cols-1 md:gap-1 md:border-0 md:pb-0"
-    >
+    <nav aria-label="주 메뉴" className="hidden gap-1 md:grid">
       {MENUS.map(({ href, label, Icon }) => {
         const active = (href === "/admin/html") === isHtml;
         return (
@@ -27,11 +24,11 @@ export function AdminNav() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex h-14 flex-col items-center justify-center gap-0.5 text-xs text-muted-foreground md:h-11 md:flex-row md:justify-start md:gap-3 md:rounded-xl md:px-3 md:text-sm md:hover:bg-muted",
-              active && "font-bold text-primary md:bg-secondary md:hover:bg-secondary",
+              "flex h-12 items-center gap-3 rounded-xl px-3 text-sm font-bold hover:bg-border",
+              active && "bg-secondary text-secondary-foreground hover:bg-secondary",
             )}
           >
-            <Icon className="size-6 md:size-5" aria-hidden />
+            <Icon className="size-5" aria-hidden />
             {label}
           </Link>
         );
