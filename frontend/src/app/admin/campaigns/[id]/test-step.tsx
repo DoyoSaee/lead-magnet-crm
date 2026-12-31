@@ -141,26 +141,24 @@ export function TestStep({ campaign }: { campaign: Campaign }) {
 
   return (
     <div>
-      <div role="status" className="mt-8 text-center">
-        <span className="mx-auto grid size-14 place-content-center rounded-full bg-success-soft text-success">
-          <Check className="size-7" strokeWidth={2.5} aria-hidden />
+      <div role="status" className="mt-6 text-center">
+        <span className="mx-auto grid size-16 place-content-center rounded-full bg-success-soft text-success">
+          <Check className="size-9" strokeWidth={3} aria-hidden />
         </span>
-        <h1 className="mt-4 text-[1.375rem] font-bold tracking-tight">신청이 잘 들어와요</h1>
-        <p className="mt-1.5 text-sm text-muted-foreground">
-          {result ? "실제 신청은 이렇게 저장돼요." : "이제 공개할 수 있어요."}
+        <h1 className="mt-4 text-[1.625rem] leading-tight font-extrabold tracking-tight">
+          신청이 잘 들어와요
+        </h1>
+        <p className="mt-2">
+          {result ? "예시로 신청해 보니 이렇게 저장됐어요." : "이제 공개할 수 있어요."}
         </p>
       </div>
       {result && <ResultCard campaign={campaign} result={result} />}
-      <p className="mt-3 text-center text-sm text-muted-foreground">
-        같은 {campaign.dedupField === "EMAIL" ? "이메일로" : "연락처로"} 또 신청하면 첫 신청만
-        저장해요.
-      </p>
-      <div className="mt-3 grid grid-cols-2 gap-2">
+      <div className="mt-2 flex justify-center gap-2">
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           disabled={pending}
-          className="h-11"
+          className="h-11 px-3 underline underline-offset-4"
           onClick={() => {
             setMode("manual");
             setResult(null);
@@ -171,19 +169,19 @@ export function TestStep({ campaign }: { campaign: Campaign }) {
         </Button>
         <Link
           href={`/admin/campaigns/${id}?step=fields`}
-          className={cn(buttonVariants({ variant: "outline" }), "h-11")}
+          className={cn(
+            buttonVariants({ variant: "ghost" }),
+            "h-11 px-3 underline underline-offset-4",
+          )}
         >
           저장 내용 바꾸기
         </Link>
       </div>
 
-      <div className="mt-6 rounded-xl bg-muted p-4 text-sm">
-        <p className="break-words">
-          공개할 페이지 <b>{campaign.htmlFile.name}</b>
-        </p>
-        <p className="mt-3 font-bold">공개하면 더는 수정할 수 없어요</p>
-        <p className="mt-1 text-muted-foreground">
-          이름, 신청 페이지, 저장 내용이 고정되고 인스타그램, X, 유튜브, 스레드 링크가 생겨요.
+      <div className="mt-6 border-t pt-6 text-center">
+        <p className="text-lg font-bold">공개하면 수정할 수 없어요</p>
+        <p className="mt-1 break-words">
+          <b>{campaign.htmlFile.name}</b> 페이지가 공개되고 채널별 링크가 생겨요.
         </p>
       </div>
       {error && (
@@ -194,7 +192,7 @@ export function TestStep({ campaign }: { campaign: Campaign }) {
       <Button
         type="button"
         disabled={pending}
-        className="mt-4 h-12 w-full text-base"
+        className="mt-4 h-14 w-full text-lg"
         onClick={handlePublish}
       >
         {pending ? "공개하는 중…" : "공개하고 링크 만들기"}
@@ -218,16 +216,13 @@ function ResultCard({ campaign, result }: { campaign: Campaign; result: TestResu
   ].filter(([, value]) => value);
 
   return (
-    <div className="mt-6 rounded-2xl border p-5">
-      <p className="border-b pb-3 font-bold break-words">{campaign.name}</p>
-      <dl className="mt-3 grid gap-3 text-sm">
-        {rows.map(([label, value], index) => (
-          <div key={index} className="flex justify-between gap-6">
-            <dt className="line-clamp-2 min-w-0 text-muted-foreground">{label}</dt>
-            <dd className="max-w-[60%] text-right font-bold [overflow-wrap:anywhere]">{value}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
+    <dl className="mt-5 grid gap-4 rounded-2xl bg-muted p-5">
+      {rows.map(([label, value], index) => (
+        <div key={index} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-4">
+          <dt className="line-clamp-2">{label}</dt>
+          <dd className="text-lg/6 font-bold [overflow-wrap:anywhere]">{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
