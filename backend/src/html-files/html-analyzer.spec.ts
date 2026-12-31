@@ -34,6 +34,27 @@ describe('analyzeHtml', () => {
     ]);
   });
 
+  it.each(['ai-claude.html', 'ai-gpt.html', 'ai-gemini.html'])(
+    '요청문으로 AI가 만든 %s을 경고 없이 등록한다',
+    (name) => {
+      const { title, fields, errors, warnings } = analyzeHtml(sample(name));
+      expect(title).toBe('딸기 홈카페 레시피북 무료 나눔');
+      expect(errors).toEqual([]);
+      expect(warnings).toEqual([]);
+      expect(fields.map((f) => f.suggestion)).toEqual([
+        'NAME',
+        'EMAIL',
+        null,
+        null,
+      ]);
+      expect(fields[2].options?.map((o) => o.label)).toEqual([
+        '딸기라테',
+        '딸기에이드',
+        '딸기스무디',
+      ]);
+    },
+  );
+
   it('라벨과 name이 없어도 등록할 수 있다', () => {
     const { fields, errors } = analyzeHtml(sample('minimal.html'));
     expect(errors).toEqual([]);

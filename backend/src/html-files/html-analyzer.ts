@@ -26,6 +26,8 @@ export interface HtmlIssue {
 }
 
 export interface HtmlAnalysis {
+  /** <title>의 글자. 없으면 빈 문자열 */
+  title: string;
   fields: HtmlField[];
   /** 하나라도 있으면 등록할 수 없다. */
   errors: HtmlIssue[];
@@ -370,7 +372,8 @@ export function analyzeHtml(html: string): HtmlAnalysis {
   const $ = cheerio.load(html);
   const forms = $('form');
   const errors = findErrors($, forms);
-  if (errors.length) return { fields: [], errors, warnings: [] };
+  const title = clean($('head > title').first().text());
+  if (errors.length) return { title, fields: [], errors, warnings: [] };
   const fields = toFields($, forms.first() as Selection);
-  return { fields, errors, warnings: findWarnings($, fields) };
+  return { title, fields, errors, warnings: findWarnings($, fields) };
 }

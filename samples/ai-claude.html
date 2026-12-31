@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>딸기 홈카페 레시피북 무료 나눔</title>
+<style>
+  :root {
+    --wall: #ffc9d2;
+    --cloth: #fff1f1;
+    --check: rgba(242, 108, 130, .26);
+    --cream: #fffaf3;
+    --berry: #d3263f;
+    --berry-deep: #a9152e;
+    --leaf: #3f7d3c;
+    --ink: #47191f;
+    --ink-soft: #7c4d51;
+    --line: #e3b9b7;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    background: var(--cream);
+    color: var(--ink);
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    word-break: keep-all;
+    -webkit-text-size-adjust: 100%;
+  }
+  svg { display: block; }
+
+  /* 카페 테이블 */
+  .table { background: var(--wall); overflow: hidden; }
+  .scene {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto;
+    padding-top: 14px;
+  }
+  .scene svg { width: 100%; height: auto; overflow: visible; }
+  .cloth {
+    margin-top: -21%;
+    padding: 23% 20px 44px;
+    background-color: var(--cloth);
+    background-image:
+      linear-gradient(90deg, var(--check) 50%, transparent 50%),
+      linear-gradient(var(--check) 50%, transparent 50%);
+    background-size: 36px 36px;
+    background-position: 50% 0;
+    border-top: 5px solid #fff;
+  }
+  @media (min-width: 440px) {
+    .cloth { margin-top: -92px; padding-top: 104px; }
+  }
+  h1 { max-width: 340px; margin: 0 auto; }
+  h1 svg { width: 100%; height: auto; overflow: visible; }
+
+  /* 신청서 */
+  .sheet { position: relative; background: var(--cream); padding: 22px 20px 48px; }
+  .sheet::before {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: -13px;
+    height: 14px;
+    background: radial-gradient(circle at 50% 100%, var(--cream) 13px, transparent 13.6px) 0 0 / 30px 14px round;
+  }
+  .inner { max-width: 440px; margin: 0 auto; }
+  .lead { font-size: 17px; font-weight: 600; margin-bottom: 28px; }
+
+  .field { margin-bottom: 24px; }
+  .field > label, legend {
+    display: block;
+    padding: 0;
+    margin-bottom: 8px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  input[type="text"], input[type="email"] {
+    width: 100%;
+    height: 54px;
+    padding: 0 16px;
+    border: 2px solid var(--line);
+    border-radius: 16px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-size: 17px;
+  }
+  input[type="text"]:focus, input[type="email"]:focus {
+    outline: 3px solid #ffb6c2;
+    border-color: var(--berry);
+  }
+
+  fieldset { border: 0; padding: 0; min-width: 0; }
+  .drinks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .drink { position: relative; display: block; cursor: pointer; }
+  .drink input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .drink span {
+    display: block;
+    padding: 12px 2px 12px;
+    border: 2px solid var(--line);
+    border-radius: 20px;
+    background: #fff;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+  }
+  .drink svg { width: 72px; height: 84px; margin: 0 auto 6px; transition: transform .2s; }
+  .drink .tick {
+    position: absolute;
+    top: 7px; right: 7px;
+    width: 22px; height: 22px;
+    margin: 0;
+    transform: scale(0);
+  }
+  .drink input:checked + span { border-color: var(--berry); background: #ffe6e9; color: var(--berry-deep); }
+  .drink input:checked + span .cup { transform: rotate(-5deg) scale(1.05); }
+  .drink input:checked + span .tick { transform: none; }
+  .drink input:focus-visible + span { outline: 3px solid #ff9caf; outline-offset: 2px; }
+
+  .privacy { margin: 32px 0 20px; padding-top: 24px; border-top: 2px dashed var(--line); }
+  .privacy h2 { font-size: 16px; font-weight: 700; margin-bottom: 10px; }
+  .privacy dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 15px; }
+  .privacy dt { color: var(--ink-soft); }
+  .privacy p { margin-top: 10px; font-size: 14px; color: var(--ink-soft); }
+  .agree {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    margin-top: 10px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .agree input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--berry); }
+
+  button {
+    display: block;
+    width: 100%;
+    min-height: 60px;
+    border: 0;
+    border-radius: 20px;
+    background: var(--berry);
+    box-shadow: 0 5px 0 var(--berry-deep);
+    color: #fff;
+    font: inherit;
+    font-size: 19px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  button:hover { background: #c71f38; }
+  button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--berry-deep); }
+  button:focus-visible, .agree input:focus-visible { outline: 3px solid #ff9caf; outline-offset: 3px; }
+
+  .sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 3.6s ease-in-out infinite; }
+  @keyframes sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .sway { animation: none; }
+    .drink svg { transition: none; }
+  }
+
+  @media (min-width: 900px) {
+    body { display: grid; grid-template-columns: 1.1fr 1fr; min-height: 100vh; }
+    .table { display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; min-height: 640px; }
+    .scene { max-width: none; width: min(500px, 56vh); margin-top: auto; }
+    .cloth { flex: none; margin-top: -100px; padding: 116px 40px 7vh; }
+    h1 { max-width: min(430px, 50vh); }
+    .sheet { display: flex; align-items: center; padding: 48px 56px; }
+    .sheet::before {
+      top: 0; bottom: 0; left: -13px; right: auto;
+      width: 14px; height: auto;
+      background: radial-gradient(circle at 100% 50%, var(--cream) 13px, transparent 13.6px) 0 0 / 14px 30px round;
+    }
+    .inner { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header class="table">
+  <div class="scene">
+    <svg viewBox="0 0 360 292" role="img" aria-label="딸기라테가 담긴 유리컵과 딸기 그림, 무료 나눔 팻말">
+      <defs>
+        <linearGradient id="puree" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#f7768a"/><stop offset=".4" stop-color="#e23a54"/><stop offset="1" stop-color="#c41a37"/>
+        </linearGradient>
+        <radialGradient id="skin" cx=".36" cy=".28" r=".85">
+          <stop offset="0" stop-color="#ff6b78"/><stop offset=".5" stop-color="#e8304a"/><stop offset="1" stop-color="#c2183a"/>
+        </radialGradient>
+        <pattern id="stripe" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(-32)">
+          <rect width="16" height="16" fill="#fff"/><rect width="16" height="8" fill="#e8405a"/>
+        </pattern>
+        <clipPath id="inside"><path d="M124 86 137 246Q138 257 149 257H211Q222 257 223 246L236 86Z"/></clipPath>
+
+        <path id="body" d="M0-31C20-42 43-28 40 1 37 28 16 50 0 52-16 50-37 28-40 1-43-28-20-42 0-31Z"/>
+        <g id="cap">
+          <path d="M0-30C-8-20-20-14-33-17-28-22-27-26-29-31-20-29-14-33-10-39-6-36-3-36 0-41 3-36 6-36 10-39 14-33 20-29 29-31 27-26 28-22 33-17 20-14 8-20 0-30Z" fill="#5fa24e"/>
+          <path d="M0-31C-3-22-5-16-1-9 5-15 5-23 0-31Z" fill="#4c8c40"/>
+          <path d="M0-34C-1-42 2-48 8-51" fill="none" stroke="#4c8c40" stroke-width="5" stroke-linecap="round"/>
+        </g>
+        <g id="berry">
+          <use href="#body" fill="url(#skin)"/>
+          <path d="M-29-8C-29-15-26-20-21-22" fill="none" stroke="#ffb3b8" stroke-width="5" stroke-linecap="round"/>
+          <g fill="#ffe2a0">
+            <ellipse cx="-14" cy="-3" rx="1.9" ry="3"/><ellipse cx="13" cy="-4" rx="1.9" ry="3"/>
+            <ellipse cx="-27" cy="9" rx="1.9" ry="3"/><ellipse cx="0" cy="10" rx="1.9" ry="3"/><ellipse cx="27" cy="9" rx="1.9" ry="3"/>
+            <ellipse cx="-14" cy="22" rx="1.9" ry="3"/><ellipse cx="14" cy="22" rx="1.9" ry="3"/><ellipse cx="0" cy="36" rx="1.9" ry="3"/>
+          </g>
+          <use href="#cap"/>
+        </g>
+        <g id="slice">
+          <use href="#body" fill="#e5324b"/>
+          <use href="#body" transform="translate(0 1) scale(.86)" fill="#ff8793"/>
+          <path d="M0-18C10-24 22-16 20 1 18 16 8 29 0 32-8 29-18 16-20 1-22-16-10-24 0-18Z" fill="#ffc6c6"/>
+          <path d="M0-8C6-11 9-5 8 3 7 11 3 17 0 19-3 17-7 11-8 3-9-5-6-11 0-8Z" fill="#fff1ea"/>
+          <path d="M-26-8-20-5M26-8 20-5M-25 9-19 9M25 9 19 9M-16 27-12 22M16 27 12 22" stroke="#fff1ea" stroke-width="2.4" stroke-linecap="round"/>
+        </g>
+      </defs>
+
+      <!-- 바닥 그림자 -->
+      <g fill="#c9425c" opacity=".22">
+        <ellipse cx="184" cy="267" rx="72" ry="10"/><ellipse cx="62" cy="272" rx="38" ry="7"/><ellipse cx="299" cy="277" rx="46" ry="8"/>
+      </g>
+
+      <!-- 팻말을 꽂은 딸기 -->
+      <path d="M61 206V126" stroke="#c98d5b" stroke-width="5" stroke-linecap="round"/>
+      <g transform="rotate(-5 61 132)">
+        <rect x="15" y="112" width="92" height="38" rx="12" fill="#3f7d3c"/>
+        <rect x="19.500" y="116.500" width="83" height="29" rx="8.500" fill="none" stroke="#a9d39a" stroke-width="1.500" stroke-dasharray="4 3.500"/>
+        <text x="61" y="137" text-anchor="middle" fill="#fff" font-size="17" font-weight="800" font-family="Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif">무료 나눔</text>
+      </g>
+      <use href="#berry" transform="translate(61 232) rotate(7) scale(.8)"/>
+
+      <!-- 빨대 -->
+      <path d="M194 150 211 22Q213 11 224 9L250 5" fill="none" stroke="url(#stripe)" stroke-width="13" stroke-linejoin="round"/>
+
+      <!-- 유리컵 -->
+      <path d="M115 66 129 250Q130 267 147 267H213Q230 267 231 250L245 66Z" fill="#fff" opacity=".5"/>
+      <g clip-path="url(#inside)">
+        <rect x="110" y="86" width="140" height="180" fill="#fffaf2"/>
+        <path d="M110 134C132 124 140 152 158 146S178 118 196 134 224 156 250 134V266H110Z" fill="#ffdadd"/>
+        <path d="M110 160C126 148 138 178 156 172S180 140 200 158 230 176 250 158V266H110Z" fill="#ffb0ba"/>
+        <path d="M110 188C128 174 142 200 160 194S186 170 204 182 232 196 250 184V266H110Z" fill="url(#puree)"/>
+        <path d="M150 204C164 212 178 194 192 201S206 218 218 210" fill="none" stroke="#ff9dab" stroke-width="5" stroke-linecap="round" opacity=".75"/>
+        <g fill="#a81330" opacity=".45">
+          <circle cx="152" cy="232" r="3"/><circle cx="170" cy="242" r="2.400"/><circle cx="194" cy="230" r="2.800"/><circle cx="209" cy="241" r="2.200"/><circle cx="180" cy="222" r="2"/>
+        </g>
+        <use href="#slice" transform="translate(212 150) rotate(16) scale(.54)"/>
+        <use href="#slice" transform="translate(147 178) rotate(-14) scale(.5)"/>
+      </g>
+      <!-- 우유 윗면과 얼음 -->
+      <ellipse cx="180" cy="87" rx="56" ry="9" fill="#fff"/>
+      <ellipse cx="180" cy="88" rx="49" ry="6.500" fill="#ffe9e6"/>
+      <g stroke="#fff" stroke-width="2.500">
+        <rect x="150" y="74" width="31" height="31" rx="8" transform="rotate(-14 165 90)" fill="#ffd9de" fill-opacity=".88"/>
+        <rect x="185" y="76" width="29" height="29" rx="8" transform="rotate(17 199 90)" fill="#ffe3e6" fill-opacity=".88"/>
+      </g>
+      <path d="M157 84 168 81M193 85 202 88" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+      <!-- 유리 테두리와 반사 -->
+      <path d="M115 66 129 250Q130 267 147 267H213Q230 267 231 250L245 66" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+      <ellipse cx="180" cy="66" rx="65" ry="9" fill="none" stroke="#fff" stroke-width="4.500"/>
+      <path d="M134 112 141 206" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".85"/>
+      <path d="M143 224 144 234" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".85"/>
+      <!-- 컵에 올린 민트와 딸기 -->
+      <g transform="translate(160 50)">
+        <path d="M0 6C2-14 18-24 36-20 34-2 20 10 0 6Z" fill="#6fb35c"/>
+        <path d="M4 3C14-2 22-8 30-15" stroke="#4c8c40" stroke-width="2" fill="none" stroke-linecap="round"/>
+      </g>
+      <use href="#berry" transform="translate(133 57) rotate(-20) scale(.82)"/>
+
+      <!-- 웃는 딸기 -->
+      <g class="sway">
+        <g transform="translate(300 219) scale(1.120)">
+          <use href="#body" fill="url(#skin)"/>
+          <path d="M-29-8C-29-15-26-20-21-22" fill="none" stroke="#ffb3b8" stroke-width="5" stroke-linecap="round"/>
+          <g fill="#ffe2a0">
+            <ellipse cx="0" cy="-5" rx="1.900" ry="3"/><ellipse cx="29" cy="-9" rx="1.900" ry="3"/>
+            <ellipse cx="-17" cy="28" rx="1.900" ry="3"/><ellipse cx="17" cy="28" rx="1.900" ry="3"/><ellipse cx="0" cy="38" rx="1.900" ry="3"/>
+          </g>
+          <circle cx="-13" cy="6" r="4" fill="#47191f"/><circle cx="13" cy="6" r="4" fill="#47191f"/>
+          <circle cx="-11.600" cy="4.600" r="1.300" fill="#fff"/><circle cx="14.400" cy="4.600" r="1.300" fill="#fff"/>
+          <path d="M-5 11Q0 18 5 11" fill="none" stroke="#47191f" stroke-width="3" stroke-linecap="round"/>
+          <ellipse cx="-23" cy="14" rx="5" ry="3.300" fill="#ff9aa4"/><ellipse cx="23" cy="14" rx="5" ry="3.300" fill="#ff9aa4"/>
+          <use href="#cap"/>
+        </g>
+      </g>
+      <use href="#slice" transform="translate(248 262) rotate(-24) scale(.46)"/>
+    </svg>
+  </div>
+
+  <div class="cloth">
+    <h1>
+      <svg viewBox="0 0 340 158" role="img" aria-label="딸기 홈카페 레시피북 무료 나눔">
+        <defs>
+          <g id="lettering" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <g transform="translate(4 6) rotate(-3 30 30) scale(.62)"><path d="M30 14H10V45H30M59 14H41V45H59M77 6V54M77 30H93M20 63H77V78H20V94H80"/></g>
+            <g transform="translate(66 4) rotate(2 30 30) scale(.62)"><path d="M12 20H52C52 50 38 74 12 86M80 6V96"/></g>
+            <g transform="translate(144 5) rotate(-2 30 30) scale(.62)"><path d="M41 4H59M20 18H80M50 28C68 28 68 46 50 46S32 28 50 28M50 53V62M8 63H92M25 77H75V96H25Z"/></g>
+            <g transform="translate(207 5) rotate(2 30 30) scale(.62)"><path d="M12 20H52C52 50 38 74 12 86M16 49H47M76 6V96M76 48H95"/></g>
+            <g transform="translate(274 5) rotate(-2 30 30) scale(.62)"><path d="M8 22H48M18 22V78M38 22V78M6 80H50M54 48H67M67 12V92M88 6V96"/></g>
+            <g transform="translate(20 80) rotate(2 36 36) scale(.74)"><path d="M8 20H40V49H8V80H44M53 49H67M67 12V92M88 6V96"/></g>
+            <g transform="translate(97 79) rotate(-2 36 36) scale(.74)"><path d="M34 14C34 46 24 70 6 86M33 44C38 64 48 78 60 86M82 6V96"/></g>
+            <g transform="translate(170 80) rotate(2 36 36) scale(.74)"><path d="M8 22H60M23 22V78M45 22V78M6 80H62M83 6V96"/></g>
+            <g transform="translate(247 79) rotate(-2 36 36) scale(.74)"><path d="M25 5V40H75V5M25 22H75M8 56H92M50 56V66M25 80H75V98"/></g>
+          </g>
+        </defs>
+        <use href="#lettering" stroke="#e58a99" stroke-width="29" transform="translate(0 4)"/>
+        <use href="#lettering" stroke="#fff" stroke-width="29"/>
+        <path d="M10 15H52V60H16Z" fill="#fff"/>
+        <use href="#lettering" stroke="#d3263f" stroke-width="10.500"/>
+      </svg>
+    </h1>
+  </div>
+</header>
+
+<main class="sheet">
+  <div class="inner">
+    <p class="lead">딸기 홈카페 레시피북을 무료로 나눠드려요.<br>아래 내용을 적고 신청해 주세요.</p>
+
+    <form>
+      <div class="field">
+        <label for="name">이름</label>
+        <input id="name" name="name" type="text" autocomplete="name" required>
+      </div>
+
+      <div class="field">
+        <label for="email">이메일</label>
+        <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required>
+      </div>
+
+      <fieldset class="field">
+        <legend>좋아하는 음료</legend>
+        <div class="drinks">
+          <label class="drink">
+            <input type="radio" name="favorite_drink" value="딸기라테" required>
+            <span>
+              <svg class="cup" viewBox="0 0 72 84" aria-hidden="true">
+                <path d="M14 20 19 72Q20 79 27 79H45Q52 79 53 72L58 20Z" fill="#fff6ee"/>
+                <path d="M16.500 44C24 38 28 50 36 47S48 38 55.500 44L53 72Q52 79 45 79H27Q20 79 19 72Z" fill="#ffb3bd"/>
+                <path d="M17.500 56C25 49 30 61 38 57S49 51 54.500 55L53 72Q52 79 45 79H27Q20 79 19 72Z" fill="#dd2f4a"/>
+                <path d="M14 20 19 72Q20 79 27 79H45Q52 79 53 72L58 20Z" fill="none" stroke="#f0a3ae" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M23 30 25.500 58" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+                <use href="#berry" transform="translate(36 17) rotate(10) scale(.32)"/>
+              </svg>
+              딸기라테
+              <svg class="tick" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="11" fill="#d3263f"/><path d="M6.500 11.500 9.700 14.500 15.500 8" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+          </label>
+          <label class="drink">
+            <input type="radio" name="favorite_drink" value="딸기에이드">
+            <span>
+              <svg class="cup" viewBox="0 0 72 84" aria-hidden="true">
+                <path d="M41 40 48 5" stroke="#5fa24e" stroke-width="5" stroke-linecap="round"/>
+                <path d="M18 15H54V71Q54 79 46 79H26Q18 79 18 71Z" fill="#fff4f3"/>
+                <path d="M18 24H54V71Q54 79 46 79H26Q18 79 18 71Z" fill="#ff9aa3"/>
+                <path d="M18 52C28 45 42 58 54 50V71Q54 79 46 79H26Q18 79 18 71Z" fill="#ee4a60"/>
+                <rect x="23" y="28" width="13" height="13" rx="3.500" transform="rotate(-12 29 34)" fill="#fff" opacity=".7"/>
+                <rect x="38" y="33" width="12" height="12" rx="3.500" transform="rotate(16 44 39)" fill="#fff" opacity=".7"/>
+                <g fill="#fff"><circle cx="26" cy="51" r="2.200"/><circle cx="47" cy="54" r="1.800"/><circle cx="29" cy="69" r="1.800"/><circle cx="46" cy="70" r="2.200"/><circle cx="24" cy="61" r="1.500"/></g>
+                <use href="#slice" transform="translate(37 60) rotate(-10) scale(.25)"/>
+                <path d="M18 15V71Q18 79 26 79H46Q54 79 54 71V15Z" fill="none" stroke="#f0a3ae" stroke-width="3" stroke-linejoin="round"/>
+                <use href="#slice" transform="translate(19 17) rotate(-16) scale(.29)"/>
+              </svg>
+              딸기에이드
+              <svg class="tick" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="11" fill="#d3263f"/><path d="M6.500 11.500 9.700 14.500 15.500 8" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+          </label>
+          <label class="drink">
+            <input type="radio" name="favorite_drink" value="딸기스무디">
+            <span>
+              <svg class="cup" viewBox="0 0 72 84" aria-hidden="true">
+                <path d="M44 24 51 3" stroke="#e8405a" stroke-width="5" stroke-linecap="round"/>
+                <path d="M29 68H43V74H29Z" fill="#f6b6be"/>
+                <path d="M21 79Q22 73 36 73T51 79Z" fill="#fff" stroke="#f0a3ae" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M14 30C14 56 24 69 36 69S58 56 58 30Z" fill="#f77f91" stroke="#f0a3ae" stroke-width="3"/>
+                <path d="M11 30C9 22 17 18 22 20 24 11 36 8 42 15 51 12 60 19 58 26 63 29 60 36 54 35 50 42 43 40 40 36 35 43 27 41 25 36 19 41 9 37 11 30Z" fill="#ffd3d8"/>
+                <path d="M23 26C27 20 34 18 39 22" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+                <path d="M22 47C24 54 28 59 32 61" fill="none" stroke="#ffc2ca" stroke-width="4" stroke-linecap="round"/>
+                <g fill="#c41a37" opacity=".5"><circle cx="38" cy="50" r="1.500"/><circle cx="46" cy="47" r="1.500"/><circle cx="42" cy="58" r="1.500"/></g>
+                <use href="#berry" transform="translate(30 14) rotate(-14) scale(.26)"/>
+              </svg>
+              딸기스무디
+              <svg class="tick" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="11" fill="#d3263f"/><path d="M6.500 11.500 9.700 14.500 15.500 8" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      <section class="privacy">
+        <h2>개인정보 수집·이용 안내</h2>
+        <dl>
+          <dt>받는 정보</dt><dd>이름, 이메일, 좋아하는 음료</dd>
+          <dt>쓰는 목적</dt><dd>신청 확인과 레시피북 전달</dd>
+          <dt>보관 기간</dt><dd>신청일부터 3개월</dd>
+        </dl>
+        <p>동의하지 않을 수 있지만, 동의해야 신청할 수 있어요.</p>
+        <label class="agree" for="privacy_agree">
+          <input id="privacy_agree" name="privacy_agree" type="checkbox" value="동의" required>
+          개인정보 수집·이용에 동의해요 (필수)
+        </label>
+      </section>
+
+      <button type="submit">레시피북 신청하기</button>
+    </form>
+  </div>
+</main>
+
+</body>
+</html>

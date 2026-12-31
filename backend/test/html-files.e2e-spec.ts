@@ -15,12 +15,12 @@ describe('HTML 등록', () => {
   beforeEach(() => resetData(app));
   afterAll(() => app.close());
 
-  it('한글 파일 이름으로 등록하고 목록과 상세에서 볼 수 있다', async () => {
+  it('페이지 제목을 이름으로 등록하고 목록과 상세에서 볼 수 있다', async () => {
     const created = await agent
       .post('/api/html-files')
-      .attach('file', SAMPLE, { filename: '식단표 신청.html' })
+      .attach('file', SAMPLE)
       .expect(201);
-    expect(created.body.name).toBe('식단표 신청');
+    expect(created.body.name).toBe('4주 다이어트 식단표 무료 배포');
     expect(created.body.fields).toHaveLength(5);
     expect(created.body).not.toHaveProperty('content');
 
@@ -28,7 +28,7 @@ describe('HTML 등록', () => {
     expect(list.body).toEqual([
       expect.objectContaining({
         id: created.body.id,
-        name: '식단표 신청',
+        name: '4주 다이어트 식단표 무료 배포',
         warningCount: 0,
       }),
     ]);
@@ -36,6 +36,16 @@ describe('HTML 등록', () => {
       .get(`/api/html-files/${created.body.id}`)
       .expect(200);
     expect(detail.body).toEqual(created.body);
+  });
+
+  it('제목이 없으면 한글 파일 이름을 쓴다', async () => {
+    const { body } = await agent
+      .post('/api/html-files')
+      .attach('file', '../samples/minimal.html', {
+        filename: '식단표 신청.html',
+      })
+      .expect(201);
+    expect(body.name).toBe('식단표 신청');
   });
 
   it('등록할 수 없는 HTML은 이유와 수정 요청을 알려주고 저장하지 않는다', async () => {
@@ -104,7 +114,6 @@ describe('HTML 등록', () => {
     await request(server)
       .post('/api/html-files')
       .set('Origin', ORIGIN)
-      .attach('file', SAMPLE)
       .expect(401);
     await request(server).get('/api/html-files').expect(401);
   });

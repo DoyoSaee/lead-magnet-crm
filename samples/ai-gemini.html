@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>딸기 홈카페 레시피북 무료 나눔</title>
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      color: #4a2b2f;
+      background-color: #fff6f7;
+      background-image:
+        radial-gradient(#ffdce3 1.4px, transparent 1.4px),
+        radial-gradient(#ffe9d6 1.4px, transparent 1.4px);
+      background-size: 28px 28px;
+      background-position: 0 0, 14px 14px;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      padding: 18px 14px 32px;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 2px solid #f9d5dc;
+      border-radius: 28px;
+      padding: 20px 18px 22px;
+      box-shadow: 0 12px 28px rgba(232, 80, 106, 0.12);
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .illustration-wrap {
+      width: 100%;
+      max-width: 268px;
+      margin: 0 auto 10px;
+    }
+
+    .illustration-wrap svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: #ffebf0;
+      color: #d63f5b;
+      border: 1px solid #f8c6d1;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #e8506a;
+    }
+
+    h1 {
+      margin: 10px 0 6px;
+      font-size: 23px;
+      line-height: 1.3;
+      letter-spacing: -0.03em;
+      color: #3f2226;
+      word-break: keep-all;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 14px;
+      color: #7d575c;
+      word-break: keep-all;
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label,
+    legend {
+      font-size: 14px;
+      font-weight: 700;
+      color: #4a2b2f;
+      letter-spacing: -0.01em;
+    }
+
+    .req {
+      color: #e24360;
+      margin-left: 2px;
+    }
+
+    input[type="text"],
+    input[type="email"] {
+      width: 100%;
+      height: 48px;
+      padding: 0 14px;
+      border: 1.5px solid #f2cfd6;
+      border-radius: 14px;
+      background: #fffafb;
+      color: #3f2226;
+      font-family: inherit;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    input[type="text"]::placeholder,
+    input[type="email"]::placeholder {
+      color: #b7959a;
+    }
+
+    input[type="text"]:focus,
+    input[type="email"]:focus {
+      border-color: #e8506a;
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(232, 80, 106, 0.15);
+    }
+
+    fieldset {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      min-width: 0;
+    }
+
+    legend {
+      padding: 0;
+      margin-bottom: 8px;
+    }
+
+    .drink-options {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .drink-option {
+      position: relative;
+      display: block;
+    }
+
+    .drink-option input[type="radio"] {
+      position: absolute;
+      opacity: 0;
+      width: 1px;
+      height: 1px;
+      margin: 0;
+    }
+
+    .drink-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 68px;
+      padding: 10px 6px;
+      border: 1.5px solid #f2cfd6;
+      border-radius: 16px;
+      background: #fffafb;
+      color: #5b383d;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+      word-break: keep-all;
+    }
+
+    .drink-icon {
+      width: 24px;
+      height: 24px;
+      display: block;
+    }
+
+    .drink-option input[type="radio"]:checked + .drink-card {
+      border-color: #e8506a;
+      background: #ffedf1;
+      color: #c9334f;
+      box-shadow: 0 4px 10px rgba(232, 80, 106, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .drink-option input[type="radio"]:focus-visible + .drink-card {
+      outline: 2px solid #e8506a;
+      outline-offset: 2px;
+    }
+
+    .consent-box {
+      padding: 13px 13px 12px;
+      border: 1.5px dashed #f0c2cc;
+      border-radius: 16px;
+      background: #fff7f8;
+    }
+
+    .consent-title {
+      margin: 0 0 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #573338;
+    }
+
+    .consent-list {
+      margin: 0 0 10px;
+      padding: 0;
+      list-style: none;
+      font-size: 12.5px;
+      color: #6e4c51;
+      line-height: 1.55;
+    }
+
+    .consent-list li {
+      word-break: keep-all;
+    }
+
+    .consent-list strong {
+      color: #4a2b2f;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #f4d9df;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 19px;
+      height: 19px;
+      margin: 1px 0 0;
+      flex: 0 0 auto;
+      accent-color: #e8506a;
+      cursor: pointer;
+    }
+
+    .checkbox-row label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #4a2b2f;
+      cursor: pointer;
+      word-break: keep-all;
+    }
+
+    .submit-btn {
+      width: 100%;
+      min-height: 52px;
+      padding: 13px 16px;
+      border: 0;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #f0607a 0%, #e14461 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(225, 68, 97, 0.28);
+      transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+
+    .submit-btn:hover {
+      filter: brightness(1.03);
+    }
+
+    .submit-btn:active {
+      transform: translateY(1px);
+      box-shadow: 0 4px 10px rgba(225, 68, 97, 0.24);
+    }
+
+    .submit-btn:focus-visible {
+      outline: 3px solid #ffc2ce;
+      outline-offset: 2px;
+    }
+
+    .footer-note {
+      margin: 14px 0 0;
+      text-align: center;
+      font-size: 12px;
+      color: #9e787d;
+    }
+
+    @media (min-width: 480px) {
+      .page {
+        padding: 32px 16px 40px;
+      }
+
+      .card {
+        padding: 26px 26px 28px;
+      }
+
+      h1 {
+        font-size: 25px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="card" aria-labelledby="page-title">
+      <header class="hero">
+        <div class="illustration-wrap">
+          <svg viewBox="0 0 280 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="딸기 음료가 담긴 유리컵과 딸기 일러스트">
+            <defs>
+              <linearGradient id="bgBlob" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ffe7ec" />
+                <stop offset="100%" stop-color="#fff1df" />
+              </linearGradient>
+              <linearGradient id="milkGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#fffdfc" />
+                <stop offset="55%" stop-color="#ffeef1" />
+                <stop offset="100%" stop-color="#ffcfd9" />
+              </linearGradient>
+              <linearGradient id="syrupGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#f77a91" />
+                <stop offset="100%" stop-color="#df3f5c" />
+              </linearGradient>
+              <linearGradient id="glassShine" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72" />
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0.08" />
+              </linearGradient>
+              <clipPath id="cupClip">
+                <path d="M98 78 L182 78 L172 174 C171.2 181 165.4 186 158.4 186 L121.6 186 C114.6 186 108.8 181 108 174 Z" />
+              </clipPath>
+            </defs>
+
+            <!-- Soft pastel backdrop -->
+            <ellipse cx="140" cy="116" rx="112" ry="78" fill="url(#bgBlob)" />
+            <ellipse cx="140" cy="187" rx="86" ry="11" fill="#f7cfd7" opacity="0.7" />
+
+            <!-- Cute sparkles & little hearts -->
+            <path d="M62 62 L65 70 L73 73 L65 76 L62 84 L59 76 L51 73 L59 70 Z" fill="#ffb8c7" />
+            <path d="M222 52 L224 58 L230 60 L224 62 L222 68 L220 62 L214 60 L220 58 Z" fill="#ffd199" />
+            <circle cx="80" cy="94" r="4" fill="#ffffff" opacity="0.9" />
+            <circle cx="204" cy="88" r="3.5" fill="#ffb8c7" opacity="0.85" />
+            <path d="M214 118 C214 114.5 218.5 113.5 220 116.5 C221.5 113.5 226 114.5 226 118 C226 122 220 125.5 220 125.5 C220 125.5 214 122 214 118 Z" fill="#f4728c" opacity="0.85" />
+
+            <!-- Straw behind rim -->
+            <g transform="rotate(-12 152 60)">
+              <rect x="147" y="16" width="11" height="106" rx="5.5" fill="#ffffff" stroke="#e4b7c0" stroke-width="1.5" />
+              <path d="M148 28 L157 22 M148 40 L157 34 M148 52 L157 46 M148 64 L157 58 M148 76 L157 70" stroke="#f0607a" stroke-width="4" stroke-linecap="round" />
+            </g>
+
+            <!-- Glass cup liquid inside clip -->
+            <g clip-path="url(#cupClip)">
+              <rect x="94" y="88" width="92" height="100" fill="url(#milkGrad)" />
+              <path d="M94 140 Q114 132 132 142 T174 136 L186 142 L186 190 L94 190 Z" fill="url(#syrupGrad)" />
+              <path d="M94 156 Q116 148 140 158 T186 152 L186 190 L94 190 Z" fill="#d93856" opacity="0.85" />
+
+              <!-- Cute strawberry pulp bits -->
+              <circle cx="118" cy="166" r="5" fill="#b72642" opacity="0.45" />
+              <circle cx="144" cy="171" r="6" fill="#ff9fb0" opacity="0.6" />
+              <circle cx="161" cy="162" r="4.5" fill="#b72642" opacity="0.4" />
+              <circle cx="129" cy="150" r="3.5" fill="#ff9fb0" opacity="0.65" />
+
+              <!-- Ice cubes -->
+              <rect x="114" y="102" width="22" height="20" rx="6" transform="rotate(-10 125 112)" fill="#ffffff" opacity="0.72" />
+              <rect x="142" y="108" width="22" height="19" rx="6" transform="rotate(14 153 117)" fill="#ffffff" opacity="0.68" />
+              <rect x="128" y="124" width="18" height="16" rx="5" transform="rotate(6 137 132)" fill="#ffeef2" opacity="0.65" />
+
+              <!-- Cute glass face -->
+              <circle cx="126" cy="147" r="3" fill="#4a2b2f" />
+              <circle cx="154" cy="147" r="3" fill="#4a2b2f" />
+              <circle cx="127" cy="146" r="1" fill="#ffffff" />
+              <circle cx="155" cy="146" r="1" fill="#ffffff" />
+              <ellipse cx="118" cy="152" rx="4.5" ry="2.6" fill="#ff9ab0" opacity="0.75" />
+              <ellipse cx="162" cy="152" rx="4.5" ry="2.6" fill="#ff9ab0" opacity="0.75" />
+              <path d="M135 151 Q140 156 145 151" fill="none" stroke="#4a2b2f" stroke-width="2" stroke-linecap="round" />
+
+              <!-- Glass reflection strip -->
+              <path d="M107 84 L117 84 L121 178 L112 178 Z" fill="url(#glassShine)" />
+            </g>
+
+            <!-- Fluffy cream top -->
+            <path d="M100 84 C98 71 112 63 122 68 C127 57 146 55 154 66 C167 61 182 70 180 84 Z" fill="#ffffff" stroke="#f3cbd3" stroke-width="2" stroke-linejoin="round" />
+            <ellipse cx="140" cy="83" rx="40" ry="6" fill="#fff5f7" opacity="0.9" />
+
+            <!-- Glass cup outline & rim -->
+            <path d="M98 78 L182 78 L172 174 C171.2 181 165.4 186 158.4 186 L121.6 186 C114.6 186 108.8 181 108 174 Z" fill="none" stroke="#d98c9b" stroke-width="3" stroke-linejoin="round" />
+            <ellipse cx="140" cy="78" rx="42" ry="7.5" fill="none" stroke="#d98c9b" stroke-width="2.5" />
+
+            <!-- Strawberry perched on rim -->
+            <g transform="translate(116 58) rotate(-24)">
+              <path d="M0 -13 C12 -13 17 -2 13 9 C10 17 4 21 0 22 C-4 21 -10 17 -13 9 C-17 -2 -12 -13 0 -13 Z" fill="#eb4663" stroke="#bf2d48" stroke-width="2" />
+              <ellipse cx="-4" cy="-2" rx="1.4" ry="2.2" fill="#ffe1a8" />
+              <ellipse cx="4" cy="-2" rx="1.4" ry="2.2" fill="#ffe1a8" />
+              <ellipse cx="0" cy="5" rx="1.4" ry="2.2" fill="#ffe1a8" />
+              <ellipse cx="-5" cy="9" rx="1.3" ry="2" fill="#ffe1a8" />
+              <ellipse cx="5" cy="9" rx="1.3" ry="2" fill="#ffe1a8" />
+              <ellipse cx="0" cy="14" rx="1.2" ry="1.8" fill="#ffe1a8" />
+              <path d="M-11 -10 C-6 -15 -2 -11 0 -17 C2 -11 6 -15 11 -10 C6 -8 3 -9 0 -6 C-3 -9 -6 -8 -11 -10 Z" fill="#5fb074" stroke="#428a56" stroke-width="1.6" stroke-linejoin="round" />
+            </g>
+
+            <!-- Whole strawberry on bottom left -->
+            <g transform="translate(76 164) rotate(-14)">
+              <path d="M0 -18 C17 -18 24 -3 18 13 C14 23 5 29 0 30 C-5 29 -14 23 -18 13 C-24 -3 -17 -18 0 -18 Z" fill="#ef4f6b" stroke="#c3314c" stroke-width="2.2" />
+              <ellipse cx="-6" cy="-5" rx="1.8" ry="2.8" fill="#ffe4ad" />
+              <ellipse cx="6" cy="-5" rx="1.8" ry="2.8" fill="#ffe4ad" />
+              <ellipse cx="0" cy="3" rx="1.8" ry="2.8" fill="#ffe4ad" />
+              <ellipse cx="-8" cy="10" rx="1.6" ry="2.5" fill="#ffe4ad" />
+              <ellipse cx="8" cy="10" rx="1.6" ry="2.5" fill="#ffe4ad" />
+              <ellipse cx="0" cy="18" rx="1.5" ry="2.3" fill="#ffe4ad" />
+              <path d="M-16 -13 C-9 -21 -3 -16 0 -24 C3 -16 9 -21 16 -13 C8 -10 4 -11 0 -7 C-4 -11 -8 -10 -16 -13 Z" fill="#5fb074" stroke="#428a56" stroke-width="1.8" stroke-linejoin="round" />
+              <path d="M0 -24 Q2 -29 6 -28" fill="none" stroke="#428a56" stroke-width="2" stroke-linecap="round" />
+            </g>
+
+            <!-- Smaller strawberry on bottom right -->
+            <g transform="translate(204 169) rotate(18)">
+              <path d="M0 -14 C13 -14 19 -2 14 10 C11 18 4 22 0 23 C-4 22 -11 18 -14 10 C-19 -2 -13 -14 0 -14 Z" fill="#f4657e" stroke="#c3314c" stroke-width="2" />
+              <ellipse cx="-5" cy="-3" rx="1.5" ry="2.3" fill="#ffe4ad" />
+              <ellipse cx="5" cy="-3" rx="1.5" ry="2.3" fill="#ffe4ad" />
+              <ellipse cx="0" cy="4" rx="1.5" ry="2.3" fill="#ffe4ad" />
+              <ellipse cx="-5" cy="11" rx="1.3" ry="2" fill="#ffe4ad" />
+              <ellipse cx="5" cy="11" rx="1.3" ry="2" fill="#ffe4ad" />
+              <path d="M-12 -10 C-7 -16 -2 -12 0 -18 C2 -12 7 -16 12 -10 C6 -8 3 -9 0 -6 C-3 -9 -6 -8 -12 -10 Z" fill="#5fb074" stroke="#428a56" stroke-width="1.6" stroke-linejoin="round" />
+            </g>
+
+            <!-- Cute little white flower -->
+            <g transform="translate(194 146)">
+              <circle cx="0" cy="-6" r="4" fill="#ffffff" />
+              <circle cx="5.7" cy="-1.8" r="4" fill="#ffffff" />
+              <circle cx="3.5" cy="4.8" r="4" fill="#ffffff" />
+              <circle cx="-3.5" cy="4.8" r="4" fill="#ffffff" />
+              <circle cx="-5.7" cy="-1.8" r="4" fill="#ffffff" />
+              <circle cx="0" cy="0" r="3.4" fill="#ffd166" />
+            </g>
+          </svg>
+        </div>
+
+        <span class="badge">
+          <span class="badge-dot" aria-hidden="true"></span>
+          무료 나눔
+        </span>
+        <h1 id="page-title">딸기 홈카페 레시피북</h1>
+        <p class="subtitle">좋아하는 딸기 음료를 선택하고 무료로 신청해 주세요.</p>
+      </header>
+
+      <form>
+        <div class="field">
+          <label class="field-label" for="name">이름<span class="req" aria-hidden="true">*</span></label>
+          <input
+            type="text"
+            id="name"
+            name="name"
+            placeholder="이름을 입력해 주세요"
+            autocomplete="name"
+            required
+          >
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="email">이메일<span class="req" aria-hidden="true">*</span></label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            placeholder="example@email.com"
+            autocomplete="email"
+            required
+          >
+        </div>
+
+        <fieldset>
+          <legend>좋아하는 음료<span class="req" aria-hidden="true">*</span></legend>
+          <div class="drink-options">
+            <label class="drink-option" for="drink-latte">
+              <input
+                type="radio"
+                id="drink-latte"
+                name="favorite_drink"
+                value="딸기라테"
+                required
+              >
+              <span class="drink-card">
+                <svg class="drink-icon" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M7 9 H21 L19.4 23 C19.2 24.4 18 25.4 16.6 25.4 H11.4 C10 25.4 8.8 24.4 8.6 23 Z" fill="#fff6f8" stroke="#d96b80" stroke-width="1.8" stroke-linejoin="round" />
+                  <path d="M8.5 18 H19.5 L19 23 C18.9 23.8 18.2 24.4 17.4 24.4 H10.6 C9.8 24.4 9.1 23.8 9 23 Z" fill="#f36d86" />
+                  <line x1="16" y1="3.5" x2="14.5" y2="12" stroke="#d96b80" stroke-width="2" stroke-linecap="round" />
+                </svg>
+                <span>딸기라테</span>
+              </span>
+            </label>
+
+            <label class="drink-option" for="drink-ade">
+              <input
+                type="radio"
+                id="drink-ade"
+                name="favorite_drink"
+                value="딸기에이드"
+              >
+              <span class="drink-card">
+                <svg class="drink-icon" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M7 9 H21 L19.4 23 C19.2 24.4 18 25.4 16.6 25.4 H11.4 C10 25.4 8.8 24.4 8.6 23 Z" fill="#ffdfe6" stroke="#d96b80" stroke-width="1.8" stroke-linejoin="round" />
+                  <circle cx="11.5" cy="15.5" r="1.4" fill="#ffffff" />
+                  <circle cx="16.2" cy="13.5" r="1.2" fill="#ffffff" />
+                  <circle cx="14.5" cy="19.5" r="1.5" fill="#ffffff" />
+                  <line x1="16.5" y1="3.5" x2="14.5" y2="11" stroke="#5fb074" stroke-width="2" stroke-linecap="round" />
+                </svg>
+                <span>딸기에이드</span>
+              </span>
+            </label>
+
+            <label class="drink-option" for="drink-smoothie">
+              <input
+                type="radio"
+                id="drink-smoothie"
+                name="favorite_drink"
+                value="딸기스무디"
+              >
+              <span class="drink-card">
+                <svg class="drink-icon" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M8 10 C8 6.5 11 4.5 14 4.5 C17 4.5 20 6.5 20 10 Z" fill="#ffffff" stroke="#d96b80" stroke-width="1.6" />
+                  <path d="M7 10 H21 L19.4 23 C19.2 24.4 18 25.4 16.6 25.4 H11.4 C10 25.4 8.8 24.4 8.6 23 Z" fill="#f7899d" stroke="#d96b80" stroke-width="1.8" stroke-linejoin="round" />
+                  <circle cx="14" cy="5" r="2.2" fill="#e84a67" />
+                </svg>
+                <span>딸기스무디</span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="consent-box">
+          <p class="consent-title">개인정보 수집·이용 동의 안내</p>
+          <ul class="consent-list">
+            <li><strong>수집 항목:</strong> 이름, 이메일, 좋아하는 음료</li>
+            <li><strong>이용 목적:</strong> 딸기 홈카페 레시피북 무료 나눔 제공</li>
+            <li><strong>보관 기간:</strong> 신청일부터 3개월</li>
+          </ul>
+          <div class="checkbox-row">
+            <input
+              type="checkbox"
+              id="privacy-agree"
+              name="privacy_agree"
+              value="agree"
+              required
+            >
+            <label for="privacy-agree">개인정보 수집·이용에 동의합니다 (필수)</label>
+          </div>
+        </div>
+
+        <button type="submit" class="submit-btn">무료 레시피북 신청하기</button>
+      </form>
+    </section>
+
+    <p class="footer-note">딸기 홈카페 레시피북 무료 나눔</p>
+  </main>
+</body>
+</html>

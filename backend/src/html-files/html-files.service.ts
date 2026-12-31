@@ -29,7 +29,7 @@ export class HtmlFilesService {
       );
     }
     const content = decodeUtf8(data);
-    const { fields, errors, warnings } = analyzeHtml(content);
+    const { title, fields, errors, warnings } = analyzeHtml(content);
     if (errors.length) {
       throw new UnprocessableEntityException({
         statusCode: 422,
@@ -39,7 +39,8 @@ export class HtmlFilesService {
     }
     const created = await this.prisma.htmlFile.create({
       data: {
-        name: fileName.replace(/\.html?$/i, '').slice(0, 100),
+        // AI가 만든 파일은 이름이 비슷해서 페이지 제목을 먼저 쓴다.
+        name: title || fileName.replace(/\.html?$/i, '').slice(0, 100),
         content,
         fields: fields as unknown as Prisma.InputJsonValue,
         warnings: warnings as unknown as Prisma.InputJsonValue,

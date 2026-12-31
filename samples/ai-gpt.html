@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>딸기 홈카페 레시피북 무료 나눔</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;color:#502f30;font:16px/1.5 "Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  background-color:#fffaf4;
+  background-image:linear-gradient(90deg,#f796981c 50%,transparent 50%),linear-gradient(#f796981c 50%,transparent 50%);
+  background-size:32px 32px;padding:clamp(12px,4vw,38px) 12px;
+}
+main{max-width:448px;margin:auto;background:#fffefb;border:1px solid #f5d6cd;border-radius:28px;box-shadow:0 8px 30px #8738390c}
+header{border-radius:27px 27px 0 0;text-align:center;background:#ffe6e3;position:relative;padding:10px 8px 23px}
+header:after{content:"";position:absolute;bottom:-10px;left:0;width:100%;height:11px;background:radial-gradient(circle at 50% 0,#ffe6e3 9px,transparent 10px) center top/20px 11px repeat-x}
+svg{display:block;margin:auto;width:min(100%,245px);height:auto}
+h1{font-size:clamp(21px,6.7vw,29px);letter-spacing:-.055em;line-height:1.28;margin:7px 0 0;font-weight:900}
+h1 span{color:#c33048}
+.tag{display:inline-block;border-radius:20px;background:#c83650;color:white;font-size:13px;font-weight:bold;padding:3px 13px;letter-spacing:.08em}
+form{padding:30px clamp(16px,5.3vw,28px) 22px;display:grid;gap:16px}
+label,legend{font-size:15px;font-weight:bold;cursor:pointer}
+input,button{font:inherit}
+.field input{display:block;margin-top:5px;width:100%;padding:11px 13px;font-size:16px;font-weight:400;color:inherit;border-radius:13px;border:1px solid #e7d6ce;background:#fff}
+input::placeholder{color:#947b78}
+fieldset{min-width:0;border:0;margin:0;padding:0}
+legend{padding:0;margin-bottom:6px}
+.options{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.options label{display:grid;place-items:center;gap:4px;text-align:center;padding:10px 0 8px;font-size:clamp(12px,3.7vw,15px);letter-spacing:-.045em;border:1px solid #e7d6ce;border-radius:13px}
+.options label:has(:checked){background:#fff0ef;color:#b62542;border-color:#dc4259;box-shadow:inset 0 0 0 1px #dc4259}
+input{accent-color:#cd334d}
+input[type=radio],input[type=checkbox]{width:18px;height:18px;margin:0;flex:none;cursor:pointer}
+.privacy{background:#fff4ef;border-radius:14px;padding:13px}
+.privacy label{display:flex;align-items:center;gap:7px;font-size:14px}
+.privacy p{font-size:13px;line-height:1.6;margin:7px 0 0;color:#745352;word-break:keep-all}
+button{border:0;border-radius:16px;background:#ce304c;color:white;font-weight:800;font-size:17px;padding:14px 5px;box-shadow:0 4px #a71d37;cursor:pointer}
+button:hover{background:#bd2441}
+button:active{transform:translateY(2px);box-shadow:0 2px #a71d37}
+:focus-visible{outline:3px solid #267961;outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<svg viewBox="0 0 260 164" role="img" aria-label="줄무늬 빨대가 꽂힌 딸기라테 유리컵과 빨간 딸기">
+<defs>
+  <g id="berry" stroke="#743733" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#ff5261" d="M0 0C-30-8-21 20-6 33Q0 39 6 33C21 20 30-8 0 0Z"/>
+    <path fill="#77b965" d="M0-3Q-7-13-14-8L-8-2Q-17-1-18 5Q-9 6-4 3L0 10 4 3Q13 7 18 5Q16-1 9-2L13-9Q5-11 0-3Z"/>
+    <path stroke="#ffeda0" d="M-11 11v2m10 3v2m11-7v2M-6 22v2m11-2v2"/>
+  </g>
+  <clipPath id="glass"><path d="M81 50L91 135Q92 145 134 145T177 135L187 50Z"/></clipPath>
+  <path id="star" fill="#ffca54" stroke="#ba7127" stroke-width="1.5" d="M0-10Q1 0 8 0Q0 2 0 10Q-1 1-8 0Q-1-1 0-10Z"/>
+</defs>
+<ellipse cx="134" cy="144" rx="94" ry="11" fill="#f6bcb9"/>
+<g stroke="#723937" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M81 50L91 135Q92 145 134 145T177 135L187 50Z" fill="#fff9ef" stroke-width="4"/>
+  <g clip-path="url(#glass)" stroke="none">
+    <path fill="#ffc1c7" d="M77 68Q95 57 114 72T150 71T188 67V149H77Z"/>
+    <path fill="#ff8192" d="M80 105Q93 94 113 112T149 111T187 101V148H80Z"/>
+    <path fill="#ef465f" d="M81 121Q99 114 116 126T154 124T187 120V148H81Z"/>
+    <path stroke="#ffacac" stroke-width="5" d="M106 126l4 4m39 4 4-3m10-14 2-2m-38 17 3 1"/>
+  </g>
+  <ellipse cx="134" cy="50" rx="53" ry="14" stroke-width="3.5" fill="#fffdf6"/>
+  <path d="M148 47L168 7L179 12L161 48" fill="white" stroke-width="3"/>
+  <path d="M166 16l6 6m-11 4 6 6m-11 4 6 6" stroke="#f75867" stroke-width="5"/>
+  <path d="M91 51Q89 39 105 36Q102 27 118 25Q134 24 132 12Q153 20 144 31Q166 29 163 42Q177 42 177 52Q135 68 91 51Z" fill="#fffdf1" stroke-width="3"/>
+  <path d="M107 37Q128 39 144 31M122 49Q146 50 162 42" stroke="#f1c197" fill="none" stroke-width="3"/>
+  <path d="M92 66L96 97M97 105l1 7M176 69l-3 22M102 136Q136 143 166 136" stroke="white" opacity=".85" stroke-width="5" fill="none"/>
+  <g fill="#64322f" stroke="none"><circle cx="116" cy="87" r="4"/><circle cx="151" cy="87" r="4"/></g>
+  <path d="M128 91q6 9 12 0" stroke-width="3" fill="none"/>
+  <path stroke="#fb788c" stroke-width="6" d="M106 95h5m45 0h5"/>
+</g>
+<use href="#berry" transform="translate(91 29) rotate(-31) scale(.81)"/>
+<use href="#berry" transform="translate(185 112) rotate(-25) scale(1.13)"/>
+<use href="#berry" transform="translate(66 124) rotate(43) scale(.77)"/>
+<use href="#star" x="47" y="72"/><use href="#star" x="212" y="48"/>
+<use href="#star" transform="translate(226 88) scale(.6)"/>
+<path fill="#f87586" d="M54 41C34 36 41 23 49 29C54 19 62 28 54 41M202 83C186 76 194 68 199 73C205 65 212 76 202 83"/>
+</svg>
+<div class="tag">무료 나눔</div>
+<h1><span>딸기 홈카페</span> 레시피북</h1>
+</header>
+<form>
+  <label class="field" for="name">이름
+    <input id="name" name="name" type="text" autocomplete="name" placeholder="이름을 입력해 주세요" required>
+  </label>
+  <label class="field" for="email">이메일
+    <input id="email" name="email" type="email" autocomplete="email" placeholder="hello@example.com" required>
+  </label>
+  <fieldset>
+    <legend>좋아하는 음료</legend>
+    <div class="options">
+      <label for="latte"><input id="latte" type="radio" name="drink" value="딸기라테" required>딸기라테</label>
+      <label for="ade"><input id="ade" type="radio" name="drink" value="딸기에이드" required>딸기에이드</label>
+      <label for="smoothie"><input id="smoothie" type="radio" name="drink" value="딸기스무디" required>딸기스무디</label>
+    </div>
+  </fieldset>
+  <div class="privacy">
+    <label for="consent"><input id="consent" type="checkbox" name="consent" value="yes" aria-describedby="terms" required>개인정보 수집·이용 동의 (필수)</label>
+    <p id="terms">무료 나눔 신청 관리와 레시피북 이메일 발송을 위해 이름, 이메일, 좋아하는 음료를 수집·이용하며 신청일부터 3개월간 보관합니다.</p>
+  </div>
+  <button type="submit">레시피북 무료 신청하기</button>
+</form>
+</main>
+<script>
+document.querySelector('form').addEventListener('submit', event => event.preventDefault());
+</script>
+</body>
+</html>
