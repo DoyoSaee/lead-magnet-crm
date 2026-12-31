@@ -4,7 +4,7 @@ import { Check } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FormFrame } from "@/components/form-frame";
 import { Button } from "@/components/ui/button";
-import { callApi, messageOf } from "@/lib/api-client";
+import { ApiError, callApi, messageOf } from "@/lib/api-client";
 import type { SubmittedValues } from "@/lib/campaign";
 import { forgetVisit, openVisit } from "@/lib/visit";
 
@@ -24,26 +24,52 @@ export function PublicForm({ slug }: { slug: string }) {
       visitId: visitId.current,
     }).catch((reason) => {
       visit.current = null;
-      // 쿠키만 지워져 방문자가 달라졌을 수 있다. 새로 고치면 새 방문으로 시작한다.
-      forgetVisit(slug);
       throw reason;
     });
     return visit.current;
   }, [slug]);
+
+  /**
+   * 방문을 기록하고 이어서 할 일을 한다. 쿠키가 바뀌어 방문자가 어긋나면(409)
+   * 새 방문으로 한 번만 다시 한다.
+   */
+  const withVisit = useCallback(
+    async (action?: () => Promise<void>) => {
+      const run = async () => {
+        await recordVisit();
+        await action?.();
+      };
+      const first = run();
+      const firstId = visitId.current;
+      try {
+        await first;
+      } catch (reason) {
+        if (!(reason instanceof ApiError && reason.status === 409)) throw reason;
+        // 먼저 끝난 다른 호출이 이미 새 방문을 만들었으면 그 방문을 쓴다.
+        if (visitId.current === firstId) {
+          forgetVisit(slug);
+          visitId.current = null;
+          visit.current = null;
+        }
+        await run();
+      }
+    },
+    [recordVisit, slug],
+  );
 
   useEffect(() => {
     // 미리 불러오기만 하고 보지 않은 페이지는 방문으로 세지 않는다.
     function recordWhenVisible() {
       if (document.visibilityState !== "visible") return;
       document.removeEventListener("visibilitychange", recordWhenVisible);
-      recordVisit().catch(() => {
+      withVisit().catch(() => {
         // 신청할 때 다시 기록하므로 여기서는 알리지 않는다.
       });
     }
     document.addEventListener("visibilitychange", recordWhenVisible);
     recordWhenVisible();
     return () => document.removeEventListener("visibilitychange", recordWhenVisible);
-  }, [recordVisit]);
+  }, [withVisit]);
 
   const handleSubmit = useCallback(
     async (values: SubmittedValues) => {
@@ -52,11 +78,12 @@ export function PublicForm({ slug }: { slug: string }) {
       setStatus("sending");
       setError("");
       try {
-        await recordVisit();
-        await callApi<void>(`/public/forms/${slug}/submissions`, "POST", {
-          visitId: visitId.current,
-          values,
-        });
+        await withVisit(() =>
+          callApi<void>(`/public/forms/${slug}/submissions`, "POST", {
+            visitId: visitId.current,
+            values,
+          }),
+        );
         setStatus("done");
       } catch (reason) {
         setError(messageOf(reason));
@@ -64,7 +91,7 @@ export function PublicForm({ slug }: { slug: string }) {
       }
       sending.current = false;
     },
-    [recordVisit, slug],
+    [withVisit, slug],
   );
 
   if (status === "done") {

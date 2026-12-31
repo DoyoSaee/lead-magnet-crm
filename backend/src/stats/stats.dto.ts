@@ -2,7 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Channel } from '../generated/prisma/enums';
 
 export class MetricsDto {
-  @ApiProperty({ example: 150, description: '페이지가 열린 횟수' })
+  @ApiProperty({ example: 150, description: '신청 페이지를 찾아온 횟수' })
   visits: number;
 
   @ApiProperty({ example: 100, description: '고유 방문자 수' })

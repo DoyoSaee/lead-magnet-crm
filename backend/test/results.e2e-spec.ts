@@ -65,7 +65,7 @@ describe('명단과 성과', () => {
     );
   });
 
-  it('새로고침은 방문만 늘리고 전환율은 방문자로 계산한다', async () => {
+  it('같은 방문자가 다시 오면 방문만 늘고 전환율은 방문자로 계산한다', async () => {
     const a = await visitForm(app, slugs.YOUTUBE);
     await visitForm(app, slugs.YOUTUBE, a.cookie);
     await visitForm(app, slugs.YOUTUBE, a.cookie);

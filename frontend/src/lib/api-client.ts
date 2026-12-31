@@ -1,3 +1,12 @@
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
 /** 브라우저에서 API를 호출한다. 실패하면 화면에 보여줄 메시지로 오류를 던진다. */
 export async function callApi<T>(
   path: string,
@@ -22,8 +31,9 @@ export async function callApi<T>(
     throw new Error("다시 로그인해 주세요.");
   }
   const { message } = await response.json().catch(() => ({ message: undefined }));
-  throw new Error(
+  throw new ApiError(
     [message].flat().filter(Boolean).join(" ") || "처리하지 못했어요. 다시 시도해 주세요.",
+    response.status,
   );
 }
 

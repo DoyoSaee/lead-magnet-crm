@@ -11,7 +11,7 @@ export class VisitDto {
   @ApiProperty({
     format: 'uuid',
     description:
-      '페이지를 열 때마다 만드는 값. 재시도할 때는 같은 값을 보낸다.',
+      '브라우저가 만드는 방문 ID. 재시도하거나 30분 안에 다시 열면 같은 값을 보낸다.',
   })
   @IsUUID()
   visitId: string;
