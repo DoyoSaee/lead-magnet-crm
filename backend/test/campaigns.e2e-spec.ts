@@ -47,6 +47,8 @@ describe('캠페인', () => {
     expect(campaign.mapping).toEqual([
       { key: 'user_nm', target: 'NAME' },
       { key: 'tel', target: 'PHONE' },
+      { key: 'goal_weight', target: 'EXTRA' },
+      { key: 'exercise', target: 'EXTRA' },
     ]);
     expect(campaign).toMatchObject({
       dedupField: 'PHONE',

@@ -4,7 +4,6 @@ import { cn } from "@/lib/utils";
 
 const STEPS = [
   { key: "page", label: "신청 페이지" },
-  { key: "fields", label: "저장 항목" },
   { key: "test", label: "테스트·공개" },
 ] as const;
 
@@ -29,7 +28,7 @@ export function FlowHeader({ step, campaignId }: { step: Step; campaignId?: stri
           캠페인 만들기
         </p>
       </div>
-      <ol className="mt-3 grid max-w-xl grid-cols-3 lg:max-w-132 gap-1.5 text-sm font-bold">
+      <ol className="mt-3 grid grid-cols-2 gap-1.5 text-sm font-bold">
         {STEPS.map(({ key, label }, index) => {
           const done = index < current;
           const content = (
@@ -59,11 +58,11 @@ export function FlowHeader({ step, campaignId }: { step: Step; campaignId?: stri
   );
 }
 
-export function StepTitle({ title, children }: { title: string; children: React.ReactNode }) {
+export function StepTitle({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div className="mt-5">
       <h1 className="text-[1.375rem] leading-tight font-bold tracking-tight">{title}</h1>
-      <p className="mt-1.5 text-sm text-muted-foreground">{children}</p>
+      {children && <p className="mt-1.5 text-sm text-muted-foreground">{children}</p>}
     </div>
   );
 }

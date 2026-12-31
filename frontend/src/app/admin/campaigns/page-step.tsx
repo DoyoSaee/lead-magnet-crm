@@ -105,7 +105,7 @@ export function PageStep({
         : campaign
           ? await callApi<Campaign>(`/campaigns/${campaign.id}`, "PUT", body)
           : await callApi<Campaign>("/campaigns", "POST", body);
-      router.push(`/admin/campaigns/${id}?step=fields`);
+      router.push(`/admin/campaigns/${id}?step=test`);
     } catch (reason) {
       setError(messageOf(reason));
       setPending(null);
@@ -267,7 +267,7 @@ export function PageStep({
           disabled={!selected || pending !== null}
           className="h-12 w-full text-base"
         >
-          {pending === "save" ? "저장하는 중…" : "저장할 항목 확인하기"}
+          {pending === "save" ? "저장하는 중…" : "다음"}
         </Button>
       </div>
     </form>

@@ -29,9 +29,11 @@ export default async function CampaignPage({
 
 /** 작성 중인 캠페인은 한 번에 한 단계만 보여준다. 저장한 내용만 다음 단계로 넘어간다. */
 async function Draft({ campaign, requested }: { campaign: Campaign; requested: unknown }) {
-  const step = stepOf(campaign, requested);
+  const step: Step = requested === "page" ? "page" : "test";
+  // 연락처나 이메일을 찾지 못했을 때와 운영자가 바꾸려고 할 때만 저장할 칸을 고른다.
+  const choosing = requested === "fields" || !campaign.dedupField;
   return (
-    <div className={step === "page" ? "mx-auto max-w-132" : undefined}>
+    <div className="mx-auto max-w-132">
       <FlowHeader step={step} campaignId={campaign.id} />
       {step === "page" && (
         <PageStep
@@ -40,15 +42,8 @@ async function Draft({ campaign, requested }: { campaign: Campaign; requested: u
           campaign={campaign}
         />
       )}
-      {step === "fields" && <FieldsStep key={campaign.htmlFile.id} campaign={campaign} />}
-      {step === "test" && <TestStep campaign={campaign} />}
+      {step === "test" &&
+        (choosing ? <FieldsStep campaign={campaign} /> : <TestStep campaign={campaign} />)}
     </div>
   );
-}
-
-function stepOf(campaign: Campaign, requested: unknown): Step {
-  if (requested === "page" || requested === "fields") return requested;
-  // 연락처나 이메일이 정해져야 테스트할 수 있다.
-  if (!campaign.dedupField) return "fields";
-  return requested === "test" || campaign.testedAt ? "test" : "fields";
 }

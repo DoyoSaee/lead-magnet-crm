@@ -57,6 +57,19 @@ describe('parseSubmission', () => {
     );
   });
 
+  it('저장하지 않는 동의라도 체크하지 않으면 거부한다', () => {
+    const { fields } = analyzeHtml(`<form><input type="tel" name="tel">
+      <label><input type="checkbox" name="agree" required>개인정보 동의</label><button>신청</button></form>`);
+    const mapping: FieldMapping[] = [{ key: 'tel', target: 'PHONE' }];
+    const tel = ['01012345678'];
+    expect(() => parseSubmission(fields, mapping, 'PHONE', { tel })).toThrow(
+      "'개인정보 동의'에 체크해 주세요.",
+    );
+    expect(
+      parseSubmission(fields, mapping, 'PHONE', { tel, agree: ['on'] }).extra,
+    ).toEqual({});
+  });
+
   it.each([
     [{ tel: ['010-1234-5678'] }, '성함'],
     [{ ...valid, tel: ['없음'] }, '연락처'],

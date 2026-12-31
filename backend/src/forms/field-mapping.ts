@@ -1,5 +1,5 @@
 import type { DedupField } from '../generated/prisma/client';
-import type { HtmlField } from '../html-files/html-analyzer';
+import { type HtmlField, isRequiredCheck } from '../html-files/html-analyzer';
 
 export const MAPPING_TARGETS = ['NAME', 'PHONE', 'EMAIL', 'EXTRA'] as const;
 export type MappingTarget = (typeof MAPPING_TARGETS)[number];
@@ -19,14 +19,17 @@ const SINGLE_TEXT_TYPES = [
   'textarea',
 ];
 
-/** 미리 고른 항목으로 처음 연결을 만든다. */
+/** 미리 고른 항목으로 처음 연결을 만든다. 나머지 질문은 추가 항목으로 저장한다. */
 export function defaultMapping(fields: HtmlField[]): {
   mapping: FieldMapping[];
   dedupField: DedupField | null;
 } {
-  const mapping = fields.flatMap(({ key, suggestion }) =>
-    suggestion ? [{ key, target: suggestion }] : [],
-  );
+  const mapping = fields
+    .filter((field) => !isRequiredCheck(field))
+    .map(({ key, suggestion }): FieldMapping => ({
+      key,
+      target: suggestion ?? 'EXTRA',
+    }));
   const has = (target: DedupField) => mapping.some((m) => m.target === target);
   return {
     mapping,

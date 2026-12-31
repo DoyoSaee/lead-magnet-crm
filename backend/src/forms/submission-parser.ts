@@ -1,7 +1,7 @@
 import { UnprocessableEntityException } from '@nestjs/common';
 import { isEmail } from 'class-validator';
 import type { DedupField } from '../generated/prisma/client';
-import type { HtmlField } from '../html-files/html-analyzer';
+import { type HtmlField, isRequiredCheck } from '../html-files/html-analyzer';
 import type { FieldMapping } from './field-mapping';
 
 export type SubmittedValues = Record<string, string[]>;
@@ -78,6 +78,13 @@ export function parseSubmission(
       result.email = isEmail(email)
         ? email
         : reject('이메일을 올바르게 입력해 주세요.');
+    }
+  }
+
+  // 등록한 페이지의 자체 검사는 실행되지 않아서, 저장하지 않는 동의도 여기서 확인한다.
+  for (const field of fields.filter(isRequiredCheck)) {
+    if (!Object.hasOwn(values, field.key) || !values[field.key].length) {
+      reject(`'${field.label}'에 체크해 주세요.`);
     }
   }
 

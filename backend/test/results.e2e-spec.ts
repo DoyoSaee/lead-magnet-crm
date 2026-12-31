@@ -36,7 +36,10 @@ describe('명단과 성과', () => {
       .post(`/api/public/forms/${slug}/submissions`)
       .set('Origin', ORIGIN)
       .set('Cookie', cookie)
-      .send({ visitId, values: { user_nm: ['김지우'], tel: [tel], ...values } })
+      .send({
+        visitId,
+        values: { user_nm: ['김지우'], tel: [tel], agree: ['yes'], ...values },
+      })
       .expect(204);
 
   const stats = async (campaignId = id) =>

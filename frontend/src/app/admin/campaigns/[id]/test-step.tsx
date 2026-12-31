@@ -1,16 +1,18 @@
 "use client";
 
 import { Check, Link2, RotateCcw } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { FormFrame } from "@/components/form-frame";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { callApi, messageOf } from "@/lib/api-client";
 import type { Campaign, SubmittedValues, TestResult } from "@/lib/campaign";
 import { formatPhone } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { StepTitle } from "../flow-header";
 
-/** 3단계: 방문자처럼 신청해 보고 공개한다. */
+/** 2단계: 방문자처럼 신청해 보고 공개한다. */
 export function TestStep({ campaign }: { campaign: Campaign }) {
   const router = useRouter();
   const { id } = campaign;
@@ -49,17 +51,23 @@ export function TestStep({ campaign }: { campaign: Campaign }) {
 
   if (!passed) {
     return (
-      <div className="max-w-md">
+      <div>
         <StepTitle title="직접 신청해 보세요">
           방문자가 볼 화면이에요. 테스트 신청은 명단과 성과에 남지 않아요.
         </StepTitle>
         {error && (
-          <p
+          <div
             role="alert"
             className="sticky top-2 z-10 mt-4 rounded-xl border border-destructive bg-background p-4 text-sm font-bold text-destructive shadow-lg"
           >
-            {error}
-          </p>
+            <p>{error}</p>
+            <Link
+              href={`/admin/campaigns/${id}?step=fields`}
+              className="mt-2 inline-block underline"
+            >
+              제대로 적었는데도 안 되면 저장할 칸 바꾸기
+            </Link>
+          </div>
         )}
         <FormFrame
           src={`/api/campaigns/${id}/preview`}
@@ -71,7 +79,7 @@ export function TestStep({ campaign }: { campaign: Campaign }) {
   }
 
   return (
-    <div className="max-w-md">
+    <div>
       <div role="status" className="mt-8 text-center">
         <span className="mx-auto grid size-14 place-content-center rounded-full bg-success-soft text-success">
           <Check className="size-7" strokeWidth={2.5} aria-hidden />
@@ -82,19 +90,31 @@ export function TestStep({ campaign }: { campaign: Campaign }) {
         </p>
       </div>
       {result && <ResultCard campaign={campaign} result={result} />}
-      <Button
-        type="button"
-        variant="ghost"
-        disabled={pending}
-        className="mt-3 h-11 w-full text-muted-foreground"
-        onClick={() => {
-          setPassed(false);
-          setResult(null);
-          setError("");
-        }}
-      >
-        <RotateCcw aria-hidden /> 다시 테스트하기
-      </Button>
+      <p className="mt-3 text-center text-sm text-muted-foreground">
+        같은 {campaign.dedupField === "EMAIL" ? "이메일로" : "연락처로"} 또 신청하면 첫 신청만
+        저장해요.
+      </p>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={pending}
+          className="h-11"
+          onClick={() => {
+            setPassed(false);
+            setResult(null);
+            setError("");
+          }}
+        >
+          <RotateCcw aria-hidden /> 다시 테스트하기
+        </Button>
+        <Link
+          href={`/admin/campaigns/${id}?step=fields`}
+          className={cn(buttonVariants({ variant: "outline" }), "h-11")}
+        >
+          저장 내용 바꾸기
+        </Link>
+      </div>
 
       <div className="mt-6 rounded-xl bg-muted p-4 text-sm">
         <p className="break-words">
@@ -102,7 +122,7 @@ export function TestStep({ campaign }: { campaign: Campaign }) {
         </p>
         <p className="mt-3 font-bold">공개하면 더는 수정할 수 없어요</p>
         <p className="mt-1 text-muted-foreground">
-          이름, 신청 페이지, 저장 항목이 고정되고 인스타그램, X, 유튜브, 스레드 링크가 생겨요.
+          이름, 신청 페이지, 저장 내용이 고정되고 인스타그램, X, 유튜브, 스레드 링크가 생겨요.
         </p>
       </div>
       {error && (

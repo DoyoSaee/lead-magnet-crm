@@ -7,6 +7,10 @@ export type HtmlField = {
   suggestion: "NAME" | "PHONE" | "EMAIL" | null;
 };
 
+/** 체크해야만 신청할 수 있는 동의 칸. 신청한 사람은 모두 체크해서 저장할 내용이 없다. */
+export const isRequiredCheck = (field: HtmlField) =>
+  field.type === "checkbox" && field.required && !field.options;
+
 export type HtmlIssue = { code: string; message: string; fix: string };
 
 export type HtmlFileSummary = { id: string; name: string; createdAt: string };

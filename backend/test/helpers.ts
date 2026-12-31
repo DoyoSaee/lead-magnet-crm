@@ -71,7 +71,9 @@ export async function publishCampaign(
     .expect(200);
   await agent
     .post(`/api/campaigns/${id}/test-submission`)
-    .send({ values: { user_nm: ['테스트'], tel: ['01000000000'] } })
+    .send({
+      values: { user_nm: ['테스트'], tel: ['01000000000'], agree: ['yes'] },
+    })
     .expect(200);
   const { links } = (
     await agent.post(`/api/campaigns/${id}/publish`).expect(200)

@@ -12,7 +12,7 @@ import {
   visitForm,
 } from './helpers';
 
-const VALUES = { user_nm: ['김지우'], tel: ['010-1234-5678'] };
+const VALUES = { user_nm: ['김지우'], tel: ['010-1234-5678'], agree: ['yes'] };
 
 describe('공개 신청', () => {
   let app: NestExpressApplication;
@@ -90,6 +90,7 @@ describe('공개 신청', () => {
     const second = await visit(slugs.YOUTUBE);
     const a = await submit(slugs.INSTAGRAM, first).expect(204);
     const b = await submit(slugs.YOUTUBE, second, {
+      ...VALUES,
       user_nm: ['다른 이름'],
       tel: ['01012345678'],
     }).expect(204);
