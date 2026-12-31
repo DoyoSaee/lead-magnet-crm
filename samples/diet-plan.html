@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4주 다이어트 식단표 무료 배포</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: sans-serif; background: #f4f7f2; color: #1f2d1f; }
+  main { max-width: 480px; margin: 0 auto; padding: 32px 20px; }
+  h1 { font-size: 26px; line-height: 1.35; margin: 0 0 12px; }
+  form { background: #fff; border-radius: 16px; padding: 20px; display: grid; gap: 16px; margin-top: 24px; }
+  label, legend { font-size: 14px; font-weight: 600; }
+  input[type=text], input[type=tel], input[type=number], select { width: 100%; margin-top: 6px; padding: 12px; font-size: 16px; border: 1px solid #cbd5c6; border-radius: 10px; }
+  fieldset { border: 0; margin: 0; padding: 0; }
+  fieldset label { font-weight: 400; margin-right: 12px; }
+  .consent { font-weight: 400; }
+  button { padding: 14px; font-size: 16px; font-weight: 700; color: #fff; background: #3c7a3a; border: 0; border-radius: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>4주 만에 달라지는<br>다이어트 식단표를 무료로 드려요</h1>
+  <p>장보기 목록과 하루 세 끼 식단을 한 장에 담았습니다.</p>
+  <form>
+    <label>성함 <input type="text" name="user_nm" required></label>
+    <label>휴대폰 번호 <input type="tel" name="tel" placeholder="010-1234-5678" required></label>
+    <label>목표 체중(kg) <input type="number" name="goal_weight" min="30" max="200"></label>
+    <fieldset>
+      <legend>운동 경험</legend>
+      <label><input type="radio" name="exercise" value="none"> 없음</label>
+      <label><input type="radio" name="exercise" value="some"> 가끔</label>
+      <label><input type="radio" name="exercise" value="often"> 자주</label>
+    </fieldset>
+    <label class="consent"><input type="checkbox" name="agree" value="yes" required> 개인정보 수집·이용에 동의합니다. (이름, 휴대폰 번호를 자료 안내에 쓰고 1년 뒤 삭제합니다)</label>
+    <button type="submit">무료로 받기</button>
+  </form>
+</main>
+</body>
+</html>

@@ -1,12 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { AppModule } from '../src/app.module';
-import { setupApp } from '../src/app.setup';
 import { PrismaService } from '../src/prisma/prisma.service';
-
-const ORIGIN = 'http://localhost:3000';
-const CREDENTIALS = { email: 'admin@example.com', password: 'test-password' };
+import { cookieOf, createApp, CREDENTIALS, ORIGIN } from './helpers';
 
 describe('인증', () => {
   let app: NestExpressApplication;
@@ -14,12 +9,7 @@ describe('인증', () => {
 
   // 로그인 횟수 제한이 다음 테스트에 남지 않게 매번 새로 띄운다.
   beforeEach(async () => {
-    const module = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = module.createNestApplication<NestExpressApplication>();
-    setupApp(app);
-    await app.init();
+    app = await createApp();
     prisma = app.get(PrismaService);
     await prisma.session.deleteMany();
   });
@@ -31,9 +21,6 @@ describe('인증', () => {
       .post('/api/auth/login')
       .set('Origin', origin)
       .send(body);
-
-  const cookieOf = (response: request.Response) =>
-    (response.headers['set-cookie'] as unknown as string[])[0];
 
   it('로그인하면 세션 쿠키로 내 정보를 볼 수 있다', async () => {
     const response = await login().expect(200);

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module';
+import { HtmlFilesModule } from './html-files/html-files.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
@@ -8,6 +9,7 @@ import { PrismaModule } from './prisma/prisma.module';
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
     PrismaModule,
     AuthModule,
+    HtmlFilesModule,
   ],
 })
 export class AppModule {}

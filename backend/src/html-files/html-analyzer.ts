@@ -1,0 +1,366 @@
+import * as cheerio from 'cheerio';
+
+export type CrmTarget = 'NAME' | 'PHONE' | 'EMAIL';
+
+export interface HtmlField {
+  /** 신청 데이터의 키. 공개 HTML의 name과 같다. */
+  key: string;
+  label: string;
+  type: string;
+  required: boolean;
+  options?: string[];
+  suggestion: CrmTarget | null;
+}
+
+export interface HtmlIssue {
+  code: string;
+  message: string;
+  /** AI에 붙여 넣을 수정 요청 한 줄 */
+  fix: string;
+}
+
+export interface HtmlAnalysis {
+  fields: HtmlField[];
+  /** 하나라도 있으면 등록할 수 없다. */
+  errors: HtmlIssue[];
+  warnings: HtmlIssue[];
+}
+
+/** 공개 페이지에서 불러올 수 있는 외부 스크립트 */
+export const ALLOWED_SCRIPTS = [
+  'https://cdn.tailwindcss.com',
+  'https://cdn.jsdelivr.net/npm/@tailwindcss/',
+];
+
+type Doc = cheerio.CheerioAPI;
+type Element = ReturnType<Doc>[number];
+type Selection = ReturnType<Doc>;
+
+const NON_DATA_TYPES = ['hidden', 'submit', 'button', 'reset', 'image'];
+const TEXT_TYPES = ['text', 'tel', 'email', 'number', 'search'];
+
+const clean = (text: string) =>
+  text
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\s*[:*]+$/, '')
+    .slice(0, 80);
+
+/** form 안에 있거나 form 속성으로 연결된 요소 */
+function controlsOf($: Doc, form: Selection, selector: string): Selection {
+  const id = form.attr('id');
+  return $(selector).filter((_, el) => {
+    const owner = $(el).attr('form');
+    return owner === undefined
+      ? $(el).closest('form').is(form)
+      : id !== undefined && owner === id;
+  });
+}
+
+function typeOf($: Doc, el: Element): string {
+  const tag = $(el).prop('tagName')?.toLowerCase();
+  if (tag !== 'input') return tag ?? '';
+  return ($(el).attr('type') ?? 'text').toLowerCase();
+}
+
+function textWithoutControls(node: Selection): string {
+  const copy = node.clone();
+  copy.find('input, select, textarea, button, script, style').remove();
+  return clean(copy.text());
+}
+
+/** label이 없을 때 바로 앞에 적힌 글자를 찾는다. */
+function nearbyText($: Doc, node: Selection): string {
+  const candidates = [node.prev()];
+  const parent = node.parent();
+  if (
+    !parent.is('form, body') &&
+    parent.find('input, select, textarea').length === 1
+  ) {
+    candidates.push(parent, parent.prev());
+  }
+  for (const candidate of candidates) {
+    if (!candidate.length || candidate.is('h1, h2, h3')) continue;
+    if (candidate !== parent && candidate.find('input').length) continue;
+    const text = textWithoutControls(candidate);
+    if (text && text.length <= 40) return text;
+  }
+  return '';
+}
+
+function ownLabel($: Doc, el: Element): string {
+  const id = $(el).attr('id');
+  const linked = id
+    ? $('label').filter((_, label) => $(label).attr('for') === id)
+    : $([]);
+  return (
+    textWithoutControls(linked.first() as Selection) ||
+    textWithoutControls($(el).closest('label')) ||
+    clean($(el).attr('aria-label') ?? '')
+  );
+}
+
+function labelOf($: Doc, elements: Element[]): string {
+  const first = $(elements[0]);
+  const type = typeOf($, elements[0]);
+  const isGroup = type === 'radio' || elements.length > 1;
+
+  if (isGroup) {
+    const legend = clean(first.closest('fieldset').find('legend').text());
+    const wrapper = first.closest('label');
+    return legend || nearbyText($, wrapper.length ? wrapper : first);
+  }
+
+  const label = ownLabel($, elements[0]);
+  if (label) return label;
+  const placeholder = clean(first.attr('placeholder') ?? '');
+  // "010-1234-5678" 같은 예시는 라벨로 쓰기 어렵다.
+  const isExample = /[@\d]/.test(placeholder);
+  return isExample
+    ? nearbyText($, first) || placeholder
+    : placeholder || nearbyText($, first);
+}
+
+function suggest($: Doc, el: Element, label: string): CrmTarget | null {
+  const type = typeOf($, el);
+  if (!TEXT_TYPES.includes(type)) return null;
+  const hint = [
+    label,
+    ...['name', 'id', 'placeholder', 'autocomplete'].map((a) => $(el).attr(a)),
+  ].join(' ');
+  if (type === 'email' || /e-?mail|이메일|메일/i.test(hint)) return 'EMAIL';
+  if (
+    type === 'tel' ||
+    /phone|mobile|(^|[^a-z])tel([^a-z]|$)|휴대폰|핸드폰|연락처|전화/i.test(
+      hint,
+    ) ||
+    (/번호/.test(hint) && !/주민|우편|계좌|사업자|차량|주문/.test(hint))
+  ) {
+    return 'PHONE';
+  }
+  if (
+    !/회사|업체|상호|기업|company/i.test(hint) &&
+    /이름|성함|성명|(^|[^a-z])(user|full|your|customer)?[_-]?(name|nm)([^a-z]|$)/i.test(
+      hint,
+    )
+  ) {
+    return 'NAME';
+  }
+  return null;
+}
+
+/**
+ * 입력칸을 키별로 묶는다. name이 없으면 만들어 문서에도 넣는다.
+ * 같은 문서에는 항상 같은 키를 만든다.
+ */
+export function collectFields($: Doc, form: Selection): Map<string, Element[]> {
+  const groups = new Map<string, Element[]>();
+  const controls = controlsOf($, form, 'input, select, textarea')
+    .toArray()
+    .filter((el) => !NON_DATA_TYPES.includes(typeOf($, el)));
+  const used = new Set($('[name]').map((_, el) => $(el).attr('name')));
+  const radioKeys = new Map<Element, string>();
+  let count = 0;
+  const nextKey = () => {
+    do count++;
+    while (used.has(`field_${count}`));
+    return `field_${count}`;
+  };
+
+  for (const el of controls) {
+    let key = $(el).attr('name')?.trim();
+    if (!key) {
+      if (typeOf($, el) === 'radio') {
+        // name이 없는 라디오 버튼은 같은 fieldset이나 form에 있으면 한 질문으로 본다.
+        const scope = $(el).closest('fieldset, form')[0] ?? form[0];
+        key = radioKeys.get(scope) ?? nextKey();
+        radioKeys.set(scope, key);
+      } else {
+        key = nextKey();
+      }
+    }
+    $(el).attr('name', key);
+    groups.set(key, [...(groups.get(key) ?? []), el]);
+  }
+  return groups;
+}
+
+function toFields($: Doc, form: Selection): HtmlField[] {
+  const suggested = new Set<CrmTarget>();
+  return [...collectFields($, form)].map(([key, elements], index) => {
+    const [first] = elements;
+    const type = typeOf($, first);
+    const label = labelOf($, elements) || `${index + 1}번째 입력칸`;
+
+    let suggestion = elements.length === 1 ? suggest($, first, label) : null;
+    if (suggestion && suggested.has(suggestion)) suggestion = null;
+    if (suggestion) suggested.add(suggestion);
+
+    let options: string[] | undefined;
+    if (type === 'select') {
+      options = $(first)
+        .find('option')
+        .toArray()
+        .filter((o) => $(o).attr('value') !== '')
+        .map((o) => clean($(o).text()));
+    } else if (type === 'radio' || elements.length > 1) {
+      options = elements.map(
+        (el) => ownLabel($, el) || clean($(el).attr('value') ?? ''),
+      );
+    }
+
+    return {
+      key,
+      label,
+      type,
+      required: elements.some((el) => $(el).attr('required') !== undefined),
+      ...(options && { options }),
+      suggestion,
+    };
+  });
+}
+
+function findErrors($: Doc, forms: Selection): HtmlIssue[] {
+  if (forms.length === 0) {
+    return [
+      {
+        code: 'NO_FORM',
+        message: '신청 폼(<form>)을 찾지 못했습니다.',
+        fix: '입력칸과 신청 버튼을 하나의 <form> 태그 안에 넣어줘.',
+      },
+    ];
+  }
+  if (forms.length > 1) {
+    return [
+      {
+        code: 'MULTIPLE_FORMS',
+        message: `신청 폼이 ${forms.length}개 있습니다. 하나만 있어야 합니다.`,
+        fix: '<form>은 신청 폼 하나만 남기고 나머지는 없애줘.',
+      },
+    ];
+  }
+
+  const errors: HtmlIssue[] = [];
+  const form = forms.first() as Selection;
+  const types = controlsOf($, form, 'input, select, textarea')
+    .toArray()
+    .map((el) => typeOf($, el));
+
+  if (types.every((type) => NON_DATA_TYPES.includes(type))) {
+    errors.push({
+      code: 'NO_FIELDS',
+      message: '폼 안에 입력칸이 없습니다.',
+      fix: '<form> 안에 이름, 연락처 같은 입력칸을 HTML 태그로 직접 넣어줘. JavaScript로 만들지 마.',
+    });
+  }
+  const hasSubmit =
+    types.some((type) => type === 'submit' || type === 'image') ||
+    controlsOf($, form, 'button')
+      .toArray()
+      .some((b) => ($(b).attr('type') ?? 'submit').toLowerCase() === 'submit');
+  if (!hasSubmit) {
+    errors.push({
+      code: 'NO_SUBMIT',
+      message: '신청(제출) 버튼을 찾지 못했습니다.',
+      fix: '<form> 안에 <button type="submit">으로 신청 버튼을 만들어줘.',
+    });
+  }
+  if (types.includes('file')) {
+    errors.push({
+      code: 'FILE_INPUT',
+      message: '파일 첨부 칸은 지원하지 않습니다.',
+      fix: '파일 첨부 입력칸을 없애줘.',
+    });
+  }
+  if (types.includes('password')) {
+    errors.push({
+      code: 'PASSWORD_INPUT',
+      message: '비밀번호 칸은 지원하지 않습니다.',
+      fix: '비밀번호 입력칸을 없애줘.',
+    });
+  }
+  return errors;
+}
+
+function findWarnings($: Doc, fields: HtmlField[]): HtmlIssue[] {
+  const warnings: HtmlIssue[] = [];
+
+  if (
+    !fields.some((f) => f.suggestion === 'PHONE' || f.suggestion === 'EMAIL')
+  ) {
+    warnings.push({
+      code: 'NO_CONTACT',
+      message:
+        '연락처나 이메일로 보이는 입력칸을 찾지 못했습니다. 둘 중 하나는 있어야 배포할 수 있습니다.',
+      fix: '휴대폰 번호 입력칸을 필수로 추가해줘.',
+    });
+  }
+
+  const hasConsent = fields.some(
+    (f) =>
+      f.type === 'checkbox' &&
+      /동의|개인정보|agree|consent|privacy/i.test(
+        [f.key, f.label, ...(f.options ?? [])].join(' '),
+      ),
+  );
+  if (!hasConsent) {
+    warnings.push({
+      code: 'NO_CONSENT',
+      message: '개인정보 수집 동의 체크박스가 보이지 않습니다.',
+      fix: '신청 버튼 위에 개인정보 수집·이용 동의 문구와 필수 체크박스를 넣어줘.',
+    });
+  }
+
+  const scripts = $('script[src]')
+    .toArray()
+    .map((el) => $(el).attr('src') ?? '');
+  const blocked = scripts.filter(
+    (src) =>
+      /^(https?:)?\/\//.test(src) &&
+      !ALLOWED_SCRIPTS.some((allowed) => src.startsWith(allowed)),
+  );
+  if (blocked.length) {
+    warnings.push({
+      code: 'EXTERNAL_SCRIPT',
+      message: `외부 스크립트는 실행되지 않습니다: ${blocked.slice(0, 3).join(', ')}`,
+      fix: 'Tailwind CDN이 아닌 외부 스크립트는 쓰지 말고, 필요한 JavaScript는 HTML 안에 직접 적어줘.',
+    });
+  }
+
+  const inline = $('script:not([src])').text();
+  if (/localStorage|sessionStorage|indexedDB|document\.cookie/.test(inline)) {
+    warnings.push({
+      code: 'BROWSER_STORAGE',
+      message:
+        '브라우저 저장소를 쓰는 코드가 있어 화면이 동작하지 않을 수 있습니다.',
+      fix: 'localStorage, sessionStorage, 쿠키를 쓰지 않게 바꿔줘.',
+    });
+  }
+
+  const files = [
+    ...scripts,
+    ...$('img[src], source[src], video[src], audio[src]')
+      .toArray()
+      .map((el) => $(el).attr('src') ?? ''),
+    ...$('link[rel~="stylesheet"][href]')
+      .toArray()
+      .map((el) => $(el).attr('href') ?? ''),
+  ].filter((url) => !/^(https:|data:|\/\/)/i.test(url.trim()));
+  if (files.length) {
+    warnings.push({
+      code: 'UNAVAILABLE_FILE',
+      message: `공개 페이지에서 보이지 않는 파일이 있습니다: ${files.slice(0, 3).join(', ')}`,
+      fix: 'CSS와 JavaScript는 HTML 안에 넣고, 이미지는 https:// 주소만 써줘.',
+    });
+  }
+  return warnings;
+}
+
+export function analyzeHtml(html: string): HtmlAnalysis {
+  const $ = cheerio.load(html);
+  const forms = $('form');
+  const errors = findErrors($, forms);
+  if (errors.length) return { fields: [], errors, warnings: [] };
+  const fields = toFields($, forms.first() as Selection);
+  return { fields, errors, warnings: findWarnings($, fields) };
+}
