@@ -21,12 +21,7 @@ export function StatsView({
         <p className="mt-6 text-xl font-bold tracking-tight md:text-2xl">{summarize(total)}</p>
       )}
       <dl className="mt-4 grid grid-cols-2 gap-2 tabular-nums lg:grid-cols-4 lg:gap-3">
-        <Tile
-          label="방문"
-          value={formatCount(total.visits)}
-          unit="번"
-          note="링크로 찾아온 횟수"
-        />
+        <Tile label="방문" value={formatCount(total.visits)} unit="번" note="링크로 찾아온 횟수" />
         <Tile
           label="방문자"
           value={formatCount(total.visitors)}
