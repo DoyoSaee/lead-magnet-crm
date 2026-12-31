@@ -126,7 +126,7 @@ export function DraftEditor({ campaign }: { campaign: Campaign }) {
     setPublishError("");
     try {
       await callApi(`/campaigns/${id}/publish`, "POST");
-      router.refresh();
+      router.push(`/admin/campaigns/${id}/links`);
     } catch (error) {
       setPublishError(messageOf(error));
       setPending(false);

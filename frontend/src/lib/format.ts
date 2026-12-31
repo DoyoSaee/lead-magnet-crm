@@ -4,3 +4,12 @@ export const formatDate = (value: string) =>
     dateStyle: "medium",
     timeStyle: "short",
   });
+
+export const formatCount = (value: number) => value.toLocaleString("ko-KR");
+
+export const formatRate = (value: number | null) =>
+  value === null ? "-" : `${(value * 100).toFixed(1).replace(/\.0$/, "")}%`;
+
+/** 01012345678 → 010-1234-5678. 다른 형식은 그대로 보여준다. */
+export const formatPhone = (value: string) =>
+  value.replace(/^(01\d)(\d{3,4})(\d{4})$/, "$1-$2-$3");

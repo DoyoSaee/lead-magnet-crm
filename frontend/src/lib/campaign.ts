@@ -35,3 +35,33 @@ export const CHANNELS: Record<Channel, { label: string; guide: string }> = {
   YOUTUBE: { label: "유튜브", guide: "영상 설명란이나 채널 링크에 넣어 주세요." },
   THREADS: { label: "스레드", guide: "게시물이나 프로필의 링크에 넣어 주세요." },
 };
+
+export type Metrics = {
+  visits: number;
+  visitors: number;
+  submissions: number;
+  convertedVisitors: number;
+  conversionRate: number | null;
+};
+
+export type CampaignStats = {
+  total: Metrics;
+  channels: (Metrics & { channel: Channel })[];
+};
+
+export type Submission = {
+  id: string;
+  name: string | null;
+  phone: string | null;
+  email: string | null;
+  extra: { label: string; values: string[] }[];
+  channel: Channel;
+  createdAt: string;
+};
+
+export type SubmissionPage = {
+  items: Submission[];
+  total: number;
+  page: number;
+  pageSize: number;
+};
