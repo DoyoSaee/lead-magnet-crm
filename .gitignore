@@ -10,3 +10,6 @@ coverage/
 *.tsbuildinfo
 next-env.d.ts
 backend/src/generated/
+e2e/.auth.json
+test-results/
+playwright-report/

@@ -1,0 +1,7 @@
+# 테스트 전용 설정. 평소에 쓰는 앱과 포트, 데이터가 겹치지 않는다.
+services:
+  db:
+    ports: !reset []
+  frontend:
+    ports: !override
+      - "127.0.0.1:3100:3000"
