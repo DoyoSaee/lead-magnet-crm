@@ -8,8 +8,13 @@ export const formatDate = (value: string) =>
 export const formatDay = (value: string) =>
   new Date(value).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium" });
 
-/** 한국 시간으로 오늘(YYYY-MM-DD) */
-export const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+/** 2027-01-31 → 1. 31. */
+export const formatMonthDay = (day: string) =>
+  `${Number(day.slice(5, 7))}. ${Number(day.slice(8))}.`;
+
+/** 한국 시간으로 며칠인지(YYYY-MM-DD) */
+export const dayOf = (value: string) =>
+  new Date(value).toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
 
 export const formatCount = (value: number) => value.toLocaleString("ko-KR");
 

@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 
 const LABELS: Record<Status, string> = {
   draft: "작성 중",
+  upcoming: "모집 예정",
   published: "공개 중",
   closed: "모집 끝남",
 };

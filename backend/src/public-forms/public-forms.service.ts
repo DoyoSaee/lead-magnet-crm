@@ -1,12 +1,13 @@
 import {
   ConflictException,
+  ForbiddenException,
   GoneException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import * as cheerio from 'cheerio';
 import { randomUUID } from 'node:crypto';
-import { isClosed } from '../forms/deadline';
+import { isClosed, isUpcoming, toDay } from '../forms/deadline';
 import type { FieldMapping } from '../forms/field-mapping';
 import {
   parseSubmission,
@@ -18,6 +19,9 @@ import type { PublicFormDto, VisitDto } from './public-forms.dto';
 
 const VISIT_MISMATCH =
   '방문 정보가 맞지 않아요. 새로 고친 뒤 다시 신청해 주세요.';
+
+/** 지금 신청을 받는지 정하는 값 */
+const PERIOD = { startDate: true, deadline: true, closedAt: true } as const;
 
 @Injectable()
 export class PublicFormsService {
@@ -42,6 +46,7 @@ export class PublicFormsService {
       pageId: form.htmlFile.id,
       title: $('head > title').first().text().trim() || '신청하기',
       closed: isClosed(form),
+      opensOn: isUpcoming(form) ? toDay(form.startDate) : null,
     };
   }
 
@@ -58,7 +63,7 @@ export class PublicFormsService {
         campaign: {
           select: {
             form: {
-              select: { closedAt: true, deadline: true, htmlFileId: true },
+              select: { ...PERIOD, htmlFileId: true },
             },
           },
         },
@@ -66,7 +71,7 @@ export class PublicFormsService {
     });
     const form = link?.campaign.form;
     if (!link || !form) throw this.notFound();
-    if (isClosed(form)) throw this.closed();
+    this.assertOpen(form);
 
     // 여는 사이에 페이지가 바뀌었으면 무엇을 봤는지 알 수 없어서 새로 기록하지 않는다.
     if (pageId === form.htmlFileId) {
@@ -111,8 +116,7 @@ export class PublicFormsService {
               select: {
                 fieldMapping: true,
                 dedupField: true,
-                closedAt: true,
-                deadline: true,
+                ...PERIOD,
               },
             },
           },
@@ -121,7 +125,7 @@ export class PublicFormsService {
     });
     const form = link?.campaign.form;
     if (!link || !form?.dedupField) throw this.notFound();
-    if (isClosed(form)) throw this.closed();
+    this.assertOpen(form);
 
     const visit = await this.prisma.visit.findUnique({
       where: { id: visitId },
@@ -157,8 +161,7 @@ export class PublicFormsService {
           select: {
             form: {
               select: {
-                closedAt: true,
-                deadline: true,
+                ...PERIOD,
                 htmlFile: { select: { id: true, content: true } },
               },
             },
@@ -170,8 +173,15 @@ export class PublicFormsService {
     return link.campaign.form;
   }
 
-  private closed() {
-    return new GoneException('모집이 끝나서 신청할 수 없어요.');
+  private assertOpen(
+    form: Parameters<typeof isClosed>[0] & { startDate: Date | null },
+  ) {
+    if (isClosed(form)) {
+      throw new GoneException('모집이 끝나서 신청할 수 없어요.');
+    }
+    if (isUpcoming(form)) {
+      throw new ForbiddenException('아직 모집을 시작하지 않았어요.');
+    }
   }
 
   private notFound() {

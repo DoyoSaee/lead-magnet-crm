@@ -13,6 +13,11 @@ import { DeleteCampaign } from "./delete-campaign";
 const FILTERS = [
   { key: undefined, label: "전체", matches: () => true },
   {
+    key: "upcoming",
+    label: "모집 예정",
+    matches: (c: CampaignSummary) => statusOf(c) === "upcoming",
+  },
+  {
     key: "published",
     label: "공개 중",
     matches: (c: CampaignSummary) => statusOf(c) === "published",
@@ -46,22 +51,23 @@ export default async function CampaignListPage({ searchParams }: PageProps<"/adm
         <p className="mt-6 text-muted-foreground">AI가 만든 파일 하나로 신청을 받아 보세요.</p>
       ) : (
         <>
-          <nav aria-label="캠페인 상태" className="mt-4 flex gap-2">
-            {FILTERS.filter(({ key, matches }) => key !== "closed" || campaigns.some(matches)).map(
-              ({ key, label, matches }) => (
-                <Link
-                  key={label}
-                  href={key ? `/admin?status=${key}` : "/admin"}
-                  aria-current={key === filter.key ? "page" : undefined}
-                  className={cn(
-                    "grid h-11 place-content-center rounded-full bg-muted px-3.5 text-sm font-bold tabular-nums",
-                    key === filter.key && "bg-foreground text-background",
-                  )}
-                >
-                  {label} {campaigns.filter(matches).length}
-                </Link>
-              ),
-            )}
+          <nav aria-label="캠페인 상태" className="mt-4 flex flex-wrap gap-2">
+            {FILTERS.filter(
+              ({ key, matches }) =>
+                (key !== "closed" && key !== "upcoming") || campaigns.some(matches),
+            ).map(({ key, label, matches }) => (
+              <Link
+                key={label}
+                href={key ? `/admin?status=${key}` : "/admin"}
+                aria-current={key === filter.key ? "page" : undefined}
+                className={cn(
+                  "grid h-11 place-content-center rounded-full bg-muted px-3.5 text-sm font-bold tabular-nums",
+                  key === filter.key && "bg-foreground text-background",
+                )}
+              >
+                {label} {campaigns.filter(matches).length}
+              </Link>
+            ))}
           </nav>
           {shown.length === 0 && (
             <p className="mt-6 text-muted-foreground">{filter.label}인 캠페인이 없어요.</p>
@@ -97,6 +103,7 @@ export default async function CampaignListPage({ searchParams }: PageProps<"/adm
 
 function CampaignRow({ campaign, metrics }: { campaign: CampaignSummary; metrics?: Metrics }) {
   const { id, name, publishedAt, closed, createdAt } = campaign;
+  const period = periodOf(campaign);
   return (
     <li className="rounded-2xl border has-[a:hover]:bg-muted md:flex md:items-center">
       <Link
@@ -112,12 +119,11 @@ function CampaignRow({ campaign, metrics }: { campaign: CampaignSummary; metrics
           <span className="flex items-center gap-2">
             <StatusBadge status={statusOf(campaign)} />
             <span className="text-xs text-muted-foreground tabular-nums">
-              {!publishedAt
-                ? `${formatDay(createdAt)} 생성`
-                : (periodOf(campaign) ?? `${formatDay(publishedAt)} 공개`)}
+              {formatDay(createdAt)} 생성
             </span>
           </span>
           <span className="line-clamp-2 font-bold break-words">{name}</span>
+          {period && <span className="text-sm font-medium tabular-nums">모집 {period}</span>}
           {publishedAt ? (
             <>
               {metrics && (

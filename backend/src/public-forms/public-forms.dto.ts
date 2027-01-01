@@ -17,6 +17,14 @@ export class PublicFormDto {
 
   @ApiProperty({ description: '모집이 끝났는지' })
   closed: boolean;
+
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description: '아직 모집 전이면 시작일. 지금 신청할 수 있으면 null',
+  })
+  opensOn: string | null;
 }
 
 export class VisitDto {

@@ -41,6 +41,8 @@ export interface HtmlIssue {
 export interface HtmlAnalysis {
   /** <title>의 글자. 없으면 빈 문자열 */
   title: string;
+  /** <meta name="start-date">에 적힌 시작일(YYYY-MM-DD) */
+  startDate: string | null;
   /** <meta name="deadline">에 적힌 마감일(YYYY-MM-DD) */
   deadline: string | null;
   fields: HtmlField[];
@@ -405,13 +407,12 @@ function findWarnings($: Doc, fields: HtmlField[]): HtmlIssue[] {
     });
   }
 
-  const date = deadlineOf($);
-  if (date && !isDay(date)) {
+  if (periodOf($).bad) {
     warnings.push({
-      code: 'BAD_DEADLINE',
+      code: 'BAD_PERIOD',
       message:
-        '페이지에 적힌 마감일을 읽지 못했어요. 마감일을 직접 정해 주세요.',
-      fix: '<head>의 <meta name="deadline">에 마감일을 2027-01-10 같은 모양으로 적어줘.',
+        '페이지에 적힌 모집 기간을 읽지 못했어요. 시작일과 마감일을 직접 정해 주세요.',
+      fix: '<head>의 <meta name="start-date">에 모집 시작일을, <meta name="deadline">에 마감일을 2027-01-10 같은 모양으로 적어줘. 마감일이 시작일보다 빠르면 안 돼.',
     });
   }
 
@@ -475,20 +476,30 @@ function findWarnings($: Doc, fields: HtmlField[]): HtmlIssue[] {
   return warnings;
 }
 
-/** 본문의 "10일까지" 같은 글은 뜻이 분명하지 않아 추측하지 않는다. */
-const deadlineOf = ($: Doc) =>
-  $('meta[name="deadline"]').attr('content')?.trim() ?? '';
+/** head에 표시한 모집 기간. 본문의 "10일까지" 같은 글은 뜻이 분명하지 않아 추측하지 않는다. */
+function periodOf($: Doc) {
+  const [start, end] = ['start-date', 'deadline'].map(
+    (name) => $(`meta[name="${name}"]`).attr('content')?.trim() ?? '',
+  );
+  // 앞뒤가 바뀌었으면 어느 쪽이 틀렸는지 알 수 없어 둘 다 쓰지 않는다.
+  const reversed = isDay(start) && isDay(end) && start > end;
+  return {
+    startDate: isDay(start) && !reversed ? start : null,
+    deadline: isDay(end) && !reversed ? end : null,
+    bad: reversed || [start, end].some((day) => day && !isDay(day)),
+  };
+}
 
 export function analyzeHtml(html: string): HtmlAnalysis {
   const $ = cheerio.load(html);
   const forms = $('form');
   const errors = findErrors($, forms);
   const title = clean($('head > title').first().text());
-  const date = deadlineOf($);
-  const deadline = isDay(date) ? date : null;
+  const { startDate, deadline } = periodOf($);
   if (errors.length) {
-    return { title, deadline, fields: [], errors, warnings: [] };
+    return { title, startDate, deadline, fields: [], errors, warnings: [] };
   }
   const fields = toFields($, forms.first() as Selection);
-  return { title, deadline, fields, errors, warnings: findWarnings($, fields) };
+  const warnings = findWarnings($, fields);
+  return { title, startDate, deadline, fields, errors, warnings };
 }

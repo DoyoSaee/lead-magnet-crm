@@ -92,7 +92,9 @@ export class PublicFormsController {
   })
   @ApiNoContentResponse({ description: '성공' })
   @ApiBadRequestResponse({ description: '방문 ID 형식이 틀림' })
-  @ApiForbiddenResponse({ description: '허용되지 않은 출처' })
+  @ApiForbiddenResponse({
+    description: '허용되지 않은 출처이거나 모집을 시작하기 전',
+  })
   @ApiConflictResponse({
     description: '다른 링크나 방문자, 페이지의 방문 ID이거나 이미 바뀐 페이지',
   })
@@ -128,7 +130,9 @@ export class PublicFormsController {
   })
   @ApiNoContentResponse({ description: '성공' })
   @ApiBadRequestResponse({ description: '요청 형식이 틀림' })
-  @ApiForbiddenResponse({ description: '허용되지 않은 출처' })
+  @ApiForbiddenResponse({
+    description: '허용되지 않은 출처이거나 모집을 시작하기 전',
+  })
   @ApiConflictResponse({ description: '기록한 방문과 맞지 않음' })
   @ApiUnprocessableEntityResponse({ description: '입력값이 올바르지 않음' })
   @ApiTooManyRequestsResponse({ description: '요청 횟수 초과' })

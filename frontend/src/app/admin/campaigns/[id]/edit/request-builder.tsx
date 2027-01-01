@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { type Answer, buildEditPrompt, type EditRequest } from "@/lib/edit-request";
 import type { HtmlField, HtmlFile } from "@/lib/html-file";
+import { type Period, samePeriod } from "@/lib/period";
 import { cn } from "@/lib/utils";
 
 const ANSWERS: Record<Answer, string> = {
@@ -50,7 +51,7 @@ function problemOf(question: NewQuestion): string | null {
 export function RequestBuilder({
   page,
   html,
-  deadline,
+  period,
   questions,
   removable,
   onCopy,
@@ -58,7 +59,7 @@ export function RequestBuilder({
   page: HtmlFile;
   /** 너무 길어서 요청문에 넣지 못하면 null */
   html: string | null;
-  deadline: string | null;
+  period: Period;
   questions: HtmlField[];
   /** 뺄 수 있는 질문의 키 */
   removable: string[];
@@ -81,11 +82,11 @@ export function RequestBuilder({
     ...removed.map((key) => ({ kind: "REMOVE" as const, key })),
     ...(style.trim() ? [{ kind: "STYLE" as const, text: style }] : []),
   ];
-  // 마감일만 바꿔도 페이지에 적힌 날짜를 고쳐야 한다.
+  // 모집 기간만 바꿔도 페이지에 적힌 날짜를 고쳐야 한다.
   const ready =
     filled.every((question) => !problemOf(question)) &&
-    (requests.length > 0 || page.deadline !== deadline);
-  const prompt = buildEditPrompt({ page, requests, deadline, html });
+    (requests.length > 0 || !samePeriod(page, period));
+  const prompt = buildEditPrompt({ page, requests, period, html });
 
   /** 쓰던 질문은 접고 새 질문만 펼친다. 비워 둔 질문은 버린다. */
   function handleAdd() {

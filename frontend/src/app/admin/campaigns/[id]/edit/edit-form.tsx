@@ -19,10 +19,11 @@ import {
   type EditRequest,
   questionsOf,
 } from "@/lib/edit-request";
-import { formatDay, today } from "@/lib/format";
 import type { HtmlFile } from "@/lib/html-file";
+import { changedDates, type Period } from "@/lib/period";
 import { type UploadProblem, uploadHtml } from "@/lib/upload-html";
 import { cn } from "@/lib/utils";
+import { PeriodFields } from "../../period-fields";
 import { SubmissionCheck } from "../submission-check";
 import { RequestBuilder } from "./request-builder";
 
@@ -32,9 +33,11 @@ export function EditForm({ campaign, html }: { campaign: Campaign; html: string 
   const router = useRouter();
   const { id, htmlFile: before } = campaign;
   const published = campaign.publishedAt !== null;
-  const savedDeadline = campaign.deadline ?? "";
   const [name, setName] = useState(campaign.name);
-  const [deadline, setDeadline] = useState(savedDeadline);
+  const [period, setPeriod] = useState<Period>({
+    startDate: campaign.startDate,
+    deadline: campaign.deadline,
+  });
   const [asked, setAsked] = useState<{ requests: EditRequest[]; prompt: string } | null>(null);
   const [uploaded, setUploaded] = useState<{ file: HtmlFile; checks: EditCheck[] } | null>(null);
   const [problem, setProblem] = useState<UploadProblem | null>(null);
@@ -59,9 +62,9 @@ export function EditForm({ campaign, html }: { campaign: Campaign; html: string 
   const basics = {
     name: name.trim(),
     htmlFileId: page.id,
-    ...(deadline !== savedDeadline && { deadline: deadline || null }),
+    ...changedDates(campaign, period),
   };
-  /** 공개한 페이지는 신청이 되는지 확인한 뒤에 이름, 마감일과 한꺼번에 바꾼다. */
+  /** 공개한 페이지는 신청이 되는지 확인한 뒤에 이름, 모집 기간과 한꺼번에 바꾼다. */
   const applyPage = (values: SubmittedValues) =>
     callApi<void>(`/campaigns/${id}/page`, "PUT", { ...basics, values }).then(finish);
 
@@ -120,23 +123,9 @@ export function EditForm({ campaign, html }: { campaign: Campaign; html: string 
             className="h-12"
           />
         </div>
-        <div className="grid gap-2">
-          <Label htmlFor="deadline">모집 마감일 (선택)</Label>
-          <Input
-            id="deadline"
-            type="date"
-            min={deadline === savedDeadline ? undefined : today()}
-            value={deadline}
-            onChange={(event) => setDeadline(event.target.value)}
-            className="h-12"
-          />
-          {page.deadline && page.deadline !== deadline && (
-            <p role="status" className="font-bold text-warning">
-              신청 페이지에는 {formatDay(page.deadline)}까지라고 적혀 있어요. 아래 요청문에 바꿔
-              달라고 넣어 둘게요.
-            </p>
-          )}
-        </div>
+        <PeriodFields period={period} page={page} onChange={setPeriod}>
+          {" 아래 요청문에 바꿔 달라고 넣어 둘게요."}
+        </PeriodFields>
       </div>
 
       <section className="mt-10">
@@ -154,7 +143,7 @@ export function EditForm({ campaign, html }: { campaign: Campaign; html: string 
           <RequestBuilder
             page={before}
             html={html}
-            deadline={deadline || null}
+            period={period}
             questions={questions}
             removable={removable}
             onCopy={(requests, prompt) => setAsked({ requests, prompt })}

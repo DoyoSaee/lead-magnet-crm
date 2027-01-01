@@ -31,6 +31,8 @@ export type HtmlFilePage = {
 export type HtmlFile = HtmlFileSummary & {
   fields: HtmlField[];
   warnings: HtmlIssue[];
+  /** 페이지에 적힌 모집 시작일(YYYY-MM-DD) */
+  startDate: string | null;
   /** 페이지에 적힌 모집 마감일(YYYY-MM-DD) */
   deadline: string | null;
 };

@@ -147,6 +147,14 @@ export class HtmlFileDto extends HtmlFileSummaryDto {
     type: String,
     format: 'date',
     nullable: true,
+    description: '페이지에 적힌 모집 시작일. 찾지 못하면 null',
+  })
+  startDate: string | null;
+
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    nullable: true,
     description: '페이지에 적힌 모집 마감일. 찾지 못하면 null',
   })
   deadline: string | null;

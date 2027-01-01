@@ -1,4 +1,4 @@
-import { formatDay } from "./format";
+import { dayOf, formatDay, formatMonthDay } from "./format";
 import type { HtmlFile } from "./html-file";
 
 export type Target = "NAME" | "PHONE" | "EMAIL" | "EXTRA";
@@ -10,23 +10,36 @@ export type CampaignSummary = {
   id: string;
   name: string;
   publishedAt: string | null;
+  /** 모집 시작일(YYYY-MM-DD). 없으면 공개하자마자 시작한다. */
+  startDate: string | null;
   /** 모집 마감일(YYYY-MM-DD) */
   deadline: string | null;
   /** 모집을 직접 끝낸 시각 */
   closedAt: string | null;
   closed: boolean;
+  /** 공개했지만 시작일이 아직 오지 않았다. */
+  upcoming: boolean;
   createdAt: string;
 };
 
-export type Status = "draft" | "published" | "closed";
+export type Status = "draft" | "upcoming" | "published" | "closed";
 
-export const statusOf = ({ publishedAt, closed }: CampaignSummary): Status =>
-  !publishedAt ? "draft" : closed ? "closed" : "published";
+export const statusOf = ({ publishedAt, closed, upcoming }: CampaignSummary): Status =>
+  !publishedAt ? "draft" : closed ? "closed" : upcoming ? "upcoming" : "published";
 
-/** 모집이 언제까지인지, 언제 끝났는지. 정하지 않았으면 null */
-export function periodOf({ closedAt, deadline, closed }: CampaignSummary): string | null {
-  if (closedAt) return `${formatDay(closedAt)} 끝남`;
-  return deadline && `${formatDay(deadline)}${closed ? " 끝남" : "까지"}`;
+/** 신청을 받는 기간. 아직 공개하지 않았고 정한 날짜도 없으면 null */
+export function periodOf(campaign: CampaignSummary): string | null {
+  const { startDate, deadline, publishedAt, closedAt } = campaign;
+  const published = publishedAt && dayOf(publishedAt);
+  // 시작일보다 늦게 공개했으면 공개한 날부터 받은 것이다.
+  const start = published && (!startDate || startDate < published) ? published : startDate;
+  const end = closedAt ? dayOf(closedAt) : deadline;
+  if (!start) return end && `${formatDay(end)}까지`;
+  if (!end) return `${formatDay(start)}부터 계속`;
+  // 시작하기 전에 직접 끝낸 모집
+  if (end < start) return `${formatDay(end)} 끝남`;
+  const sameYear = start.slice(0, 4) === end.slice(0, 4);
+  return `${formatDay(start)} ~ ${sameYear ? formatMonthDay(end) : formatDay(end)}`;
 }
 
 export type Campaign = CampaignSummary & {

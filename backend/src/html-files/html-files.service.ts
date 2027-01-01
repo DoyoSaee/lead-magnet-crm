@@ -24,6 +24,7 @@ const DETAIL = {
   name: true,
   fields: true,
   warnings: true,
+  startDate: true,
   deadline: true,
   createdAt: true,
 } satisfies Prisma.HtmlFileSelect;
@@ -39,7 +40,8 @@ export class HtmlFilesService {
       );
     }
     const content = decodeUtf8(data);
-    const { title, deadline, fields, errors, warnings } = analyzeHtml(content);
+    const { title, startDate, deadline, fields, errors, warnings } =
+      analyzeHtml(content);
     if (errors.length) {
       throw new UnprocessableEntityException({
         statusCode: 422,
@@ -54,6 +56,7 @@ export class HtmlFilesService {
         content,
         fields: fields as unknown as Prisma.InputJsonValue,
         warnings: warnings as unknown as Prisma.InputJsonValue,
+        startDate: startDate && new Date(startDate),
         deadline: deadline && new Date(deadline),
       },
       select: DETAIL,
@@ -139,8 +142,15 @@ export class HtmlFilesService {
   }
 }
 
-export const toHtmlFileDto = (file: { deadline: Date | null }) =>
-  ({ ...file, deadline: toDay(file.deadline) }) as unknown as HtmlFileDto;
+export const toHtmlFileDto = (file: {
+  startDate: Date | null;
+  deadline: Date | null;
+}) =>
+  ({
+    ...file,
+    startDate: toDay(file.startDate),
+    deadline: toDay(file.deadline),
+  }) as unknown as HtmlFileDto;
 
 function decodeUtf8(data: Buffer): string {
   try {

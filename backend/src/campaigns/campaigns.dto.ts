@@ -41,6 +41,18 @@ export class CampaignBasicsDto {
     type: String,
     format: 'date',
     nullable: true,
+    example: '2027-01-05',
+    description:
+      '모집 시작일. 한국 시간으로 그날 0시부터 신청을 받는다. 없으면 공개하자마자 받는다. 수정할 때 빼면 그대로 두고, null이면 없앤다.',
+  })
+  @IsOptional()
+  @IsDay('시작일을 확인해 주세요.')
+  startDate?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date',
+    nullable: true,
     example: '2027-01-10',
     description:
       '모집 마감일. 한국 시간으로 그날 밤 12시까지 신청을 받는다. 수정할 때 빼면 그대로 두고, null이면 없앤다.',
@@ -123,6 +135,14 @@ export class CampaignSummaryDto {
     type: String,
     format: 'date',
     nullable: true,
+    description: '모집 시작일. 정하지 않았으면 null',
+  })
+  startDate: string | null;
+
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    nullable: true,
     description: '모집 마감일. 정하지 않았으면 null',
   })
   deadline: string | null;
@@ -138,6 +158,11 @@ export class CampaignSummaryDto {
     description: '직접 끝냈거나 마감일이 지나 새 신청을 받지 않으면 true',
   })
   closed: boolean;
+
+  @ApiProperty({
+    description: '시작일이 오지 않아 아직 신청을 받지 않으면 true',
+  })
+  upcoming: boolean;
 
   @ApiProperty({ description: '만든 시각' })
   createdAt: Date;

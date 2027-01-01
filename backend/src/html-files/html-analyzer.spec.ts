@@ -161,10 +161,10 @@ describe('analyzeHtml', () => {
 
   it.each([
     ['2027-01-10', '2027-01-10', []],
-    ['2027-02-30', null, ['BAD_DEADLINE']],
-    ['1월 10일', null, ['BAD_DEADLINE']],
-    ['2027-W02-3', null, ['BAD_DEADLINE']],
-    ['2027-01-10T00:00:00Z', null, ['BAD_DEADLINE']],
+    ['2027-02-30', null, ['BAD_PERIOD']],
+    ['1월 10일', null, ['BAD_PERIOD']],
+    ['2027-W02-3', null, ['BAD_PERIOD']],
+    ['2027-01-10T00:00:00Z', null, ['BAD_PERIOD']],
     ['', null, []],
   ])('마감일 표시가 "%s"이면 %s로 읽는다', (content, expected, warned) => {
     const page = `<head><meta name="deadline" content="${content}"></head>${form(PHONE + CONSENT + SUBMIT)}`;
@@ -172,4 +172,19 @@ describe('analyzeHtml', () => {
     expect(deadline).toBe(expected);
     expect(codes(warnings)).toEqual(warned);
   });
+
+  it.each([
+    ['2027-01-05', '2027-01-10', '2027-01-05', '2027-01-10', []],
+    ['2027-01-10', '2027-01-10', '2027-01-10', '2027-01-10', []],
+    ['2027-01-11', '2027-01-10', null, null, ['BAD_PERIOD']],
+    ['곧', '2027-01-10', null, '2027-01-10', ['BAD_PERIOD']],
+  ])(
+    '모집 기간이 "%s"부터 "%s"까지면 %s, %s로 읽는다',
+    (start, end, startDate, deadline, warned) => {
+      const page = `<head><meta name="start-date" content="${start}"><meta name="deadline" content="${end}"></head>${form(PHONE + CONSENT + SUBMIT)}`;
+      const result = analyzeHtml(page);
+      expect(result).toMatchObject({ startDate, deadline });
+      expect(codes(result.warnings)).toEqual(warned);
+    },
+  );
 });

@@ -29,6 +29,10 @@ export const endOfDay = (date: string) => new Date(`${date}T24:00:00+09:00`);
 export const isPast = (deadline: Date | null) =>
   deadline !== null && endOfDay(toDay(deadline)!) <= new Date();
 
+/** 시작일이 아직 오지 않았는지. 시작일이 없으면 공개하자마자 받는다. */
+export const isUpcoming = ({ startDate }: { startDate: Date | null }) =>
+  startDate !== null && startOfDay(toDay(startDate)!) > new Date();
+
 /** 직접 끝냈거나 마감일이 지나면 모집이 끝난 것이다. */
 export const isClosed = (form: {
   closedAt: Date | null;

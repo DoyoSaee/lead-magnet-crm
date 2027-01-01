@@ -236,6 +236,36 @@ describe('캠페인', () => {
     await send('2099-W02-3').expect(400);
   });
 
+  it('모집 기간을 정하고, 마감일보다 늦은 시작일은 거부한다', async () => {
+    const basics = { name: '1월 식단표', htmlFileId };
+    const { body } = await agent
+      .post('/api/campaigns')
+      .send({ ...basics, startDate: '2099-01-05', deadline: '2099-01-10' })
+      .expect(201);
+    expect(body).toMatchObject({
+      startDate: '2099-01-05',
+      deadline: '2099-01-10',
+      upcoming: true,
+    });
+    const update = (dates: object) =>
+      agent.put(`/api/campaigns/${body.id}`).send({ ...basics, ...dates });
+    // 한쪽만 보내도 저장된 다른 쪽과 견준다.
+    await update({ startDate: '2099-01-11' }).expect(400);
+    await update({ deadline: '2099-01-04' }).expect(400);
+    await update({ startDate: '2099-02-30' }).expect(400);
+    const moved = await update({ startDate: '2099-01-10' }).expect(200);
+    expect(moved.body).toMatchObject({
+      startDate: '2099-01-10',
+      deadline: '2099-01-10',
+    });
+    const cleared = await update({ startDate: null }).expect(200);
+    expect(cleared.body).toMatchObject({
+      startDate: null,
+      deadline: '2099-01-10',
+      upcoming: false,
+    });
+  });
+
   it('작성하는 사이에 마감일이 지나면 공개하지 않는다', async () => {
     const { id } = await create();
     await test(id).expect(200);

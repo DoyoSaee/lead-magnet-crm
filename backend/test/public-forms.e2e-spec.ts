@@ -145,6 +145,39 @@ describe('공개 신청', () => {
     expect(body).toMatchObject({ deadline: null, closed: false });
   });
 
+  it('시작일 전에는 방문과 신청을 받지 않고, 시작일부터 받는다', async () => {
+    const open = await visit(slugs.X);
+    /** 한국 날짜로 오늘에서 며칠 뒤를 시작일로 정한다. */
+    const setStart = (days: number) =>
+      prisma.form.updateMany({
+        where: { campaignId: id },
+        data: {
+          startDate: new Date(
+            new Date(Date.now() + 9 * 3_600_000 + days * 86_400_000)
+              .toISOString()
+              .slice(0, 10),
+          ),
+        },
+      });
+    const info = async () =>
+      (await request(app.getHttpServer()).get(`/api/public/forms/${slugs.X}`))
+        .body as { opensOn: string | null; closed: boolean };
+
+    await setStart(1);
+    expect(await info()).toMatchObject({
+      opensOn: expect.any(String),
+      closed: false,
+    });
+    await revisit(randomUUID()).expect(403);
+    await submit(slugs.X, open).expect(403);
+    expect(await prisma.visit.count()).toBe(1);
+    expect(await prisma.submission.count()).toBe(0);
+
+    await setStart(0);
+    expect(await info()).toMatchObject({ opensOn: null, closed: false });
+    await submit(slugs.X, open).expect(204);
+  });
+
   it('직접 끝냈다가 다시 받아도 정해 둔 마감일은 남는다', async () => {
     const send = (path: string, body: object) =>
       agent.put(`/api/campaigns/${id}${path}`).send(body).expect(200);
@@ -431,6 +464,7 @@ describe('공개 신청', () => {
       pageId,
       title: '4주 다이어트 식단표 무료 배포',
       closed: false,
+      opensOn: null,
     });
     expect(await prisma.visit.count()).toBe(0);
   });

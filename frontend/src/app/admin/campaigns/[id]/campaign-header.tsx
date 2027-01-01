@@ -30,9 +30,9 @@ export function CampaignHeader({
         </h1>
         <div className="mt-2 flex flex-1 flex-wrap items-center gap-3 md:mt-0">
           <StatusBadge status={statusOf(campaign)} />
-          <span className="flex-1 text-sm text-muted-foreground tabular-nums">
-            {periodOf(campaign) ??
-              (campaign.publishedAt && `${formatDay(campaign.publishedAt)} 공개`)}
+          <span className="flex flex-1 flex-wrap gap-x-3 text-sm tabular-nums">
+            <span className="font-medium">모집 {periodOf(campaign)}</span>
+            <span className="text-muted-foreground">{formatDay(campaign.createdAt)} 생성</span>
           </span>
           <div className="flex flex-wrap gap-2 max-md:w-full max-md:*:flex-1">
             <Link
@@ -45,6 +45,11 @@ export function CampaignHeader({
           </div>
         </div>
       </div>
+      {campaign.startDate && statusOf(campaign) === "upcoming" && (
+        <p role="status" className="mt-4 rounded-2xl bg-muted p-4 font-bold">
+          {formatDay(campaign.startDate)}부터 신청을 받아요. 그전에 링크를 열면 시작일을 알려줘요.
+        </p>
+      )}
       {campaign.closed && (
         <p role="status" className="mt-4 rounded-2xl bg-muted p-4 font-bold">
           새 신청을 받지 않아요. 명단과 성과는 그대로 남아 있어요.

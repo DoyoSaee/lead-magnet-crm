@@ -1,4 +1,5 @@
 import { type HtmlFile, type HtmlField, isRequiredCheck } from "./html-file";
+import { longDay, type Period, periodTags, periodText, samePeriod } from "./period";
 
 export type Answer = "TEXT" | "DATE" | "ONE" | "MANY";
 
@@ -7,7 +8,7 @@ export type EditRequest =
   | { kind: "REMOVE"; key: string }
   | { kind: "STYLE"; text: string };
 
-type Page = Pick<HtmlFile, "fields" | "deadline">;
+type Page = Pick<HtmlFile, "fields" | keyof Period>;
 
 /** 이보다 긴 HTML은 글로 붙여 넣기 어려워서 파일을 첨부하게 한다. */
 export const MAX_PASTED_HTML = 60_000;
@@ -35,13 +36,13 @@ export const questionsOf = (page: Page) => page.fields.filter((field) => !isRequ
 export function buildEditPrompt({
   page,
   requests,
-  deadline,
+  period,
   html,
 }: {
   page: Page;
   requests: EditRequest[];
-  /** 앱에서 정한 마감일. 페이지와 다르면 함께 고친다. */
-  deadline: string | null;
+  /** 앱에서 정한 모집 기간. 페이지와 다르면 함께 고친다. */
+  period: Period;
   /** 너무 길어서 넣지 못하면 null */
   html: string | null;
 }): string {
@@ -49,20 +50,21 @@ export function buildEditPrompt({
   const kept = questionsOf(page).filter(({ key }) => !removed.has(key));
   const checks = page.fields.filter(isRequiredCheck);
   const newKey = keyMaker(page.fields);
-  const sameDeadline = page.deadline === deadline;
+  const keepsPeriod = samePeriod(page, period);
+  const tags = periodTags(period);
   return `아래 신청 페이지 HTML을 고쳐줘.
 
 [고칠 것]
 ${[
   ...requests.flatMap((request) => changesOf(page, request, newKey)),
-  ...(sameDeadline ? [] : deadlineChange(deadline)),
+  ...(keepsPeriod ? [] : [periodChange(period)]),
 ].join("\n")}
 
 [그대로 둘 것]
 - 아래 입력칸의 name과 질문 글자
 ${kept.map(({ key, label }) => `  - ${label}: name="${key}"`).join("\n")}
 - 개인정보 동의 문구와 필수 체크박스${checks.length ? `(${checks.map(({ key }) => `name="${key}"`).join(", ")})` : ""}. 받는 정보가 바뀌면 문구의 "받는 정보"만 맞춰줘
-${sameDeadline && deadline ? `- 마감일과 <meta name="deadline" content="${deadline}">\n` : ""}- ${
+${keepsPeriod && tags ? `- 모집 기간과 ${tags}\n` : ""}- ${
     requests.some(({ kind }) => kind === "STYLE")
       ? "위에서 말하지 않은 글과 디자인"
       : "나머지 글과 디자인"
@@ -115,12 +117,11 @@ function keyMaker(fields: HtmlField[]) {
   };
 }
 
-function deadlineChange(date: string | null): string[] {
-  if (!date) return ['- 마감일을 알리는 글과 <meta name="deadline">을 없애줘'];
-  const [year, month, day] = date.split("-").map(Number);
-  return [
-    `- 마감일을 ${year}년 ${month}월 ${day}일까지로 바꿔줘. 페이지에 보이는 날짜를 모두 바꾸고, <head>에는 <meta name="deadline" content="${date}">를 넣어줘`,
-  ];
+function periodChange(period: Period): string {
+  const tags = periodTags(period);
+  const names = '<meta name="start-date">와 <meta name="deadline">';
+  if (!tags) return `- 모집 기간을 알리는 글과 ${names}을 없애줘`;
+  return `- 모집 기간을 "${periodText(period, longDay)}"로 바꿔줘. 페이지에 보이는 날짜를 모두 바꾸고, <head>의 ${names}은 지운 다음 ${tags}만 넣어줘`;
 }
 
 export type Check = { ok: boolean; text: string };

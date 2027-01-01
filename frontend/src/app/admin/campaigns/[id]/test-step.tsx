@@ -6,8 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { callApi, messageOf } from "@/lib/api-client";
-import type { Campaign, SubmittedValues } from "@/lib/campaign";
-import { formatDay } from "@/lib/format";
+import { type Campaign, periodOf, type SubmittedValues } from "@/lib/campaign";
 import { cn } from "@/lib/utils";
 import { SubmissionCheck } from "./submission-check";
 
@@ -15,6 +14,7 @@ import { SubmissionCheck } from "./submission-check";
 export function TestStep({ campaign }: { campaign: Campaign }) {
   const router = useRouter();
   const { id } = campaign;
+  const period = periodOf(campaign);
   const [passed, setPassed] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -76,10 +76,10 @@ export function TestStep({ campaign }: { campaign: Campaign }) {
             </ul>
           </dd>
         </div>
-        {campaign.deadline && (
+        {period && (
           <div>
-            <dt>모집 마감일</dt>
-            <dd className="mt-2 text-lg font-bold">{formatDay(campaign.deadline)}</dd>
+            <dt>모집 기간</dt>
+            <dd className="mt-2 text-lg font-bold">{period}</dd>
           </div>
         )}
       </dl>
@@ -92,7 +92,7 @@ export function TestStep({ campaign }: { campaign: Campaign }) {
         href={`/admin/campaigns/${id}/edit`}
         className={cn(buttonVariants({ variant: "outline" }), "mt-6 h-12 w-full text-base")}
       >
-        질문·글·마감일 수정하기
+        질문·글·모집 기간 수정하기
       </Link>
       <Button
         type="button"

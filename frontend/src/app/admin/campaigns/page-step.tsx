@@ -12,13 +12,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { callApi, messageOf } from "@/lib/api-client";
 import type { Campaign } from "@/lib/campaign";
-import { formatDate, formatDay } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import type { HtmlFile, HtmlFileListItem } from "@/lib/html-file";
+import { changedDates, type Period, samePeriod } from "@/lib/period";
 import { type UploadProblem, uploadHtml } from "@/lib/upload-html";
 import { cn } from "@/lib/utils";
+import { PeriodFields } from "./period-fields";
 import { PromptBuilder } from "./prompt-builder";
 
-type Selected = Pick<HtmlFile, "id" | "name" | "warnings" | "deadline">;
+type Selected = Pick<HtmlFile, "id" | "name" | "warnings" | keyof Period>;
+
+const NO_PERIOD: Period = { startDate: null, deadline: null };
 
 /** 1단계: 신청 페이지와 캠페인 이름. campaign이 있으면 고치고 없으면 새로 만든다. */
 export function PageStep({
@@ -35,9 +39,10 @@ export function PageStep({
   // 직접 적은 이름이 없으면 고른 페이지의 이름을 쓴다.
   const [typedName, setTypedName] = useState(campaign?.name ?? null);
   const name = typedName ?? selected?.name ?? "";
-  const savedDeadline = campaign?.deadline ?? "";
-  const [typedDeadline, setTypedDeadline] = useState(campaign ? savedDeadline : null);
-  const deadline = typedDeadline ?? selected?.deadline ?? "";
+  // 직접 정한 기간이 없으면 고른 페이지에 적힌 기간을 쓴다.
+  const [typedPeriod, setTypedPeriod] = useState<Period | null>(campaign ?? null);
+  const { startDate, deadline } = typedPeriod ?? selected ?? NO_PERIOD;
+  const period = { startDate, deadline };
   const [showArchive, setShowArchive] = useState(false);
   const [error, setError] = useState("");
   const [problem, setProblem] = useState<UploadProblem | null>(null);
@@ -87,13 +92,13 @@ export function PageStep({
     const body = {
       name: name.trim(),
       htmlFileId: selected.id,
-      ...(deadline !== savedDeadline && { deadline: deadline || null }),
+      ...changedDates(campaign ?? NO_PERIOD, period),
     };
     try {
       const unchanged =
         campaign?.name === body.name &&
         campaign.htmlFile.id === body.htmlFileId &&
-        savedDeadline === deadline;
+        samePeriod(campaign, period);
       const { id } = unchanged
         ? campaign
         : campaign
@@ -247,20 +252,8 @@ export function PageStep({
         </p>
       </div>
 
-      <div className="mt-6 grid gap-2">
-        <Label htmlFor="deadline">모집 마감일 (선택)</Label>
-        <Input
-          id="deadline"
-          type="date"
-          value={deadline}
-          onChange={(event) => setTypedDeadline(event.target.value)}
-          className="h-12"
-        />
-        {selected?.deadline && selected.deadline !== deadline && (
-          <p role="status" className="font-bold text-warning">
-            신청 페이지에는 {formatDay(selected.deadline)}까지라고 적혀 있어요.
-          </p>
-        )}
+      <div className="mt-6">
+        <PeriodFields period={period} page={selected} onChange={setTypedPeriod} />
       </div>
 
       <div className="mt-8 grid gap-2">

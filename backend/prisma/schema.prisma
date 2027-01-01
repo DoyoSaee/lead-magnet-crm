@@ -52,6 +52,8 @@ model HtmlFile {
   fields    Json
   /// 등록할 때 찾은 주의 사항
   warnings  Json
+  /// 페이지에 적힌 모집 시작일
+  startDate DateTime? @map("start_date") @db.Date
   /// 페이지에 적힌 모집 마감일
   deadline  DateTime? @db.Date
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -83,6 +85,8 @@ model Form {
   /// 테스트 신청에 성공한 시각. HTML이나 필드 연결을 바꾸면 비운다.
   testedAt      DateTime?   @map("tested_at") @db.Timestamptz(3)
   publishedAt   DateTime?   @map("published_at") @db.Timestamptz(3)
+  /// 모집 시작일. 한국 시간으로 그날 0시부터 신청을 받는다. 없으면 공개하자마자 받는다.
+  startDate     DateTime?   @map("start_date") @db.Date
   /// 모집 마감일. 한국 시간으로 그날 밤 12시까지 신청을 받는다.
   deadline      DateTime?   @db.Date
   /// 모집을 직접 끝낸 시각. 명단과 성과는 남기고 새 신청만 막는다.
